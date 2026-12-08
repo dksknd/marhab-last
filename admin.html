@@ -42,7 +42,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
   <section id="t_world">
     <div class="card"><h3>📢 إعلان إداري عالمي</h3><div class="row"><input id="anMsg" maxlength="200" placeholder="نص الإعلان..."><button class="pri s" onclick="annc()">نشر</button></div></div>
     <div class="card"><h3>🏛️ إعلان بلدية</h3><div class="row"><input id="muT" maxlength="60" placeholder="العنوان (اختياري)"><select id="muD" class="s"><option value="6000">6 ث</option><option value="9000" selected>9 ث</option><option value="14000">14 ث</option><option value="20000">20 ث</option></select></div>
-      <div class="row" style="margin-top:8px"><input id="muM" maxlength="220" placeholder="نص الإعلان..."><button class="pri s" onclick="muni()">نشر</button></div></div>
+      <div class="row" style="margin-top:8px"><input id="muM" maxlength="220" placeholder="نص الإعلان..."><button class="pri s" onclick="muni()">نشر</button></div>
+      <div class="row" style="margin-top:8px"><label class="chk mut"><input type="checkbox" id="muGo"> 📍 ضيف زرار «روح لمكاني» — أول ما حد يضغط عليه ينتقل للمكان اللي أنا فيه</label><select id="muWho" class="s" title="حسابك اللي جوه اللعبة (لازم يكون متصل)"></select></div>
+      <p class="mut">المكان بيتاخد لحظة النشر من حسابك المتصل في اللعبة، ولو مش مفعّل الزرار مش بيظهر.</p></div>
     <div class="card"><h3>🌦️ الوقت والطقس</h3><div class="row" id="envB"></div></div>
     <div class="card"><h3>💎 مطر الجواهر</h3><div class="row"><button onclick="C('gemrain','*',{sec:20})">🌧️ 20 ثانية</button><button onclick="C('gemrain','*',{sec:45,rate:110})">⛈️ 45 ثانية</button><button class="dng" onclick="C('gemrain','*',{stop:true})">⛔ إيقاف</button></div></div>
   </section>
@@ -137,6 +139,30 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
       <p class="mut">البوت بيتنشر لكل اللاعبين وبيفضل موجود حتى للي يدخل بعد كده. اللعبة مفيهاش أي بوتات غير اللي بتضيفها من هنا. تقدر تضيف حتى 30 بوت.</p></div>
   </section>
 
+  <section id="t_skin" class="hide">
+    <div class="card"><h3>🎭 شكل الكراكتر (لكل اللاعبين والبوتات)</h3>
+      <p class="mut">ارفع صورة الكراكتر (يفضل PNG/WebP بخلفية شفافة وقدميه في أسفل الصورة). أول ما تدوس <b>نشر</b> كل الكراكترز في اللعبة بتتغير لنفس الشكل بنفس الإعدادات، حتى اللي يدخل بعد كده.</p>
+      <div class="row" style="align-items:flex-start">
+        <div class="fl" style="flex:0 0 380px;max-width:100%">
+          <canvas id="skCv" width="380" height="360" style="width:100%;max-width:380px;border-radius:14px;border:1px solid var(--line);background:#0a1026"></canvas>
+          <div class="row" style="margin-top:8px"><div class="gbtn" id="skDirs"></div></div>
+          <div class="row" style="margin-top:6px"><label class="chk"><input type="checkbox" id="skWalk" checked> 🚶 معاينة المشي</label><label class="chk"><input type="checkbox" id="skRef" checked> 📐 حجم الكراكتر العادي</label></div>
+        </div>
+        <div class="fl" style="flex:1;min-width:260px">
+          <div class="row"><div class="fl"><span class="mut">🖼️ صورة الكراكتر (من قدّام) *</span><input id="skImgF" type="file" accept="image/*"></div>
+            <div class="fl"><span class="mut">🔙 صورة من ورا (اختياري — لما يمشي بعيد عن الكاميرا)</span><input id="skBkF" type="file" accept="image/*"><button class="s hide" id="skBkX" onclick="skNoBack()">🗑️ شيل صورة الضهر</button></div></div>
+          <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">الصورة الأصلية بتبص ناحية</span><select id="skFaces"><option value="right">➡️ اليمين</option><option value="left">⬅️ الشمال</option></select></label>
+            <label class="chk"><input type="checkbox" id="skMir"> 🔁 اقلب الصورة حسب اتجاه المشي</label></div>
+          <label class="chk" style="margin-top:6px"><input type="checkbox" id="skShOn"> 🌑 ظل تحت الكراكتر</label>
+          <div id="skCtl" style="margin-top:6px"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="pri" onclick="skPublish()">🚀 نشر على اللعبة كلها</button><button onclick="skPublish()" title="نفس النشر — لو في لاعبين مدخلوش لسه">📡 إعادة نشر</button><button onclick="skDefaults()">🎚️ تصفير الإعدادات</button><button class="dng" onclick="skClear()">♻️ رجوع للكراكترز الأصلية</button></div>
+      <p class="mut" id="skSt"></p>
+      <p class="mut">اللي بيظهر عند اللاعب: الكراكتر (جسمه + حركته) بالصورة بدل الرسم الأصلي، والاسم وفقاعات الشات بتطلع فوق الصورة تلقائي. شاشات تخصيص الشكل والمتجر بتفضل زي ما هي. الجنجر (السيجواي) بيفضل شغّال تحت الصورة.</p>
+    </div>
+  </section>
+
   <section id="t_chat" class="hide"><div class="card"><h3>💬 الشات المباشر</h3><div class="log" id="chat"></div></div></section>
   <div class="card"><h3>📜 سجل الأوامر</h3><div class="log" id="log"></div></div>
 </div></div>
@@ -226,16 +252,25 @@ async function C(op,t,params,opts){if(!upN()){toast('مفيش اتصال بال�
 [['☀️ صباح',['day','clear']],['🌅 غروب',['sunset','clear']],['🌙 ليل',['night','clear']],['🌧️ مطر',[null,'rain']],['❄️ ثلج',[null,'snow']],['🎉 احتفال',[null,'confetti']]]
  .forEach(([n,[t,w]])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{C('env','*',{time:t||'',weather:w||''});L('طقس: '+n)};$('envB').append(b)});
 async function annc(){const m=$('anMsg').value.trim();if(!m)return;await C('announce','*',{title:'إعلان من الأدمن',msg:m.slice(0,200),icon:'👑'});$('anMsg').value='';L('إعلان: '+m)}
-async function muni(){const m=$('muM').value.trim();if(!m)return;await C('muni','*',{title:$('muT').value.trim().slice(0,60),msg:m.slice(0,220),dur:+$('muD').value});$('muM').value='';L('إعلان بلدية: '+m)}
+async function muni(){const m=$('muM').value.trim();if(!m)return;
+ const o={title:$('muT').value.trim().slice(0,60),msg:m.slice(0,220),dur:+$('muD').value};
+ if($('muGo').checked){const p=roster.get($('muWho').value);
+  if(!p){toast('اختار حسابك من القايمة (لازم يكون متصل في اللعبة)');return}
+  const pl=PL[p.place];if(!pl){toast('مكانك دلوقتي ('+(p.place||'؟')+') مينفعش الناس تنتقله');return}
+  o.go={place:pl,r:Math.round(+p.r)||0,c:Math.round(+p.c)||0,name:String(p.name||'').slice(0,24)}}
+ if(await C('muni','*',o)===false)return;$('muM').value='';L('إعلان بلدية: '+m+(o.go?' (مع زرار الانتقال لـ '+$('muWho').selectedOptions[0].textContent.replace(/ \(.*$/,'')+')':''))}
 
 /* ---------- اللاعبين ---------- */
-const PL={'مطار مرحب':'airport','مرحب إكس':'marhabx','جادة 1':'jada1','جادة 2':'jada2','مكتب المرشدين':'morchedy_office','ساحة مرحب':'plaza','دكان برهان':'burhan'};
+const PL={'مطار مرحب':'airport','مرحب إكس':'marhabx','جادة 1':'jada1','جادة 2':'jada2','مكتب المرشدين':'morchedy_office','ساحة مرحب':'plaza','دكان برهان':'burhan','جادة 3':'jada3'};
 const list=()=>[...roster.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 function fillSel(){const ps=list(),sig=ps.map(p=>p.id).join();if(fillSel.s===sig)return;fillSel.s=sig;
  const keepG=$('gvP').value,keepD=$('dest').value;
  $('gvP').innerHTML=ps.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.uid)})</option>`).join('')||'<option value="">مفيش لاعبين</option>';
  $('dest').innerHTML='<option value="">🧲 السحب إلى: ساحة مرحب</option>'+ps.map(p=>`<option value="${p.id}">🧲 السحب إلى: ${esc(p.name)}</option>`).join('');
- if(keepG)$('gvP').value=keepG;if(keepD)$('dest').value=keepD}
+ if(keepG)$('gvP').value=keepG;if(keepD)$('dest').value=keepD;
+ const keepW=$('muWho').value,adm=ps.find(p=>p.role==='admin');
+ $('muWho').innerHTML=ps.map(p=>`<option value="${p.id}">📍 ${esc(p.name)} (${esc(p.uid)})</option>`).join('')||'<option value="">مفيش لاعبين</option>';
+ $('muWho').value=keepW&&roster.has(keepW)?keepW:(adm?adm.id:(ps[0]?ps[0].id:''))}
 function rPl(){const q=$('pq').value.trim().toLowerCase(),ps=list().filter(p=>!q||p.name.toLowerCase().includes(q)||p.uid.includes(q));$('plN').textContent=ps.length+' لاعب متصل';
  $('pl').innerHTML=ps.map(p=>`<tr><td>${p.mute?'🔇 ':''}${esc(p.name)}</td><td dir="ltr">${esc(p.uid)}</td><td>${esc(p.place)}</td><td><div class="row" style="flex-wrap:wrap">
  <button class="s" onclick="act('kick','${p.id}')">👢</button><button class="s dng" onclick="act('ban','${p.id}')">🚫</button>
@@ -269,10 +304,12 @@ function fwGo(){const n=+$('fwN').value,qs=[...document.querySelectorAll('.fq')]
 function fwStat(){let t='👥 المسجّلين: <b>'+fw.join.size+'</b>';fw.ans.forEach((m,q)=>{if(!m)return;let ok=0,bad=0;m.forEach(v=>v===1?ok++:bad++);t+=`<br>سؤال ${q+1}: ✅ ${ok} • ❌ ${bad}`});$('fwS').innerHTML=t}
 
 /* ---------- المنح ---------- */
-const CAT={role:['🎭 رتبة',[['mod','🛡️ مراقب'],['photo','📸 مصور'],['director','🎬 مخرج'],['guide','🧭 مرشد'],['press','📰 صحفي'],['member','⭐ عضو']]],
- store:['🏅 شارات/بطاقات/باكيتات',[['st_silver_card','بطاقة الفضية'],['st_gold_card','بطاقة الذهبية'],['st_diamond_card','بطاقة الماسية'],['st_elite_card','بطاقة النخبة'],['st_marhabx_card','بطاقة MarhabX'],['st_captain_card','بطاقة القبطان'],['st_bf_2025','شارة الجمعة 2025'],['st_bf_2026','شارة الجمعة 2026'],['st_ny_2026','شارة العام الجديد 2026'],['st_gold_lvl1','شارة الدهب مستوى 1'],['st_heart','ملصق القلب'],['st_summer_sticker','ملصق الصيف'],['st_ny_profile','بروفايل راس السنة'],['st_ny_profile2','بروفايل راس السنة 2'],['st_pack_silver','باكيت فضي'],['st_pack_gold','باكيت ذهبي'],['st_pack_diamond','باكيت ماسي'],['st_pack_summer','باكيت الصيف'],['st_pack_pumpkin','باكيت اليقطين'],['st_pack_skull','باكيت الجمجمة']]],
+const CAT={role:['🎭 رتبة',[['mod','🛡️ مراقب'],['photo','📸 مصور'],['director','🎬 مخرج'],['guide','🧭 مرشد'],['press','📰 صحفي'],['painter','🎨 رسام'],['actor','🎭 ممثل'],['member','⭐ عضو']]],
+ jobcard:['🪪 بطايق الوظايف (البطاقة بس)',[['mod','🛡️ بطاقة المراقب'],['photo','📸 بطاقة المصور'],['director','🎬 بطاقة المخرج'],['guide','🧭 بطاقة المرشد'],['press','📰 بطاقة الصحفي'],['painter','🎨 بطاقة الرسام'],['actor','🎭 بطاقة الممثل']]],
+ store:['🏅 شارات/بطاقات/باكيتات',[['st_silver_card','بطاقة الفضية'],['st_gold_card','بطاقة الذهبية'],['st_diamond_card','بطاقة الماسية'],['st_elite_card','بطاقة النخبة'],['st_marhabx_card','بطاقة MarhabX'],['st_captain_card','بطاقة القبطان'],['st_bf_2025','شارة الجمعة 2025'],['st_bf_2026','شارة الجمعة 2026'],['st_ny_2026','شارة العام الجديد 2026'],['st_gold_lvl1','شارة الدهب مستوى 1'],['st_heart','ملصق القلب'],['st_summer_sticker','ملصق الصيف'],['st_adm_mod','🖼️ بروفايل المراقب'],['st_adm_lens','🖼️ بروفايل المصور'],['st_adm_director','🖼️ بروفايل المخرج'],['st_adm_guide','🖼️ بروفايل المرشد'],['st_adm_press','🖼️ بروفايل الصحفي'],['st_adm_brush','🖼️ بروفايل الرسام'],['st_adm_actor','🖼️ بروفايل الممثل'],['st_pack_silver','باكيت فضي'],['st_pack_gold','باكيت ذهبي'],['st_pack_diamond','باكيت ماسي'],['st_pack_summer','باكيت الصيف'],['st_pack_pumpkin','باكيت اليقطين'],['st_pack_skull','باكيت الجمجمة']]],
  shop:['👕 متجر الصياد والأزياء',SHOP],
- item:['🎒 أدوات الوظايف',[['knight_horse_normal','حصان الفارس العادي'],['knight_horse_special','حصان الفارس المميز'],['guide_ginger_silver','الجنجر الفضي'],['guide_ginger_red','الجنجر الأحمر'],['director_camera','كاميرا المخرج'],['press_camera','كاميرا الصحفي'],['press_camera_special','كاميرا الصحفي المميز']]],
+ item:['🎒 أدوات الوظايف',[['knight_horse_normal','حصان الفارس العادي'],['knight_horse_special','حصان الفارس المميز'],['guide_ginger_silver','الجنجر الفضي'],['guide_ginger_red','الجنجر الأحمر'],['director_camera','كاميرا المخرج'],['press_camera','كاميرا الصحفي'],['press_camera_special','كاميرا الصحفي المميز'],['painter_brush','🎨 فرشاة الرسام']]],
+ venue:['☕ مقاهي',[['cafe_jada1','مقهى جادة 1 (موقف مقهى بوس)']]],
  gems:['💎 جواهر',[['','جواهر']]],coins:['🪙 سنيل',[['','سنيل']]]};
 $('gvK').innerHTML=Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('gvK').onchange=()=>{$('gvI').innerHTML=CAT[$('gvK').value][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join('')};$('gvK').onchange();
@@ -398,8 +435,59 @@ function bDelAll(){if(!confirm('حذف كل البوتات من اللعبة ن�
  BOTS.forEach(o=>C('bot_del','*',{id:o.id},{ctl:'bots',fam:o.id}));C('bot_clear','*',{},{ctl:'bots',fam:'_clear'});BOTS=[];bSv();bRender();bReset();L('حذفت كل البوتات')}
 bSw('bSk',BSK,'skin');bSw('bHr',BHR,'hairColor');bSw('bSh',BSH,'shirt');bSw('bPn',BPN,'pants');bReset();bRender();
 
+/* ---------- شكل الكراكتر ---------- */
+const SK_KEY='adm_skin';
+const skDef=()=>({img:'',back:'',scale:1,ox:0,oy:0,rot:0,faces:'right',mirror:true,shadow:{on:true,size:1,op:.38,dx:0,dy:0},bounce:2.5,sway:3,breathe:.015,alpha:1,nameDy:0,hy:0,hs:1});
+let SK=skDef(),skPub=false,skDir='SE';
+try{const t=JSON.parse(localStorage.getItem(SK_KEY)||'null');if(t&&t.sk){const d=skDef();SK=Object.assign(d,t.sk);SK.shadow=Object.assign(skDef().shadow,t.sk.shadow||{});skPub=!!t.pub}}catch(e){}
+const skSv=()=>{try{localStorage.setItem(SK_KEY,JSON.stringify({sk:SK,pub:skPub}))}catch(e){toast('المتصفح مش قادر يحفظ (المساحة)')}};
+const SKC=[['scale','📏 الحجم',.2,4,.01],['ox','↔️ الموضع أفقي',-60,60,.5],['oy','↕️ الموضع رأسي (+ لتحت)',-60,60,.5],['rot','🔄 تدوير (درجة)',-45,45,1],['alpha','👻 الشفافية',.2,1,.01],
+ ['shadow.size','🌑 حجم الظل',.2,3,.05],['shadow.op','🌑 غمقان الظل',0,1,.02],['shadow.dx','🌑 الظل أفقي',-40,40,1],['shadow.dy','🌑 الظل رأسي',-20,20,1],
+ ['bounce','🦘 نطّة المشي',0,14,.5],['sway','↩️ ميلان المشي',0,25,.5],['breathe','🫁 تنفّس وهو واقف',0,.08,.002],['nameDy','🏷️ ارتفاع الاسم والشات',-60,120,1],
+ ['hy','🎩 ارتفاع الإكسسوارات والقبعات',-40,40,.5],['hs','🎩 حجم الإكسسوارات والقبعات',.4,2.5,.02]];
+const skGet=p=>p.split('.').reduce((o,k)=>o[k],SK);
+const skSet=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],SK)[l]=v};
+const skIm={f:null,b:null,fs:'',bs:''};
+function skImgs(){if(SK.img!==skIm.fs){skIm.fs=SK.img;skIm.f=null;if(SK.img){const i=new Image();i.src=SK.img;skIm.f=i}}
+ if(SK.back!==skIm.bs){skIm.bs=SK.back;skIm.b=null;if(SK.back){const i=new Image();i.src=SK.back;skIm.b=i}}}
+function skBuild(){$('skCtl').innerHTML=SKC.map(([p,n,a,b,st],i)=>`<div class="row" style="margin-top:4px;align-items:center"><span class="mut" style="flex:0 0 150px;min-width:0">${n}</span><input type="range" id="skR${i}" min="${a}" max="${b}" step="${st}" style="padding:0"><input type="number" id="skN${i}" min="${a}" max="${b}" step="${st}" class="s" style="width:76px"></div>`).join('');
+ SKC.forEach(([p,n,a,b,st],i)=>{const r=$('skR'+i),m=$('skN'+i),set=v=>{v=Math.max(a,Math.min(b,+v||0));skSet(p,v);r.value=m.value=v;skChanged()};r.oninput=()=>set(r.value);m.onchange=()=>set(m.value)});
+ $('skDirs').innerHTML=[['SE','↘️'],['SW','↙️'],['NE','↗️'],['NW','↖️']].map(([d,n])=>`<button data-d="${d}" class="${d===skDir?'on':''}" onclick="skDir='${d}';skUi()">${n} ${d}</button>`).join('');
+ $('skFaces').onchange=()=>{SK.faces=$('skFaces').value;skChanged()};$('skMir').onchange=()=>{SK.mirror=$('skMir').checked;skChanged()};$('skShOn').onchange=()=>{SK.shadow.on=$('skShOn').checked;skChanged()}}
+function skUi(){SKC.forEach(([p],i)=>{$('skR'+i).value=$('skN'+i).value=skGet(p)});$('skFaces').value=SK.faces;$('skMir').checked=!!SK.mirror;$('skShOn').checked=!!SK.shadow.on;$('skBkX').classList.toggle('hide',!SK.back);
+ document.querySelectorAll('#skDirs button').forEach(b=>b.classList.toggle('on',b.dataset.d===skDir));
+ $('skSt').textContent=!SK.img?'لسه مرفعتش صورة.':(skPub?'✅ آخر نشر وصل للّعبة.':'⚠️ فيه تعديلات لسه متنشرتش.');skImgs()}
+function skChanged(){skPub=false;skSv();$('skSt').textContent=SK.img?'⚠️ فيه تعديلات لسه متنشرتش.':'لسه مرفعتش صورة.'}
+aPick($('skImgF'),512,90000,d=>{SK.img=d;skChanged();skUi()},new Image());
+aPick($('skBkF'),512,70000,d=>{SK.back=d;skChanged();skUi()},new Image());
+function skNoBack(){SK.back='';skChanged();skUi()}
+function skDefaults(){const i=SK.img,b=SK.back;SK=skDef();SK.img=i;SK.back=b;skChanged();skUi()}
+async function skPublish(){if(!SK.img){toast('ارفع صورة الكراكتر الأول');return}
+ const skin=JSON.parse(JSON.stringify(SK));if(!skin.back)delete skin.back;
+ if(JSON.stringify(skin).length>250000){toast('الصور كبيرة زيادة — جرّب صورة أخف');return}
+ const ok=await C('skin_set','*',{skin},{ctl:'skin',fam:'main'});skPub=!!ok;skSv();skUi();if(ok)L('نشرت شكل الكراكتر الجديد لكل اللاعبين')}
+async function skClear(){if(!confirm('رجوع كل الكراكترز للشكل الأصلي؟ (إعداداتك وصورك هتفضل محفوظة هنا)'))return;
+ const ok=await C('skin_clear','*',{},{ctl:'skin',fam:'main'});if(ok){skPub=false;skSv();skUi();L('رجّعت الكراكترز للشكل الأصلي')}}
+// معاينة: نفس معادلات الرسم اللي في اللعبة (حجم الكراكتر العادي = 64 وحدة)
+function skFrame(t){requestAnimationFrame(skFrame);const cv=$('skCv');if(!cv||$('t_skin').classList.contains('hide'))return;
+ const c=cv.getContext('2d'),K=3.4,W=cv.width,H=cv.height,gx=W/2,gy=H-56;c.clearRect(0,0,W,H);
+ c.strokeStyle='#26305a';c.lineWidth=1;for(let x=gx%34;x<W;x+=34){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}for(let y=gy%34;y<H;y+=34){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}
+ c.strokeStyle='#fbbf24';c.beginPath();c.moveTo(0,gy);c.lineTo(W,gy);c.stroke();
+ if($('skRef').checked){c.setLineDash([5,5]);c.strokeStyle='#8e98c4';c.strokeRect(gx-17*K,gy-64*K,34*K,64*K);c.setLineDash([]);c.fillStyle='#8e98c4';c.font='11px Cairo,sans-serif';c.textAlign='center';c.fillText('حجم الكراكتر العادي',gx,gy-64*K-6)}
+ skImgs();const im=skIm.f;if(!im||!im.complete||!im.naturalWidth){c.fillStyle='#8e98c4';c.font='14px Cairo,sans-serif';c.textAlign='center';c.fillText('ارفع صورة الكراكتر',gx,gy-80);return}
+ const time=t/1000,back=skDir[0]==='N',fxp=(skDir==='SE'||skDir==='NE')?1:-1,useB=back&&skIm.b&&skIm.b.complete&&skIm.b.naturalWidth>0,I=useB?skIm.b:im;
+ const wb=$('skWalk').checked?1:0,wp=time*8,h=64*SK.scale,w=h*I.naturalWidth/I.naturalHeight,flip=SK.mirror?(fxp===(SK.faces==='left'?-1:1)?1:-1):1;
+ const bob=Math.abs(Math.sin(wp))*SK.bounce*wb,sway=Math.sin(wp)*SK.sway*Math.PI/180*wb,br=1+Math.sin(time*2)*SK.breathe*(1-wb);
+ c.save();c.translate(gx,gy);c.scale(K,K);
+ if(SK.shadow.on){const sw=18*SK.shadow.size,sh=8.5*SK.shadow.size,g=c.createRadialGradient(SK.shadow.dx,2+SK.shadow.dy,1,SK.shadow.dx,2+SK.shadow.dy,sw);g.addColorStop(0,'rgba(15,23,42,'+SK.shadow.op+')');g.addColorStop(1,'rgba(15,23,42,0)');
+  c.save();c.scale(1,sh/sw);c.fillStyle=g;c.beginPath();c.arc(SK.shadow.dx,(2+SK.shadow.dy)*sw/sh,sw,0,Math.PI*2);c.fill();c.restore()}
+ c.translate(SK.ox,SK.oy-bob);c.rotate(SK.rot*Math.PI/180+sway);c.scale(flip/br,br);c.globalAlpha=SK.alpha;c.drawImage(I,-w/2,-h,w,h);c.restore();
+ c.save();c.translate(SK.ox,SK.oy-bob+SK.hy);c.scale(SK.scale*SK.hs,SK.scale*SK.hs);c.strokeStyle='#f43f5e';c.lineWidth=.6;c.beginPath();c.arc(0,-52,6,0,7);c.moveTo(-9,-52);c.lineTo(9,-52);c.moveTo(0,-61);c.lineTo(0,-43);c.stroke();c.restore();
+ c.fillStyle='#8e98c4';c.font='11px Cairo,sans-serif';c.textAlign='center';c.fillText('اتجاه: '+skDir+(back&&!useB?' (مفيش صورة ضهر — بتستخدم الأمامية)':''),gx,H-8)}
+skBuild();skUi();requestAnimationFrame(skFrame);
+
 /* ---------- التبويبات ---------- */
-const TABS=[['world','🌍 العالم'],['players','👥 اللاعبين'],['bots','🤖 البوتات'],['events','🎉 الفعاليات والخصومات'],['give','🎁 منح'],['ach','🏆 الإنجازات'],['music','🎵 الموسيقى'],['chat','💬 الشات']];
+const TABS=[['world','🌍 العالم'],['players','👥 اللاعبين'],['bots','🤖 البوتات'],['skin','🎭 شكل الكراكتر'],['events','🎉 الفعاليات والخصومات'],['give','🎁 منح'],['ach','🏆 الإنجازات'],['music','🎵 الموسيقى'],['chat','💬 الشات']];
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
 function tab(k){if(!TABS.some(t=>t[0]===k))k='world';TABS.forEach(([x])=>$('t_'+x).classList.toggle('hide',x!==k));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(k==='players')rPl();history.replaceState(null,'','#'+k)}
 $('tabs').onclick=e=>{if(e.target.dataset.k)tab(e.target.dataset.k)};
