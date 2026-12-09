@@ -166,7 +166,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
       <div class="chips" id="jbCh"></div><div class="jgrid" id="jbG"></div></div>
 
     <div class="card"><h3>🧹 سحب شامل بالـ ID</h3>
-      <p class="mut">السحب الشامل بيشيل كل الرتب والبطايق والأدوات والبروفايلات الوظيفية من اللاعب ويرجّعه عضو عادي.</p>
+      <p class="mut">السحب الشامل بيشيل كل الرتب والبطايق وشارات مميز الوظيفة والأدوات والبروفايلات الوظيفية من اللاعب ويرجّعه عضو عادي.</p>
       <div class="row"><button class="dng" onclick="jbTakeRank()">🎖️ سحب رتبته الحالية (يرجع عضو)</button><button class="dng" onclick="jbTakeAll()">🧹 سحب كل حاجة وظيفية</button></div></div>
 
     <div class="card"><h3>📜 آخر عمليات الـ ID ده</h3><div class="jlog" id="jbLog"></div>
@@ -672,17 +672,17 @@ async function sendAll(){const k=$('saK').value,id=$('saI').value,a=Math.max(1,M
 gfRender();
 
 /* ---------- الوظايف (حزمة كاملة / أجزاء منفصلة) بالـ ID ---------- */
-const JB_ROLES=[['mod','🛡️','مراقب','بطاقة + بروفايل + بانل المراقبين + حصان (الدرجة)','🐎 الحصان'],
- ['guide','🧭','مرشد','بطاقة + بروفايل + لوحة المرشد + علم الإرشاد + جنجر (الدرجة)','🛴 الجنجر'],
- ['photo','📸','مصور','بطاقة + بروفايل + كاميرا المصور + وضع التصوير',null],
- ['director','🎬','مخرج','بطاقة + بروفايل + كاميرا المخرج',null],
- ['press','📰','صحفي','بطاقة + بروفايل + كاميرا الصحفي (الدرجة)','📷 الكاميرا'],
- ['painter','🎨','رسام','بطاقة + بروفايل + فرشاة الرسام',null],
+const JB_ROLES=[['mod','🛡️','مراقب','بطاقة + شارة مميز الوظيفة + بروفايل + بانل المراقبين + حصان (الدرجة)','🐎 الحصان'],
+ ['guide','🧭','مرشد','بطاقة + شارة مميز الوظيفة + بروفايل + لوحة المرشد + علم الإرشاد + جنجر (الدرجة)','🛴 الجنجر'],
+ ['photo','📸','مصور','بطاقة + شارة مميز الوظيفة + بروفايل + كاميرا المصور + وضع التصوير',null],
+ ['director','🎬','مخرج','بطاقة + شارة مميز الوظيفة + بروفايل + كاميرا المخرج',null],
+ ['press','📰','صحفي','بطاقة + شارة مميز الوظيفة + بروفايل + كاميرا الصحفي (الدرجة)','📷 الكاميرا'],
+ ['painter','🎨','رسام','بطاقة + شارة مميز الوظيفة + بروفايل + فرشاة الرسام',null],
  ['actor','🎭','ممثل','بطاقة + بروفايل',null]];
 const JB_THEME={mod:'st_adm_mod',photo:'st_adm_lens',director:'st_adm_director',guide:'st_adm_guide',press:'st_adm_press',painter:'st_adm_brush',actor:'st_adm_actor'};
 const JB_PARTS={
  rank:['🎖️ الرتب',JB_ROLES.map(r=>['role',r[0],r[1]+' رتبة '+r[2]])],
- card:['🪪 البطايق',JB_ROLES.map(r=>['jobcard',r[0],r[1]+' بطاقة '+r[2]])],
+ card:['🪪 البطايق + شارة مميز الوظيفة',JB_ROLES.map(r=>['jobcard',r[0],r[1]+' بطاقة '+r[2]+(r[0]==='actor'?'':' + شارتها')])],
  theme:['🖼️ البروفايلات',JB_ROLES.map(r=>['store',JB_THEME[r[0]],r[1]+' بروفايل '+r[2]])],
  horse:['🐎 الأحصنة',[['item','knight_horse_normal','🐎 حصان الفارس العادي'],['item','knight_horse_special','🦄 حصان الفارس المميز']]],
  ginger:['🛴 الجنجرات',[['item','guide_ginger_silver','🛴 الجنجر الفضي'],['item','guide_ginger_red','🔥 الجنجر الأحمر']]],
