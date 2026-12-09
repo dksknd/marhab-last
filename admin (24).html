@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>👑 مركز تحكم الأدمن — مرحب بلازا</title>
+<style>
+:root{--bg:#0b1020;--card:#141b34;--line:#26305a;--tx:#e8ecff;--mut:#8e98c4;--gold:#fbbf24;--ok:#34d399;--bad:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2760,transparent),var(--bg);color:var(--tx);font:600 14px Cairo,Tahoma,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:#0a1026;border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--gold)}
+button{background:#232d57;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:800;transition:.15s}
+button:hover{filter:brightness(1.25)}.pri{background:var(--gold);color:#0b1020}.dng{background:#be123c}.ok{background:#059669}
+.wrap{max-width:1000px;margin:auto;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h3{margin:0 0 10px;font-size:15px;color:var(--gold)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:110px}.row>.s{flex:0 0 auto;min-width:0}
+.mut{color:var(--mut);font-size:12px}.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}.tabs button{flex:0 0 auto;background:#161e3d}.tabs .on{background:var(--gold);color:#0b1020}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-left:5px}.dot.up{background:var(--ok)}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}th{color:var(--mut);font-size:11px}
+#gate{max-width:420px;margin:12vh auto}.log{max-height:230px;overflow:auto;font-size:12px;line-height:1.7}.hide{display:none!important}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:9px 16px;border-radius:12px;z-index:9;display:none}
+.fl{display:flex;flex-direction:column;gap:4px}.pv{width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:6px}
+.ach{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.ach.off{opacity:.5}.ach img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:#0a1026}.ach img.bd{width:40px;height:40px;object-fit:contain}.ach .ai{flex:1;min-width:0}.ach .bt{display:flex;gap:5px}
+.chk{display:flex;gap:6px;align-items:center;flex:0 0 auto}.chk input{width:auto}
+.sw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sw button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid transparent}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}.sw input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
+.bot{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.bot .bi{flex:1;min-width:0}.bot .dots{display:flex;gap:4px;margin-top:4px}.bot .dots i{width:14px;height:14px;border-radius:50%;border:1px solid #fff5;display:inline-block}.bot .bt{display:flex;gap:5px}
+.gbtn{display:flex;gap:6px}.gbtn button.on{background:var(--gold);color:#0b1020}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.chips button.on{background:var(--gold);color:#0b1020}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+.jit{background:#0a1026;border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.jit b{font-size:13px}.jit .bt{display:flex;gap:6px}.jit .bt button{flex:1;padding:6px}
+.jlog div{padding:3px 0;border-bottom:1px solid var(--line);font-size:12px}
+</style><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script></head><body>
+<div class="wrap">
+<div id="gate" class="card">
+  <h3 style="font-size:19px">👑 دخول الأدمن</h3>
+  <p class="mut">الدخول بيتأكد من مفتاح الأدمن الخاص بيك (نفس المفتاح اللي كنت بتحطه في اللعبة). المفتاح بيفضل على جهازك وما بيتبعتش لأي مكان.</p>
+  <div id="gNew"><input id="kIn" type="password" placeholder="الصق مفتاح الأدمن هنا" autocomplete="off">
+    <input id="pNew" type="password" placeholder="كلمة سر لحماية المفتاح على الجهاز ده (اختياري، 6+ حروف)" style="margin-top:8px"></div>
+  <div id="gOld" class="hide"><input id="pOld" type="password" placeholder="كلمة السر" autocomplete="off"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="gGo">دخول</button><button id="gForget" class="hide">استخدام مفتاح تاني</button></div>
+  <p id="gErr" class="mut" style="color:var(--bad)"></p>
+  <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><b class="mut">🛡️ أدمن مفوّض؟ ادخل بحساب اللعبة بتاعك</b>
+    <div class="row" style="margin-top:8px"><input id="dE" dir="ltr" placeholder="إيميل حسابك" autocomplete="username"><input id="dP" type="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')dGo()"></div>
+    <div class="row" style="margin-top:8px"><button id="dGoB" onclick="dGo()">🛡️ دخول كأدمن مفوّض</button></div></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top"><div><b style="font-size:18px">👑 مركز تحكم الأدمن</b> <span class="mut" id="stat"></span></div>
+    <div class="row" style="flex:0"><input id="room" value="PUBLIC" style="width:150px" title="كود الغرفة (PUBLIC = الساحة العامة)"><button id="roomGo" class="s">دخول الغرفة</button><button id="lock" class="s dng">🔒 قفل</button></div></div>
+  <div class="tabs" id="tabs"></div>
+
+  <section id="t_world">
+    <div class="card"><h3>📢 إعلان إداري عالمي</h3>
+      <div class="row"><input id="anMsg" maxlength="200" placeholder="نص الإعلان... (الروابط بتبقى قابلة للضغط)"></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">الاسم تحت الصورة</span><input id="anName" maxlength="24" value="Admin"></label>
+        <label class="fl"><span class="mut">مدة الإعلان (ثواني)</span><input id="anDur" type="number" min="3" max="300" value="10"></label>
+        <div class="fl"><span class="mut">صورة الإعلان (اختياري)</span><input id="anImgF" type="file" accept="image/*"><div class="row" style="flex-wrap:nowrap;margin-top:6px"><img id="anImgP" class="pv hide" alt=""><button id="anImgX" class="s hide" onclick="anImgClear()">مسح الصورة</button></div></div></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">🔗 لينك (اختياري) — صفحة / بيدج / أي رابط https</span><input id="anLink" dir="ltr" maxlength="300" placeholder="https://www.facebook.com/..."></label>
+        <label class="fl"><span class="mut">كتابة اللينك (اختياري — لو فاضي بيظهر اللينك نفسه)</span><input id="anLinkT" maxlength="60" placeholder="اضغط هنا"></label></div>
+      <div class="row" style="margin-top:8px"><label class="chk mut"><input type="checkbox" id="anGo"> 📍 تفعيل: أول ما اللاعب يدوس على الإعلان ينتقل للمكان اللي أنا فيه (اكتب «اضغط هنا» في الإعلان بنفسك، مفيش حاجة بتتضاف)</label><select id="anWho" class="s" title="حسابك اللي جوه اللعبة (لازم يكون متصل)"></select></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="annc()">📢 نشر الإعلان</button></div>
+      <p class="mut">بيظهر للاعبين في بانر أخضر بالصورة والاسم (بنفس شكل الصورة)، واللينك بيفتح لما اللاعب يدوس عليه، ولو فعّلت خيار الانتقال، أي لاعب يدوس على الإعلان نفسه بينتقل لمكانك والإعلان بيفضل لحد ما مدته تخلص. والدايرة البيضا حوالين الصورة بتلف بمدة الإعلان، وبعدها الإعلان بيختفي. اللاعب يقدر يقفله بزرار ✕. الاسم والصورة بيتحفظوا على جهازك.</p></div>
+    <div class="card"><h3>🏛️ إعلان بلدية (نافذة في نص الشاشة)</h3><div class="row"><input id="muT" maxlength="60" placeholder="العنوان (لو سبته فاضي: إعلان بلدية)"><select id="muD" class="s" title="مدة ظهور الإعلان"><option value="6000">6 ث</option><option value="9000">9 ث</option><option value="14000">14 ث</option><option value="20000" selected>20 ث</option><option value="30000">30 ث</option><option value="60000">دقيقة</option><option value="120000">دقيقتين</option></select></div>
+      <div class="row" style="margin-top:8px"><input id="muM" maxlength="400" placeholder="نص الإعلان (بيظهر جوه النافذة)..."><button class="pri s" onclick="muni()">نشر</button></div>
+      <div class="row" style="margin-top:8px"><label class="chk mut"><input type="checkbox" id="muGo"> 📍 ضيف زرار «روح لمكاني» — أول ما حد يضغط عليه ينتقل للمكان اللي أنا فيه</label><select id="muWho" class="s" title="حسابك اللي جوه اللعبة (لازم يكون متصل)"></select></div>
+      <p class="mut">المكان بيتاخد لحظة النشر من حسابك المتصل في اللعبة، ولو مش مفعّل الزرار مش بيظهر.</p></div>
+    <div class="card"><h3>🛠️ وضع الصيانة</h3>
+      <div class="row"><input id="mnMsg" maxlength="200" placeholder="رسالة للاعبين (اختياري) — مثال: بنحدّث اللعبة، هنرجع بعد ساعة"></div>
+      <div class="row" style="margin-top:8px"><button class="dng" onclick="mntSet(true)">🔧 قفل اللعبة (تشغيل الصيانة)</button><button class="ok" onclick="mntSet(false)">✅ فتح اللعبة</button></div>
+      <p class="mut" id="mnSt">الحالة: اللعبة مفتوحة.</p>
+      <p class="mut">أول ما تقفل، اللاعبين بيتمنعوا من الدخول خالص: اللعبة (تسجيل الدخول والتحميل والساحة) مبتشتغلش عندهم وبيظهر لهم واجهة الصيانة بس، حتى اللي يفتح اللعبة وهي مقفولة، واللي كان جوه بيتخرج منها. أول ما تفتح، الصفحة بتتحدّث عندهم لوحدها واللعبة بتفتح عادي، واللي يحدّث بنفسه بيدخل على طول. جهازك (جهاز الأدمن) بيفضل شغال عادي. سيب الصفحة دي مفتوحة وانت بتقفل/تفتح.</p></div>
+    <div class="card"><h3>🌦️ الوقت والطقس</h3><div class="row" id="envB"></div></div>
+    <div class="card"><h3>🎵 أغاني الجادة (يسمعها الكل في جادة 1 و2)</h3>
+    <div class="row"><input id="mUrl" dir="ltr" placeholder="لينك يوتيوب أو mp3 مباشر"><button class="pri s" onclick="mPlay()">▶️ شغّل</button><button class="s" onclick="mStop()">⏹️ وقف</button></div>
+    <p class="mut" id="mSt">مفيش أغنية شغالة. سيب الصفحة دي مفتوحة طول ما الأغنية شغالة.</p></div>
+  </section>
+
+  <section id="t_players" class="hide">
+    <div class="card"><div class="row"><input id="pq" placeholder="🔎 بحث بالاسم أو الـ ID"><select id="dest" class="s"></select></div>
+      <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>اللاعب</th><th>ID</th><th>المكان</th><th>إجراءات</th></tr></thead><tbody id="pl"></tbody></table></div>
+      <p class="mut" id="plN"></p></div>
+    <div class="card"><h3>☁️ Firebase — الحظر والصيانة الحقيقيين</h3>
+      <div class="row"><input id="fbE" dir="ltr" placeholder="إيميل حساب الأدمن في Firebase" autocomplete="username"><input id="fbP" type="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password" onkeydown="if(event.key==='Enter')fbLogin()"></div>
+      <div class="row" style="margin-top:8px"><button class="pri s" onclick="fbLogin()">🔐 دخول</button><button class="s" onclick="fbOut()">خروج</button></div>
+      <p class="mut" id="fbSt" style="margin-top:8px">🔴 مش مسجّل دخول</p>
+      <p class="mut">لازم تدخل هنا الأول عشان الحظر والصيانة يبقوا حقيقيين (بيتسجلوا على سيرفر Firebase وقواعد الأمان بتمنع المحظور أو وقت الصيانة من تحميل حسابه). بعد الدخول هتلاقي الـ UID بتاعك فوق، حطه في قواعد Firestore (ملف firestore.rules) مكان PUT_ADMIN_UID_HERE.</p></div>
+    <div class="card"><h3>🛠️ إدارة حساب لاعب</h3>
+      <div class="row"><input id="acId" dir="ltr" placeholder="ID أو UID أو الإيميل أو الاسم"><button class="pri s" onclick="acLoad()">🔎 بحث</button></div>
+      <div id="acInfo" class="mut" style="margin:8px 0">—</div>
+      <div class="row"><input id="acMail" dir="ltr" placeholder="إيميل جديد (اختياري)"><input id="acPass" dir="ltr" placeholder="باسورد جديد 6 حروف+ (اختياري)"></div>
+      <div class="row" style="margin-top:8px"><button class="pri s" onclick="acSave()">💾 حفظ التعديل</button><button class="s" onclick="acReset()">📧 ابعت لينك استعادة الباسورد</button><button class="s" onclick="acBackfill()">🔄 مزامنة IDs كل الحسابات</button></div>
+      <p class="mut">«حفظ التعديل» محتاج Cloud Function. «لينك الاستعادة» ومزامنة الـ IDs بيشتغلوا من غيرها.</p></div>
+    <div class="card"><h3>🚫 المحظورين (Firebase)</h3>
+      <div style="overflow:auto"><table><thead><tr><th>اللاعب</th><th>ID</th><th>السبب</th><th>تاريخ الحظر</th><th>المدة</th><th></th></tr></thead><tbody id="fbBans"><tr><td colspan="6" class="mut">سجّل دخول Firebase عشان تشوف القايمة</td></tr></tbody></table></div>
+      <h3 style="margin-top:12px">🤐 المكتومين (حظر الشات — علامة السحاب)</h3>
+      <div style="overflow:auto"><table><thead><tr><th>اللاعب</th><th>ID</th><th>السبب</th><th>التاريخ</th><th>المدة</th><th></th></tr></thead><tbody id="fbMutes"><tr><td colspan="6" class="mut">سجّل دخول Firebase عشان تشوف القايمة</td></tr></tbody></table></div>
+      <p class="mut">أي حظر بتعمله من قايمة اللاعبين بيتسجل هنا تلقائي (السبب + التاريخ + مين حظره). الحظر بيتطبّق على الحساب نفسه وعلى جهاز اللاعب حتى لو كان أوفلاين. زرار 🔇 في قايمة اللاعبين = حظر شات (علامة السحاب فوق الراس): اللاعب بيفضل يدخل ويلعب بس مبيتكلمش، ومتسجل برضو.</p></div>
+    <div class="card"><h3>🔎 سجل حظر لاعب بالـ ID</h3>
+      <div class="row"><input id="biId" inputmode="numeric" placeholder="ID اللاعب (أرقام)" onkeydown="if(event.key==='Enter')banInfo()"><button class="pri s" onclick="banInfo()">عرض السجل</button></div>
+      <div id="biOut" class="mut" style="margin-top:8px"></div>
+      <p class="mut">بيعرض سبب الحظر وعدد مرات الحظر وآخر العمليات. أزرار فك الحظر والمسح بتشتغل بمفتاحك إنت بس، ومفيش حد غيرك يقدر يفك أو يمسح.</p></div>
+    <div class="card"><h3>🔓 فك حظر/كتم بالـ ID</h3><div class="row"><input id="ubId" inputmode="numeric" placeholder="ID اللاعب (أرقام)"><button class="ok s" onclick="unbanId()">فك الحظر والكتم</button></div>
+      <p class="mut">بيوصله أول ما يفتح اللعبة حتى لو كان أوفلاين.</p></div>
+  </section>
+
+  <section id="t_give" class="hide">
+    <div class="card"><h3>🎁 منح / سحب للاعب معيّن</h3>
+    <div class="row"><select id="gvP"></select><select id="gvK"></select></div>
+    <div class="row" style="margin-top:8px"><select id="gvI"></select><input id="gvA" type="number" value="100" min="1" class="s" style="width:100px" title="الكمية / الأيام"></div>
+    <div class="row" style="margin-top:8px"><button class="ok" onclick="give(1)">🎁 منح</button><button class="dng" onclick="give(0)">🧹 سحب</button></div>
+    <p class="mut">الكمية بتتحسب جواهر/سنيل، أو أيام لمنتجات المتجر. الرتب والبطايق والأدوات الوظيفية من تاب «الوظايف».</p></div>
+    <div class="card"><h3>🧹 سحب بالـ ID (أونلاين أو أوفلاين)</h3>
+      <div class="row"><input id="tkId" inputmode="numeric" maxlength="12" placeholder="ID اللاعب (أرقام)"></div>
+      <div class="row" style="margin-top:8px"><select id="tkK"></select><select id="tkI"></select><label class="fl hide" id="tkAW"><span class="mut">الكمية</span><input id="tkA" type="number" min="1" value="100"></label></div>
+      <div class="row" style="margin-top:8px"><button class="dng" onclick="tkGo()">🧹 سحب</button></div>
+      <p class="mut">بيتسحب منه فوراً لو أونلاين، ولو أوفلاين أو قافل اللعبة بيتسحب أول ما يفتحها. بيشتغل على أي لاعب حتى الأدمنز (وبيشمل الجواهر والسنيل والرتب والشارات والإنجازات).</p></div>
+    <div class="card"><h3>🌍 هدية لكل المتواجدين</h3><div class="row"><select id="gaK" class="s"><option value="gems">💎 جواهر (حتى 1000)</option><option value="coins">🪙 سنيل (حتى 50000)</option></select><input id="gaA" type="number" value="25" min="1"><button class="pri s" onclick="gall()">إرسال للكل</button></div></div>
+
+  </section>
+
+  <section id="t_events" class="hide">
+    <div class="card"><h3>🏷️ الخصومات</h3><div class="row"><select id="dsT"></select><input id="dsP" type="number" min="0" max="100" value="20" class="s" style="width:90px"></div>
+      <label class="mut"><input type="checkbox" id="dsA" checked style="width:auto"> أعلن الخصم بلافتة</label>
+      <div class="row" style="margin-top:8px"><button class="ok" onclick="disc()">تطبيق (0 = إلغاء)</button><button class="dng" onclick="C('disc','*',{clear:true});L('اتلغت كل الخصومات')">إلغاء الكل</button></div></div>
+    <div class="card"><h3>🌧️ مطر داخل اللعبة (جواهر / سنيل / هدايا)</h3>
+      <div class="row"><label class="fl"><span class="mut">نوع المطر</span><select id="rnT"><option value="gems">💎 جواهر</option><option value="coins">🪙 سنيل (دهب)</option><option value="gift">🎁 هدايا</option></select></label>
+        <label class="fl"><span class="mut">المدة</span><div class="row" style="flex-wrap:nowrap"><input id="rnD" type="number" min="1" max="86400" value="10"><select id="rnU" class="s"><option value="60" selected>دقيقة</option><option value="1">ثانية</option><option value="3600">ساعة</option></select></div></label>
+        <label class="fl"><span class="mut">كثافة المؤثر على الشاشة</span><select id="rnR"><option value="600">خفيف</option><option value="300" selected>متوسط</option><option value="150">كتير</option></select></label></div>
+      <div class="row" style="margin-top:8px" id="rnVal"><label class="fl"><span class="mut">القيمة في المرة: من</span><input id="rnLo" type="number" min="1" max="50000" value="5"></label><label class="fl"><span class="mut">إلى</span><input id="rnHi" type="number" min="1" max="50000" value="20"></label></div>
+      <div class="row hide" id="rnGift" style="margin-top:8px"><label class="fl"><span class="mut">قسم الهدايا</span><select id="rnK"></select></label><label class="fl"><span class="mut">المنتج</span><select id="rnI"></select></label><label class="fl"><span class="mut">أيام (لمنتجات المتجر)</span><input id="rnDy" type="number" min="1" max="365" value="30"></label></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">كل كام ثانية يتسحب حظ كل لاعب</span><input id="rnE" type="number" min="1" max="120" value="5"></label>
+        <label class="fl"><span class="mut">فرصة اللاعب في كل سحبة (%)</span><input id="rnC" type="number" min="1" max="100" value="30"></label></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="rainStart()">🌧️ تشغيل</button><button class="dng" onclick="rainStop()">⛔ إيقاف</button></div>
+      <p class="mut" id="rnInfo"></p></div>
+
+    <div class="card"><h3>📦 إرسال هدية لكل اللاعبين</h3>
+      <div class="row"><select id="saK"></select><select id="saI"></select></div>
+      <div class="row" style="margin-top:8px"><input id="saA" type="number" value="100" min="1" class="s" style="width:100px" title="الكمية / الأيام">
+        <select id="saM"><option value="now">📡 المتصلين دلوقتي بس</option><option value="all">🌍 كل اللاعبين حتى الأوفلاين</option></select>
+        <label class="fl s hide" id="saXW"><span class="mut">صالحة لمدة (أيام)</span><input id="saX" type="number" min="1" max="60" value="7" style="width:90px"></label></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="sendAll()">📤 إرسال</button></div>
+      <p class="mut">جواهر (حتى 1000) / سنيل (حتى 50000) أو أي شارة أو منتج. الكمية = أيام لمنتجات المتجر. اللاعب الأوفلاين بيستلمها مرة واحدة أول ما يفتح اللعبة، واللي يدخل بعد كده خلال مدة الصلاحية بيستلمها كمان.</p>
+      <h3 style="margin-top:12px">📋 الهدايا المرسلة للكل</h3><div id="gfL"></div></div>
+
+    <div class="card"><h3>🏆 فوز ومرح (Funwin)</h3><div class="row"><label class="mut s">الأسئلة</label><select id="fwN" class="s"><option>4</option><option selected>5</option></select><label class="mut s">الجائزة 💎</label><input id="fwP" type="number" value="50" min="0" max="1000" class="s" style="width:90px"></div>
+      <div id="fwQ"></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="fwOpen()">1) فتح اللوبي</button><button class="ok" onclick="fwGo()">2) إرسال الأسئلة</button><button class="dng" onclick="C('funwinstop','*',{});L('اتوقفت المسابقة')">إيقاف</button></div>
+      <p class="mut" id="fwS">مفيش مسابقة شغالة.</p></div>
+    <p class="mut">🪑 فعالية كراسي طرد بتشتغل جوه اللعبة نفسها (أدوات الأدمن داخل اللعبة).</p>
+  </section>
+
+
+  <section id="t_jobs" class="hide">
+    <div class="card"><h3>🎯 اللاعب المستهدف (بالـ ID)</h3>
+      <div class="row"><input id="jbId" inputmode="numeric" maxlength="12" placeholder="اكتب ID اللاعب (أرقام)"><select id="jbP" class="s" title="اختار من المتصلين دلوقتي"></select></div>
+      <p class="mut" id="jbSt">اكتب الـ ID أو اختار لاعب متصل.</p>
+      <p class="mut">لو اللاعب أونلاين بيتضاف له فوراً، ولو أوفلاين بيتضاف أول ما يفتح اللعبة.</p></div>
+
+    <div class="card"><h3>📦 حزمة وظيفة كاملة</h3>
+      <div class="row"><label class="fl"><span class="mut">الوظيفة</span><select id="jbR"></select></label>
+        <label class="fl" id="jbTW"><span class="mut" id="jbTL">درجة الأدوات</span><select id="jbT"><option value="normal">⚪ عادي</option><option value="special">⭐ مميز</option></select></label></div>
+      <p class="mut" id="jbInfo"></p>
+      <div class="row" style="margin-top:8px"><button class="ok" onclick="jbBundle(1)">🎁 منح الحزمة</button><button class="dng" onclick="jbBundle(0)">🧹 سحب الحزمة</button></div></div>
+
+    <div class="card"><h3>🧩 أجزاء منفصلة</h3>
+      <p class="mut">اختار النوع وامنح/اسحب القطعة اللي عايزها لوحدها (من غير باقي الحزمة).</p>
+      <div class="chips" id="jbCh"></div><div class="jgrid" id="jbG"></div></div>
+
+    <div class="card"><h3>🧹 سحب شامل بالـ ID</h3>
+      <p class="mut">السحب الشامل بيشيل كل الرتب والبطايق والأدوات والبروفايلات الوظيفية من اللاعب ويرجّعه عضو عادي.</p>
+      <div class="row"><button class="dng" onclick="jbTakeRank()">🎖️ سحب رتبته الحالية (يرجع عضو)</button><button class="dng" onclick="jbTakeAll()">🧹 سحب كل حاجة وظيفية</button></div></div>
+
+    <div class="card"><h3>📜 آخر عمليات الـ ID ده</h3><div class="jlog" id="jbLog"></div>
+      <div class="row" style="margin-top:8px"><button class="s" onclick="jbClear()">🗑️ مسح السجل المحلي (مش بيسحب حاجة من اللاعب)</button></div></div>
+  </section>
+
+
+  <section id="t_ach" class="hide">
+    <div class="card"><h3 id="aFT">🏆 إنجاز جديد</h3>
+      <div class="row"><label class="fl"><span class="mut">اسم الإنجاز</span><input id="aT" maxlength="60" placeholder="مثلاً: صياد محترف"></label>
+        <label class="fl"><span class="mut">نوع الإنجاز</span><select id="aTy"></select></label></div>
+      <div class="row" style="margin-top:8px"><label class="fl" style="flex:3"><span class="mut">وصف الإنجاز</span><input id="aD" maxlength="160" placeholder="مثلاً: اصطد 50 سمكة"></label></div>
+      <div class="row" style="margin-top:8px">
+        <label class="fl hide" id="aCkW"><span class="mut">مفتاح النوع المخصص (إنجليزي)</span><input id="aCk" dir="ltr" maxlength="30" placeholder="my_event"></label>
+        <label class="fl"><span class="mut">المطلوب (العدد)</span><input id="aN" type="number" min="1" value="10"></label>
+        <label class="fl"><span class="mut">الوحدة</span><input id="aU" maxlength="20" placeholder="سمكة"></label>
+        <label class="fl" style="flex:2"><span class="mut">تحديد اختياري (نوع السمكة / المكان / المنتج) — فاضي = أي حاجة</span><input id="aF" maxlength="40"></label></div>
+
+      <h3 style="margin-top:14px">🖼️ الصور</h3>
+      <div class="row">
+        <div class="fl"><span class="mut">صورة الإنجاز</span><input id="aImgF" type="file" accept="image/*"><img id="aImgP" class="pv hide" alt=""></div>
+        <div class="fl"><span class="mut">صورة الشارة (بتروح البروفايل)</span><input id="aBdF" type="file" accept="image/*"><img id="aBdP" class="pv hide" alt=""></div>
+        <label class="fl"><span class="mut">اسم الشارة (فاضي = اسم الإنجاز)</span><input id="aBn" maxlength="40"></label></div>
+
+      <h3 style="margin-top:14px">🎁 المكافأة</h3>
+      <div class="row">
+        <label class="fl"><span class="mut">💎 جواهر</span><input id="aRg" type="number" min="0" max="100000" value="0"></label>
+        <label class="fl"><span class="mut">🪙 سنيل</span><input id="aRc" type="number" min="0" max="1000000" value="0"></label></div>
+      <div class="row" style="margin-top:8px">
+        <label class="fl"><span class="mut">هدية إضافية (اختياري)</span><select id="aRk"></select></label>
+        <label class="fl"><span class="mut">العنصر</span><select id="aRi" class="hide"></select></label>
+        <label class="fl hide" id="aRdW"><span class="mut">المدة بالأيام</span><input id="aRd" type="number" min="1" max="365" value="30"></label></div>
+
+      <div class="row" style="margin-top:12px"><label class="chk"><input type="checkbox" id="aOn" checked> مفعّل</label>
+        <label class="chk"><input type="checkbox" id="aSec"> 🕶️ سرّي (يظهر للاعب بعد ما يخلصه)</label></div>
+      <div class="row" style="margin-top:10px"><button class="pri" id="aSave" onclick="aSave()">💾 حفظ ونشر للّعبة</button><button id="aCancel" class="hide" onclick="aReset()">إلغاء التعديل</button></div>
+    </div>
+    <div class="card"><h3>📋 الإنجازات</h3><div id="aL"></div>
+      <div class="row" style="margin-top:10px"><button onclick="aRepub()">📡 إعادة نشر الكل</button><button onclick="aExp()">📤 تصدير نسخة احتياطية</button><button onclick="$('aImp').click()">📥 استيراد</button><button class="dng" onclick="aDelAll()">🗑️ حذف الكل</button><button id="aRestB" onclick="aRestore()" disabled>♻️ استرجاع المحذوف (0)</button><input id="aImp" type="file" accept=".json,application/json" class="hide"></div>
+      <p class="mut">الإنجازات متخزنة في المتصفح ده + منشورة للّعبة. خد نسخة احتياطية (تصدير) من وقت للتاني.</p></div>
+  </section>
+
+  <section id="t_bots" class="hide">
+    <div class="card"><h3 id="bFT">🤖 بوت جديد</h3>
+      <div class="row"><label class="fl"><span class="mut">اسم البوت</span><input id="bN" maxlength="18" placeholder="مثلاً: سارة_كوين"></label>
+        <label class="fl"><span class="mut">المكان (البوت بيظهر في مكان واحد بس)</span><select id="bPl"></select></label></div>
+      <div class="row" style="margin-top:8px"><label class="fl" style="flex:3"><span class="mut">نبذة عن البوت (اختياري)</span><input id="bB" maxlength="80" placeholder="مثلاً: مواطن جديد في مرحب 👋"></label></div>
+
+      <h3 style="margin-top:14px">🎨 الشكل</h3>
+      <div class="row"><div class="fl"><span class="mut">النوع</span><div class="gbtn"><button id="bGb" class="on" onclick="bSet('gender','boy')">👦 شباب</button><button id="bGg" onclick="bSet('gender','girl')">👧 بنات</button></div></div>
+        <div class="fl"><span class="mut">تسريحة الشعر</span><div class="gbtn"><button class="s" onclick="bHair(-1)">◀</button><b id="bHl" style="align-self:center">ستايل 1</b><button class="s" onclick="bHair(1)">▶</button></div></div></div>
+      <div class="row" style="margin-top:8px"><div class="fl"><span class="mut">لون البشرة</span><div class="sw" id="bSk"></div></div><div class="fl"><span class="mut">لون الشعر</span><div class="sw" id="bHr"></div></div></div>
+      <div class="row" style="margin-top:8px"><div class="fl"><span class="mut">لون التيشيرت</span><div class="sw" id="bSh"></div></div><div class="fl"><span class="mut">لون البنطلون</span><div class="sw" id="bPn"></div></div></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">طقم الملابس</span><select id="bOu" onchange="bSet('outfitStyle',this.value)"><option value="casual">👕 كاجوال</option><option value="royal">👑 عباءة ملكية</option><option value="suit">🤵 بدلة رسمية</option><option value="hoodie">🧥 هودي</option><option value="dress">👗 فستان</option><option value="summer">🌴 صيفي</option></select></label>
+        <label class="fl"><span class="mut">إكسسوار الرأس</span><select id="bHt" onchange="bSet('hatStyle',this.value)"><option value="none">بدون</option><option value="crown">👑 تاج</option><option value="cap">🧢 كاب</option><option value="glasses">🕶️ نظارة</option><option value="bow">🎀 فيونكة</option><option value="headphones">🎧 سماعات</option></select></label></div>
+
+      <h3 style="margin-top:14px">💬 حوار البوت</h3>
+      <label class="fl"><span class="mut">اكتب جمل البوت — كل جملة في سطر (لحد 12 جملة). بيقولها كل شوية فوق راسه.</span>
+        <textarea id="bD" rows="5" placeholder="أهلاً بيكم في مرحب بلازا 👋&#10;الجو حلو النهاردة ✨&#10;مين يشرب معايا قهوة؟ ☕"></textarea></label>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="bLg"> يكتب كلامه في سجل الشات كمان (لو مقفول: بيظهر فوق راسه بس ومبيزحمش السجل)</label>
+      <div class="row" style="margin-top:12px"><button class="pri" id="bSave" onclick="bSave()">💾 حفظ ونشر للّعبة</button><button id="bCancel" class="hide" onclick="bReset()">إلغاء التعديل</button></div>
+    </div>
+    <div class="card"><h3>📋 البوتات الشغالة</h3><div id="bL"></div>
+      <div class="row" style="margin-top:10px"><button onclick="bRepub()">📡 إعادة نشر الكل</button><button class="dng" onclick="bDelAll()">🗑️ حذف كل البوتات من اللعبة</button></div>
+      <p class="mut">البوت بيتنشر لكل اللاعبين وبيفضل موجود حتى للي يدخل بعد كده. اللعبة مفيهاش أي بوتات غير اللي بتضيفها من هنا. تقدر تضيف حتى 30 بوت.</p></div>
+  </section>
+
+  <section id="t_team" class="hide">
+    <div class="card"><h3>➕ تعيين أدمن دايم</h3>
+      <p class="mut">الأدمن بيفضل أدمن كل ما يفتح حسابه، بنفس الصلاحيات اللي تحددها، لحد ما إنت تسحبه. الإضافة بتحتاج تكون داخل Firebase (تاب اللاعبين). تقدر تدوس 👑 جنب أي لاعب في قايمة اللاعبين.</p>
+      <div class="row"><input id="tmId" inputmode="numeric" maxlength="12" placeholder="ID اللاعب (أرقام)"></div>
+      <div class="chips" id="tmPre"></div>
+      <div class="jgrid" id="tmPm"></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="tmSave()">👑 تعيين / تحديث الصلاحيات</button><button class="s" onclick="tmClear()">مسح</button></div></div>
+    <div class="card"><h3>👥 فريق الأدمن</h3><div style="overflow:auto"><table><thead><tr><th>الأدمن</th><th>ID</th><th>الصلاحيات</th><th></th></tr></thead><tbody id="tmL"><tr><td colspan="4" class="mut">سجّل دخول Firebase عشان تشوف القايمة</td></tr></tbody></table></div>
+      <p class="mut">• إنت (المالك) ليك كل الصلاحيات على الكل، حتى على الأدمنز: تحظر وتسحب وتشيل الأدمن. الأدمن المفوّض مبيقدرش يأثر على أدمن.<br>• الأدمن بيدخل من هنا بإيميل وكلمة سر حسابه (تحت خانة «أدمن مفوّض») فتظهر له التابات اللي ليه صلاحيتها بس، وكمان أدوات الأدمن جوه اللعبة.<br>• لو قللت صلاحيات أدمن، الشهادة القديمة بتتلغي تلقائي. أوامر الأدمن المفوّض بتفضل صالحة 7 أيام للي يدخل متأخر.</p></div>
+    <div class="card"><h3>🔐 قواعد Firestore (مرة واحدة)</h3>
+      <p class="mut">ضيف الجزء ده في قواعد Firestore (بدّل المعرّف بالـ UID بتاعك اللي فوق في كارت Firebase):</p>
+      <pre dir="ltr" style="user-select:all;background:#0a1026;border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto;font-size:12px;margin:0">match /admins/{uid} {
+  allow read: if request.auth != null &amp;&amp; (request.auth.uid == uid || request.auth.uid == 'PUT_ADMIN_UID_HERE');
+  allow write: if request.auth != null &amp;&amp; request.auth.uid == 'PUT_ADMIN_UID_HERE';
+}</pre></div>
+  </section>
+
+  <section id="t_chat" class="hide"><div class="card"><h3>💬 الشات المباشر</h3><div class="log" id="chat"></div></div>
+    <div class="card"><h3>📜 سجل الأوامر</h3><div class="log" id="log"></div></div></section>
+</div></div>
+<div id="toast"></div>
+<script>
+const PUB={x:'cafZVy6jclvnAAVQPR6kHWbixoEzfBXsfkBbED8eAFE',y:'VwP1foaRFKvbseRZf8n5SXcv69g5s2h5BxMj863gpDo'};
+const PFX='marhab_plaza_live_v3/',BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const ALG={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'},enc=new TextEncoder(),$=id=>document.getElementById(id);
+const b64u=b=>{let s='';new Uint8Array(b).forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
+function L(m){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('ar-EG')+' — '+m;$('log').prepend(d);toast(m)}
+
+/* ---------- المفتاح والدخول ---------- */
+let priv=null,lastTs=0,idle,DEL=null;
+async function mkKey(str){const [x,y,d]=String(str||'').trim().split('.');if(x!==PUB.x||y!==PUB.y||!d||d.length>100)throw 0;
+  const jwk={kty:'EC',crv:'P-256',x,y,d,ext:true},k=await crypto.subtle.importKey('jwk',jwk,ALG,false,['sign']),
+  pk=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x,y,ext:true},ALG,false,['verify']),t=enc.encode('t');
+  if(!await crypto.subtle.verify(SIG,pk,await crypto.subtle.sign(SIG,k,t),t))throw 0;return k}
+async function wrap(pass,salt){const m=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const vault=()=>{try{return JSON.parse(localStorage.getItem('adm_vault')||'null')}catch(e){return null}};
+function gateInit(){const v=vault();$('gNew').classList.toggle('hide',!!v);$('gOld').classList.toggle('hide',!v);$('gForget').classList.toggle('hide',!v)}
+$('gForget').onclick=()=>{localStorage.removeItem('adm_vault');gateInit()};
+$('gGo').onclick=async()=>{$('gErr').textContent='';
+  if(!crypto.subtle){$('gErr').textContent='افتح الموقع من https';return}
+  try{const v=vault();let ks;
+    if(v){const k=await wrap($('pOld').value,unb(v.s));ks=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.i)},k,unb(v.c)))}
+    else{ks=$('kIn').value;const p=$('pNew').value;
+      if(p&&p.length<6){$('gErr').textContent='كلمة السر لازم 6 حروف على الأقل';return}
+      priv=await mkKey(ks);
+      if(p){const s=crypto.getRandomValues(new Uint8Array(16)),i=crypto.getRandomValues(new Uint8Array(12)),k=await wrap(p,s);
+        localStorage.setItem('adm_vault',JSON.stringify({s:b64u(s),i:b64u(i),c:b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv:i},k,enc.encode(ks)))}))}}
+    priv=priv||await mkKey(ks);start()}
+  catch(e){$('gErr').textContent=vault()?'كلمة السر غلط':'المفتاح مش صحيح';await new Promise(r=>setTimeout(r,1200))}
+  $('kIn').value=$('pNew').value=$('pOld').value=''};
+$('lock').onclick=()=>location.reload();
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{clearTimeout(idle);if(priv)idle=setTimeout(()=>location.reload(),20*60000)}));
+
+/* ---------- MQTT ---------- */
+class MQ{constructor(u,f){this.u=u;this.f=f;this.buf=new Uint8Array(0);this.pid=1;this.rx=0}
+static s(s){const b=enc.encode(s),o=new Uint8Array(2+b.length);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
+static p(first,parts){let len=0;parts.forEach(p=>len+=p.length);const h=[first];let l=len;do{let d=l%128;l=Math.floor(l/128);if(l>0)d|=128;h.push(d)}while(l>0);const o=new Uint8Array(h.length+len);o.set(h,0);let off=h.length;parts.forEach(p=>{o.set(p,off);off+=p.length});return o}
+open(id){try{this.ws=new WebSocket(this.u,'mqtt')}catch(e){this.f('close');return}const ws=this.ws;ws.binaryType='arraybuffer';
+ ws.onopen=()=>this.t(MQ.p(0x10,[new Uint8Array([0,4,77,81,84,84,4,2,0,30]),MQ.s(id)]));
+ ws.onmessage=e=>{this.rx=Date.now();this.feed(new Uint8Array(e.data))};ws.onclose=()=>{clearInterval(this.pg);this.f('close')}}
+t(u){try{if(this.ws&&this.ws.readyState===1)this.ws.send(u)}catch(e){}}
+close(){clearInterval(this.pg);try{this.ws.onclose=null;this.ws.close()}catch(e){}}
+feed(c){const b=new Uint8Array(this.buf.length+c.length);b.set(this.buf,0);b.set(c,this.buf.length);this.buf=b;
+ for(;;){if(this.buf.length<2)return;let m=1,len=0,i=1,d;do{if(i>=this.buf.length)return;d=this.buf[i++];len+=(d&127)*m;m*=128}while(d&128);
+ if(this.buf.length<i+len)return;const ty=this.buf[0]>>4,fl=this.buf[0]&15,body=this.buf.slice(i,i+len);this.buf=this.buf.slice(i+len);this.on(ty,fl,body)}}
+on(ty,fl,body){if(ty===2){if(body[1]===0){this.pg=setInterval(()=>this.t(new Uint8Array([0xC0,0])),20000);this.f('up')}else this.f('close')}
+ else if(ty===3){const tl=(body[0]<<8)|body[1],tp=new TextDecoder().decode(body.subarray(2,2+tl)),q=(fl>>1)&3;let o=2+tl;if(q>0){if(q===1)this.t(new Uint8Array([0x40,2,body[o],body[o+1]]));o+=2}this.f('msg',tp,new TextDecoder().decode(body.subarray(o)))}}
+sub(t){this.t(MQ.p(0x82,[new Uint8Array([0,1]),MQ.s(t),new Uint8Array([0])]))}
+unsub(t){this.t(MQ.p(0xA2,[new Uint8Array([0,2]),MQ.s(t)]))}
+pub(t,s,r){this.t(MQ.p(r?0x31:0x30,[MQ.s(t),enc.encode(s)]))}}
+const me='P_'+Math.random().toString(36).slice(2,10),links=BROKERS.map(u=>({u,c:null,up:false,n:0}));let room='PUBLIC';const topic=()=>PFX+room;
+function conn(l){if(l.c)l.c.close();l.up=false;const c=new MQ(l.u,(ev,tp,pl)=>{if(l.c!==c)return;
+ if(ev==='up'){l.up=true;l.n=0;c.sub(topic());paint()}else if(ev==='msg')onMsg(tp,pl);else{l.up=false;paint();setTimeout(()=>conn(l),Math.min(15000,1500*2**Math.min(++l.n,4)))}});
+ l.c=c;c.open('adm_'+me+Math.floor(Math.random()*9999))}
+const upN=()=>links.filter(l=>l.up).length;
+function paint(){$('stat').innerHTML=links.map(l=>`<span class="dot ${l.up?'up':''}"></span>${l.u.split('//')[1].split('.')[1]}`).join(' ')+` · غرفة ${esc(room)} · 👥 ${roster.size}`}
+$('roomGo').onclick=()=>{const c=($('room').value||'PUBLIC').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24)||'PUBLIC';
+ links.forEach(l=>{if(l.up)l.c.unsub(topic())});room=c;roster.clear();links.forEach(l=>{if(l.up)l.c.sub(topic())});paint();L('دخلت غرفة '+c)};
+
+/* ---------- استقبال ---------- */
+const roster=new Map(),seen=new Set(),fw={sid:'',join:new Set(),ans:[]};
+function onMsg(tp,pl){let p;try{p=JSON.parse(pl)}catch(e){return}if(biUid&&tp===PFX+'_ctl/'+biUid+'/bi'){biShow(p);return}if(!p||tp!==topic()||p.senderId===me)return;
+ if(typeof p.m==='string'){if(seen.has(p.m))return;seen.add(p.m);if(seen.size>900)seen.delete(seen.values().next().value)}
+ const id=p.senderId;
+ if(p.type==='state'||p.type==='join'){const o=roster.get(id)||{};roster.set(id,Object.assign(o,{id,name:String(p.name||'?').slice(0,20),uid:String(p.numericId||''),role:p.role,place:p.place||'',r:p.r,c:p.c,mute:!!p.isMuted,t:Date.now()}));if(!o.id)paint()}
+ else if(p.type==='bye'){roster.delete(id);paint()}
+ else if(p.type==='chat'&&p.text){const r=roster.get(id),d=document.createElement('div');d.textContent=(r?r.name:id)+': '+String(p.text).slice(0,120);$('chat').prepend(d);if($('chat').children.length>150)$('chat').lastChild.remove()}
+ else if(p.type==='event'&&p.sid&&p.sid===fw.sid){if(p.kind==='funwinJoin')fw.join.add(id);else if(p.kind==='funwinAns'){const q=+p.q;(fw.ans[q]=fw.ans[q]||new Map()).set(id,+p.v)}fwStat()}}
+setInterval(()=>{const n=Date.now();roster.forEach((v,k)=>{if(n-v.t>15000)roster.delete(k)});paint();if(!$('t_players').classList.contains('hide'))rPl();fillSel()},2000);
+
+/* ---------- الإرسال الموقّع ---------- */
+async function sign(o){const ts=Math.max(Date.now(),lastTs+1);lastTs=ts;const body=JSON.stringify(Object.assign({},o,{ts,n:Math.random().toString(36).slice(2,12)}));
+ return{body,sig:b64u(await crypto.subtle.sign(SIG,priv,enc.encode(body)))}}
+function out(obj,retTopic){const s=JSON.stringify(Object.assign(obj,{senderId:me,m:Math.random().toString(36).slice(2,10)}));
+ links.forEach(l=>{if(l.up){l.c.pub(topic(),s);if(retTopic)l.c.pub(retTopic,s,1)}})}
+async function C(op,t,params,opts){if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return false}
+ if(DEL&&!dCan(op)){toast('🚫 مفيش عندك صلاحية للأمر ده');return false}
+ try{const e=await sign(Object.assign({op,t},params||{}));out({type:'cmd',body:e.body,sig:e.sig,cert:DEL?DEL.cert:undefined},opts&&opts.ctl?PFX+'_ctl/'+opts.ctl+'/'+opts.fam:null);return true}catch(e){toast('فشل توقيع الأمر');return false}}
+
+/* ---------- العالم ---------- */
+[['☀️ صباح',['day','clear']],['🌅 غروب',['sunset','clear']],['🌙 ليل',['night','clear']],['🌧️ مطر',[null,'rain']],['❄️ ثلج',[null,'snow']],['🎉 احتفال',[null,'confetti']]]
+ .forEach(([n,[t,w]])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{C('env','*',{time:t||'',weather:w||''});L('طقس: '+n)};$('envB').append(b)});
+let anImg='';try{anImg=localStorage.getItem('adm_an_img')||'';$('anName').value=localStorage.getItem('adm_an_name')||'Admin'}catch(e){}
+function anShow(){const p=$('anImgP');if(anImg){p.src=anImg;p.classList.remove('hide');$('anImgX').classList.remove('hide')}else{p.classList.add('hide');p.removeAttribute('src');$('anImgX').classList.add('hide')}}
+function anImgClear(){anImg='';try{localStorage.removeItem('adm_an_img')}catch(e){}anShow()}
+$('anImgF').onchange=async()=>{const f=$('anImgF').files[0];if(!f)return;try{anImg=await shrink(f,128,14000);try{localStorage.setItem('adm_an_img',anImg)}catch(e){}anShow()}catch(e){toast('الصورة دي مش مقبولة')}$('anImgF').value=''};anShow();
+async function annc(){const m=$('anMsg').value.trim();if(!m)return;const name=($('anName').value.trim()||'Admin').slice(0,24),dur=cl($('anDur').value||10,3,300);
+ try{localStorage.setItem('adm_an_name',name)}catch(e){}
+ const ao={title:'إعلان من الأدمن',msg:m.slice(0,200),icon:'👑',name,dur,img:anImg||''};
+ const lk=$('anLink').value.trim();
+ if(lk){if(!/^https?:\/\/[^\s"'<>]+$/i.test(lk)){toast('اللينك لازم يبدأ بـ https://');return}ao.link=lk.slice(0,300);ao.linkLabel=$('anLinkT').value.trim().slice(0,60)}
+ if($('anGo').checked){const p=roster.get($('anWho').value);
+  if(!p){toast('اختار حسابك من القايمة (لازم يكون متصل في اللعبة)');return}
+  const pl=PL[p.place];if(!pl){toast('مكانك دلوقتي ('+(p.place||'؟')+') مينفعش الناس تنتقله');return}
+  ao.go={place:pl,r:Math.round(+p.r)||0,c:Math.round(+p.c)||0,name:String(p.name||'').slice(0,24)}}
+ const ok=await C('announce','*',ao,{ctl:'ann',fam:'cur'});if(ok===false)return;$('anMsg').value='';$('anLink').value='';$('anLinkT').value='';L('إعلان ('+dur+'ث): '+m+(ao.link?' 🔗 '+ao.link:'')+(ao.go?' (الضغط على الإعلان ينقل لـ '+ao.go.name+')':''))}
+/* ---------- Firebase: حظر وصيانة حقيقيين ---------- */
+const FBC={apiKey:'AIzaSyC6N0OUc6Jkle3L5JB-mt3dDBdz-LqxeJo',authDomain:'marhab-plaza-2.firebaseapp.com',projectId:'marhab-plaza-2',storageBucket:'marhab-plaza-2.firebasestorage.app',messagingSenderId:'8268241464',appId:'1:8268241464:web:5003b852cfb8526a6864cd'};
+let fbA=null,fbD=null,fbU=null,fbUn=null;
+try{$('fbE').value=localStorage.getItem('adm_fbe')||''}catch(e){}
+function fbInit(){if(fbA)return true;if(typeof firebase==='undefined'){toast('مكتبة Firebase مش متحمّلة — لازم نت');return false}
+ try{firebase.initializeApp(FBC);fbA=firebase.auth();fbD=firebase.firestore();
+ fbA.onAuthStateChanged(u=>{fbU=u;fbPaint();if(fbUn){fbUn();fbUn=null}if(fbUn2){fbUn2();fbUn2=null}if(fbUn3){fbUn3();fbUn3=null}if(u)fbWatch();else $('fbBans').innerHTML='<tr><td colspan="6" class="mut">سجّل دخول Firebase عشان تشوف القايمة</td></tr>'})}catch(e){toast('تعذر تشغيل Firebase');return false}return true}
+function fbPaint(){$('fbSt').innerHTML=fbU?'✅ داخل بـ <b>'+esc(fbU.email||'')+'</b><br>UID بتاعك (حطه في القواعد): <code dir="ltr" style="user-select:all;color:var(--gold)">'+esc(fbU.uid)+'</code>':'🔴 مش مسجّل دخول'}
+async function fbLogin(){if(!fbInit())return;const e=$('fbE').value.trim(),p=$('fbP').value;if(!e||!p){toast('اكتب الإيميل وكلمة السر');return}
+ try{await fbA.signInWithEmailAndPassword(e,p);try{localStorage.setItem('adm_fbe',e)}catch(x){}$('fbP').value='';toast('✅ اتسجل دخولك');L('دخول Firebase: '+e)}catch(x){toast('فشل الدخول: الإيميل أو كلمة السر غلط')}}
+function fbOut(){if(fbA)fbA.signOut()}
+const fbOk=()=>{if(!fbInit())return false;if(DEL)return true;if(!fbU){toast('سجّل دخول Firebase الأول (كارت ☁️ Firebase)');return false}return true};
+async function fbFind(num){
+ const k=String(num).trim();
+ const q=await fbD.collection('users').where('numericId','==',k).limit(1).get();
+ if(!q.empty){const d=q.docs[0];return Object.assign({fuid:d.id},d.data())}
+ /* مش لاقيه بالحقل: ندوّر في كل الحسابات ونحسب الـ ID من الـ UID (يغطي الحسابات القديمة) ونصلّح الحقل */
+ const all=await fbD.collection('users').get();
+ for(const d of all.docs){const x=d.data();
+  if(idFromUid(d.id)===k||d.id===k||(x.email&&String(x.email).toLowerCase()===k.toLowerCase())||x.username===k){
+   const nid=x.numericId||idFromUid(d.id);
+   if(!x.numericId||!x.uid){try{await d.ref.update({numericId:nid,uid:d.id})}catch(e){}}
+   return Object.assign({fuid:d.id},x,{numericId:nid})}}
+ return null}
+async function fbBan(num,name,reason,days){if(!fbOk())return false;if(DEL)return true;
+ try{const u=await fbFind(num);if(!u){toast('مالقيتش حساب Firebase للـ ID '+num+' (لازم يكون فتح اللعبة بالنسخة الجديدة) — الحظر اتبعت أونلاين بس');return false}
+  const now=Date.now(),until=days>0?now+days*864e5:null,nm=String(u.username||name||'').slice(0,30);
+  await fbD.collection('bans').doc(u.fuid).set({name:nm,numericId:String(num),reason,ts:now,until,by:String(fbU.email||'')});
+  await fbD.collection('ban_log').add({action:'ban',fuid:u.fuid,numericId:String(num),name:nm,email:String(u.email||''),reason,ts:now,until,by:String(fbU.email||'')});
+  return true}catch(e){toast('فشل تسجيل الحظر في Firebase: '+(e.code||e.message));return false}}
+async function fbUnban(num,fuid){if(!fbOk())return false;if(DEL)return true;
+ try{let id=fuid,nm='';if(!id){const q=await fbD.collection('bans').where('numericId','==',String(num)).limit(1).get();if(!q.empty){id=q.docs[0].id;nm=q.docs[0].data().name||''}else{const u=await fbFind(num);if(u){id=u.fuid;nm=u.username||''}}}
+  if(!id){return true}
+  await fbD.collection('bans').doc(id).delete();
+  try{await fbD.collection('mutes').doc(id).delete()}catch(e){}
+  await fbD.collection('ban_log').add({action:'unban',fuid:id,numericId:String(num),name:nm,ts:Date.now(),by:String(fbU.email||'')});
+  return true}catch(e){toast('فشل فك الحظر في Firebase: '+(e.code||e.message));return false}}
+async function fbMute(num,name,reason,type){if(!fbOk())return false;if(DEL)return true;
+ try{const u=await fbFind(num);if(!u){toast('مالقيتش حساب Firebase للـ ID '+num+' — الكتم اتبعت أونلاين بس');return false}
+  const now=Date.now(),ms={'10min':6e5,'55min':33e5,month:2592e6}[type],until=ms?now+ms:null,nm=String(u.username||name||'').slice(0,30);
+  await fbD.collection('mutes').doc(u.fuid).set({name:nm,numericId:String(num),reason,type,ts:now,until,by:String(fbU.email||'')});
+  await fbD.collection('ban_log').add({action:'mute',fuid:u.fuid,numericId:String(num),name:nm,email:String(u.email||''),reason,type,ts:now,until,by:String(fbU.email||'')});
+  return true}catch(e){toast('فشل تسجيل الكتم في Firebase: '+(e.code||e.message));return false}}
+async function fbUnmute(num){if(!fbOk())return false;if(DEL)return true;
+ try{let id='';const q=await fbD.collection('mutes').where('numericId','==',String(num)).limit(1).get();if(!q.empty)id=q.docs[0].id;else{const u=await fbFind(num);if(u)id=u.fuid}
+  if(!id)return true;await fbD.collection('mutes').doc(id).delete();
+  await fbD.collection('ban_log').add({action:'unmute',fuid:id,numericId:String(num),ts:Date.now(),by:String(fbU.email||'')});return true}catch(e){toast('فشل فك الكتم في Firebase: '+(e.code||e.message));return false}}
+async function fbUnmuteBtn(fuid,num){if(!confirm('فك حظر الشات عن '+(num||'اللاعب')+'؟'))return;try{await fbD.collection('mutes').doc(fuid).delete();await fbD.collection('ban_log').add({action:'unmute',fuid,numericId:String(num),ts:Date.now(),by:String(fbU.email||'')})}catch(e){toast('فشل: '+(e.code||e.message));return}
+ if(/^\d{5,12}$/.test(num))C('mute','*',{uid:num,on:false},{ctl:num,fam:'m'});L('فك حظر شات '+num);toast('✅ اتفك حظر الشات')}
+let fbUn2=null;
+function fbWatch(){if(!DEL)tmWatch();if(fbUn2){fbUn2();fbUn2=null}
+ fbUn2=fbD.collection('mutes').orderBy('ts','desc').limit(100).onSnapshot(sn=>{const d=t=>t?new Date(+t).toLocaleString('ar-EG'):'—';
+  $('fbMutes').innerHTML=sn.empty?'<tr><td colspan="6" class="mut">مفيش مكتومين</td></tr>':sn.docs.map(x=>{const b=x.data();return`<tr><td>${esc(b.name||'—')}</td><td dir="ltr">${esc(b.numericId||'')}</td><td>${esc(b.reason||'—')}</td><td>${d(b.ts)}</td><td>${b.until?'لحد '+d(b.until):'دائم'}</td><td><button class="ok s" onclick="fbUnmuteBtn('${x.id}','${esc(b.numericId||'')}')">🔊 فك</button></td></tr>`}).join('')},e=>{});
+ fbUn=fbD.collection('bans').orderBy('ts','desc').limit(100).onSnapshot(sn=>{
+ const d=t=>t?new Date(+t).toLocaleString('ar-EG'):'—';
+ $('fbBans').innerHTML=sn.empty?'<tr><td colspan="6" class="mut">مفيش محظورين</td></tr>':sn.docs.map(x=>{const b=x.data();return`<tr><td>${esc(b.name||'—')}</td><td dir="ltr">${esc(b.numericId||'')}</td><td>${esc(b.reason||'—')}</td><td>${d(b.ts)}</td><td>${b.until?'لحد '+d(b.until):'دائم'}</td><td><button class="ok s" onclick="fbUnbanBtn('${x.id}','${esc(b.numericId||'')}')">🔓 فك</button></td></tr>`}).join('')},e=>{$('fbBans').innerHTML='<tr><td colspan="6" class="mut">مفيش صلاحية — اتأكد إن الـ UID متحط صح في قواعد Firestore</td></tr>'})}
+async function fbUnbanBtn(fuid,num){if(!confirm('فك حظر '+(num||'اللاعب')+'؟'))return;if(!await fbUnban(num,fuid))return;if(/^\d{5,12}$/.test(num)){C('unban','*',{uid:num},{ctl:num,fam:'b'});C('mute','*',{uid:num,on:false},{ctl:num,fam:'m'})}L('فك حظر '+num);toast('✅ اتفك الحظر')}
+/* ---------- الصيانة ---------- */
+let mnOn=false;try{mnOn=localStorage.getItem('adm_maint')==='1'}catch(e){}
+function mnPaint(){$('mnSt').textContent=mnOn?'الحالة: 🔴 اللعبة مقفولة (في صيانة) دلوقتي.':'الحالة: 🟢 اللعبة مفتوحة.'}
+async function mntSet(on){const msg=$('mnMsg').value.trim().slice(0,200);
+ if(!fbOk())return;
+ try{if(!DEL)await fbD.collection('config').doc('maintenance').set({on:!!on,msg:on?msg:'',ts:Date.now(),by:String(fbU.email||'')})}catch(e){toast('فشل حفظ الصيانة في Firebase: '+(e.code||e.message)+' — اتأكد من القواعد');return}
+ const ok=await C('maint','*',{on:!!on,msg:on?msg:''},{ctl:'mnt',fam:'cur'});if(ok===false)return;
+ mnOn=!!on;try{localStorage.setItem('adm_maint',on?'1':'0')}catch(e){}mnPaint();L(on?'🛠️ اللعبة اتقفلت للصيانة'+(msg?': '+msg:''):'✅ اللعبة اتفتحت للاعبين')}
+mnPaint();
+async function muni(){const m=$('muM').value.trim();if(!m)return;
+ const o={title:$('muT').value.trim().slice(0,60),msg:m.slice(0,400),dur:+$('muD').value};
+ if($('muGo').checked){const p=roster.get($('muWho').value);
+  if(!p){toast('اختار حسابك من القايمة (لازم يكون متصل في اللعبة)');return}
+  const pl=PL[p.place];if(!pl){toast('مكانك دلوقتي ('+(p.place||'؟')+') مينفعش الناس تنتقله');return}
+  o.go={place:pl,r:Math.round(+p.r)||0,c:Math.round(+p.c)||0,name:String(p.name||'').slice(0,24)}}
+ if(await C('muni','*',o,{ctl:'muni',fam:'cur'})===false)return;$('muM').value='';L('إعلان بلدية: '+m+(o.go?' (مع زرار الانتقال لـ '+$('muWho').selectedOptions[0].textContent.replace(/ \(.*$/,'')+')':''))}
+
+/* ---------- اللاعبين ---------- */
+const PL={'مطار مرحب':'airport','مرحب إكس':'marhabx','جادة 1':'jada1','جادة 2':'jada2','مكتب المرشدين':'morchedy_office','ساحة مرحب':'plaza','دكان برهان':'burhan','جادة 3':'jada3'};
+const list=()=>[...roster.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+function fillSel(){const ps=list(),sig=ps.map(p=>p.id).join();if(fillSel.s===sig)return;fillSel.s=sig;
+ const keepG=$('gvP').value,keepD=$('dest').value,keepJ=$('jbP').value;
+ $('gvP').innerHTML=ps.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.uid)})</option>`).join('')||'<option value="">مفيش لاعبين</option>';
+ $('dest').innerHTML='<option value="">🧲 السحب إلى: ساحة مرحب</option>'+ps.map(p=>`<option value="${p.id}">🧲 السحب إلى: ${esc(p.name)}</option>`).join('');
+ $('jbP').innerHTML='<option value="">— متصلين الآن —</option>'+ps.filter(p=>/^\d{5,12}$/.test(p.uid)).map(p=>`<option value="${esc(p.uid)}">${esc(p.name)} (${esc(p.uid)})</option>`).join('');if(keepJ)$('jbP').value=keepJ;
+ if(keepG)$('gvP').value=keepG;if(keepD)$('dest').value=keepD;
+ const keepA=$('anWho').value,keepW=$('muWho').value,adm=ps.find(p=>p.role==='admin');
+ $('muWho').innerHTML=ps.map(p=>`<option value="${p.id}">📍 ${esc(p.name)} (${esc(p.uid)})</option>`).join('')||'<option value="">مفيش لاعبين</option>';
+ $('muWho').value=keepW&&roster.has(keepW)?keepW:(adm?adm.id:(ps[0]?ps[0].id:''));
+ $('anWho').innerHTML=$('muWho').innerHTML;$('anWho').value=keepA&&roster.has(keepA)?keepA:$('muWho').value}
+function rPl(){const q=$('pq').value.trim().toLowerCase(),ps=list().filter(p=>!q||p.name.toLowerCase().includes(q)||p.uid.includes(q));$('plN').textContent=ps.length+' لاعب متصل';
+ $('pl').innerHTML=ps.map(p=>`<tr><td>${p.role==='admin'?'👑 ':''}${p.mute?'🔇 ':''}${esc(p.name)}</td><td dir="ltr">${esc(p.uid)}</td><td>${esc(p.place)}</td><td><div class="row" style="flex-wrap:wrap">
+ <button class="s" onclick="act('kick','${p.id}')">👢</button><button class="s dng" onclick="act('ban','${p.id}')">🚫</button>
+ <button class="s" onclick="act('mute','${p.id}')">${p.mute?'🔊':'🔇'}</button><button class="s" onclick="act('tp','${p.id}')">🧲</button>
+ <button class="s" onclick="act('warn','${p.id}')" title="تحذير">⚠️</button><button class="s" onclick="act('strip','${p.id}','name')" title="إزالة الاسم">❗اسم</button><button class="s" onclick="act('strip','${p.id}','bio')" title="إزالة البايو">❗بايو</button><button class="s" onclick="act('strip','${p.id}','city')" title="إزالة المدينة">❗مدينة</button>${DEL?'':(p.role==='admin'?'<button class="s dng" title="سحب الأدمن" onclick="act(\'stripadm\',\''+p.id+'\')">🛡️✖</button>':'<button class="s" title="تعيين أدمن دايم" onclick="act(\'mkadm\',\''+p.id+'\')">👑</button>')}</div></td></tr>`).join('')}
+$('pq').oninput=rPl;
+function act(a,id,f){const p=roster.get(id);if(!p)return;const u=p.uid;
+ if(a==='mkadm'){if(DEL)return;tab('team');$('tmId').value=u;toast('اختار الصلاحيات واضغط تعيين');return}
+ if(a==='stripadm'){if(DEL)return;tmByNum(u,p.name);return}
+ if(a==='warn'){const m=(prompt('نص التحذير إلى '+p.name+':')||'').replace(/\s+/g,' ').trim().slice(0,120);if(!m)return;C('warn',id,{msg:m,from:'الأدمن'});L('تحذير '+p.name+': '+m);return}
+ if(a==='strip'){const lb={name:'الاسم',bio:'البايو',city:'المدينة'}[f];if(!lb||!confirm('إزالة '+lb+' الخاص بـ '+p.name+'؟'))return;C('strip',id,{field:f});L('إزالة '+lb+' — '+p.name);return}
+ if(a==='kick'){C('kick',id,{mins:2,reason:'قرار من الأدمن'});L('طرد '+p.name)}
+ else if(a==='ban'){if(!fbOk())return;const rs=(prompt('سبب الحظر (بيظهر للاعب):','قرار من الأدمن')||'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,60);if(!rs)return;const dy=parseInt(prompt('مدة الحظر بالأيام (سيبها فاضية = دائم):','')||'0',10)||0;if(!confirm('حظر '+p.name+(dy>0?' لمدة '+dy+' يوم':' نهائياً')+'؟'))return;
+  fbBan(u,p.name,rs,dy).then(ok=>{if(ok===false)return;C('ban','*',{uid:u,reason:rs,days:dy>0?dy:0},{ctl:u,fam:'b'});L('حظر '+p.name+' — '+rs+(dy>0?' ('+dy+' يوم)':' (دائم)'))})}
+ else if(a==='mute'){const on=!p.mute;
+  if(!on){fbUnmute(u).then(ok=>{if(ok===false)return;C('mute','*',{uid:u,on:false},{ctl:u,fam:'m'});p.mute=false;rPl();L('فك حظر شات '+p.name)});return}
+  if(!fbOk())return;const rs=(prompt('سبب حظر الشات (بيظهر للاعب):','مخالفة في الشات')||'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,60);if(!rs)return;
+  const k=prompt('مدة حظر الشات:\n1 = 10 دقائق\n2 = 55 دقيقة\n3 = 30 يوم\n4 = دائم','4');const ty={1:'10min',2:'55min',3:'month',4:'forever'}[String(k).trim()];if(!ty){toast('اختار رقم من 1 لـ 4');return}
+  fbMute(u,p.name,rs,ty).then(ok=>{if(ok===false)return;C('mute','*',{uid:u,on:true,type:ty,reason:rs},{ctl:u,fam:'m'});p.mute=true;rPl();L('حظر شات '+p.name+' — '+rs+' ('+({'10min':'10 دقائق','55min':'55 دقيقة',month:'30 يوم',forever:'دائم'}[ty])+')')})}
+ else if(a==='tp'){const d=roster.get($('dest').value),pl=d?(PL[d.place]||'plaza'):'plaza',r=d?Math.round(d.r):9,c=d?Math.round(d.c):7;C('tp',id,{place:pl,r,c});L('سحب '+p.name+' إلى '+(d?d.name:'الساحة'))}}
+/* ---------- سجل الحظر بالـ ID ---------- */
+let biUid=null;const biGot={},biKind={'10min':'10 دقائق','55min':'55 دقيقة',month:'30 يوم',forever:'للأبد ∞'};
+function banInfo(){const u=$('biId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return}
+ if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ if(biUid)links.forEach(l=>{if(l.up)l.c.unsub(PFX+'_ctl/'+biUid+'/bi')});
+ biUid=u;delete biGot[u];$('biOut').textContent='جاري الاستعلام...';
+ links.forEach(l=>{if(l.up)l.c.sub(PFX+'_ctl/'+u+'/bi')});
+ setTimeout(()=>{if(biUid===u&&!biGot[u])$('biOut').textContent='مفيش سجل حظر للاعب '+u+' (يا إما نضيف، يا إما لسه ما فتحش اللعبة بالنسخة الجديدة).'},3000)}
+function biShow(p){if(!p||typeof p!=='object'||String(p.uid)!==biUid)return;biGot[biUid]=1;
+ const d=t=>t?new Date(+t).toLocaleString('ar-EG'):'—',k=x=>biKind[x]||esc(String(x||'')),n=v=>Math.max(0,Math.min(9999,+v||0));
+ const blk=p.blk&&typeof p.blk==='object'?`<div>🚫 <b>محظور من الساحة</b> — السبب: ${esc(String(p.blk.r||'—'))} — ${p.blk.u?'لحد '+d(p.blk.u):'دائم لحد ما تفكه'}</div>`:'<div class="mut">مش محظور من الساحة دلوقتي</div>';
+ const mu=p.mute&&typeof p.mute==='object'?`<div>🤐 <b>مكتوم</b> (${k(p.mute.k)}) — السبب: ${esc(String(p.mute.r||'—'))}${p.mute.u?' — لحد '+d(p.mute.u):' — دائم'}</div>`:'<div class="mut">مش مكتوم دلوقتي</div>';
+ const lg=Array.isArray(p.log)?p.log.slice().reverse().slice(0,10).map(e=>`<tr><td>${esc(String(e.r||'مخالفة'))}${e.w?' — «'+esc(String(e.w))+'»':''}</td><td>${k(e.k)}</td><td>${d(e.t)}</td></tr>`).join(''):'';
+ $('biOut').innerHTML=`<div style="color:var(--tx);margin-bottom:6px"><b>${esc(String(p.name||'—'))}</b> <span dir="ltr">(${esc(biUid)})</span></div>
+ <div>عدد حظر الشات (الكتم): <b style="color:var(--tx)">${n(p.cnt)}</b> · عدد حظر الساحة من الأدمن: <b style="color:var(--tx)">${n(p.abc)}</b></div>${blk}${mu}
+ ${lg?`<div style="overflow:auto;margin-top:6px"><table><thead><tr><th>السبب</th><th>النوع</th><th>التاريخ</th></tr></thead><tbody>${lg}</tbody></table></div>`:''}
+ <div class="mut" style="margin-top:6px">آخر تحديث من اللاعب: ${d(p.ts)} (معلومة للاطلاع بس)</div>
+ <div class="row" style="margin-top:8px"><button class="ok s" onclick="biUnban(false)">🔓 فك الحظر والكتم</button><button class="dng s" onclick="biUnban(true)">🧹 فك + مسح السجل والعدد</button></div>`}
+async function biUnban(clear){const u=biUid;if(!u)return;if(clear&&!confirm('مسح سجل الحظر وعدده نهائياً للاعب '+u+'؟'))return;
+ if(!await fbUnban(u))return;const a=await C('unban','*',{uid:u,clear:!!clear},{ctl:u,fam:'b'});if(a===false)return;await C('mute','*',{uid:u,on:false},{ctl:u,fam:'m'});
+ L('فك حظر'+(clear?' ومسح السجل':'')+' — '+u+' (بيوصله أول ما يفتح اللعبة)')}
+async function unbanId(){const u=$('ubId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return}
+ if(!await fbUnban(u))return;C('unban','*',{uid:u},{ctl:u,fam:'b'});C('mute','*',{uid:u,on:false},{ctl:u,fam:'m'});$('ubId').value='';L('فك حظر/كتم '+u)}
+
+/* ---------- الفعاليات ---------- */
+function gall(){const k=$('gaK').value,a=Math.max(1,Math.min(k==='gems'?1000:50000,+$('gaA').value||0));C('giftall','*',{kind:k,amount:a});L('هدية '+a+(k==='gems'?' جوهرة':' سنيل')+' للكل')}
+const SHOP=['fisher_outfit|زي صياد الأسماك','fishing_rod_basic|سنارة صياد','fishing_rod_pro|سنارة صياد مميزة','fa_suit_black|بدلة سوداء','fa_suit_navy|بدلة كحلي','fa_hoodie_red|هودي أحمر','fa_hoodie_mint|هودي نعناع','fa_dress_pink|فستان وردي','fa_dress_violet|فستان بنفسجي','fa_summer_sky|طقم صيفي سماوي','fa_summer_lemon|طقم صيفي ليموني','fa_royal|عباءة ملكية','fa_crown|تاج ذهبي','fa_cap|كاب','fa_glasses|نظارة شمس','fa_bow|فيونكة','fa_headphones|سماعات','br_wig_orange|باروكة برتقالية ونظارة','br_wig_old|وش العجوز','br_wig_spike|باروكة بيضا شايكة','br_mask_venice|قناع الريش الفينيسي','br_mask_cat_black|قناع القط الأسود','br_mask_cat_blue|قناع القط الليلي','br_mask_anubis|قناع أنوبيس','br_hat_top|القبعة الخضرا','br_hat_wizard|قبعة الساحر','br_hat_falcon|خوذة الصقر','br_hat_cap|كاب أزرق','br_hat_viking|خوذة الفايكنج','br_prop_pot|قلة زرقا','br_prop_pipe|غليون'].map(s=>s.split('|'));
+$('dsT').innerHTML='<option value="all">🌐 كل المنتجات</option><option value="vendor:fisher">🎣 كل منتجات الصياد</option><option value="vendor:fashion">👗 كل منتجات تاجر الأزياء</option><option value="vendor:burhan">🎭 كل منتجات دكان برهان</option>'+SHOP.map(([i,n])=>`<option value="item:${i}">${n}</option>`).join('');
+function disc(){const k=$('dsT').value,p=Math.max(0,Math.min(100,Math.round(+$('dsP').value||0))),lb=$('dsT').selectedOptions[0].textContent.replace(/^\S+\s/,'');
+ C('disc','*',{key:k,pct:p,label:lb,announce:$('dsA').checked&&p>0});L('خصم '+p+'% على '+lb)}
+const DQ=[['ما هو أكبر كوكب في المجموعة الشمسية؟','الأرض|المريخ|المشتري|زحل',2,15],['كم عدد أيام الأسبوع؟','5|6|7|8',2,10],['ما هي عاصمة مصر؟','الإسكندرية|القاهرة|أسوان|الجيزة',1,10],['أي حيوان يُلقّب بملك الغابة؟','الفيل|النمر|الأسد|الذئب',2,10],['كم يساوي 7 × 8؟','54|56|58|64',1,12]];
+$('fwQ').innerHTML=DQ.map((d,i)=>`<div class="row fq" style="margin-top:8px"><input placeholder="السؤال ${i+1}" value="${d[0]}" style="flex:3"><input placeholder="4 اختيارات بينهم |" value="${d[1]}" style="flex:3"><select class="s" title="الإجابة الصح">${[1,2,3,4].map(n=>`<option value="${n-1}" ${n-1===d[2]?'selected':''}>صح: ${n}</option>`).join('')}</select><input type="number" class="s" value="${d[3]}" min="5" max="60" style="width:70px" title="ثواني"></div>`).join('');
+const sid=()=>Math.random().toString(36).slice(2,12);
+function fwOpen(){fw.sid=sid();fw.join.clear();fw.ans=[];C('funwinopen','*',{sid:fw.sid});fwStat();L('فتحت لوبي فوز ومرح')}
+function fwGo(){const n=+$('fwN').value,qs=[...document.querySelectorAll('.fq')].slice(0,n).map(r=>{const[i1,i2,s,t]=r.querySelectorAll('input,select'),o=i2.value.split('|').map(x=>x.trim());return{q:i1.value.trim(),o,a:+s.value,t:+t.value||15}});
+ if(qs.some(x=>!x.q||x.o.length!==4||x.o.some(v=>!v))){toast('اكمل كل سؤال وبالظبط 4 اختيارات مفصولة بـ |');return}
+ if(!fw.sid){fw.sid=sid();fw.join.clear();fw.ans=[]}
+ C('funwin','*',{qs,prize:Math.max(0,Math.min(1000,+$('fwP').value||0)),sid:fw.sid});L('اتبعتت أسئلة المسابقة')}
+function fwStat(){let t='👥 المسجّلين: <b>'+fw.join.size+'</b>';fw.ans.forEach((m,q)=>{if(!m)return;let ok=0,bad=0;m.forEach(v=>v===1?ok++:bad++);t+=`<br>سؤال ${q+1}: ✅ ${ok} • ❌ ${bad}`});$('fwS').innerHTML=t}
+
+/* ---------- المنح ---------- */
+const CAT={role:['🎭 رتبة',[['mod','🛡️ مراقب'],['photo','📸 مصور'],['director','🎬 مخرج'],['guide','🧭 مرشد'],['press','📰 صحفي'],['painter','🎨 رسام'],['actor','🎭 ممثل'],['member','⭐ عضو']]],
+ jobcard:['🪪 بطايق الوظايف (البطاقة بس)',[['mod','🛡️ بطاقة المراقب'],['photo','📸 بطاقة المصور'],['director','🎬 بطاقة المخرج'],['guide','🧭 بطاقة المرشد'],['press','📰 بطاقة الصحفي'],['painter','🎨 بطاقة الرسام'],['actor','🎭 بطاقة الممثل']]],
+ store:['🏅 شارات/بطاقات/باكيتات',[['st_silver_card','بطاقة الفضية'],['st_gold_card','بطاقة الذهبية'],['st_diamond_card','بطاقة الماسية'],['st_elite_card','بطاقة النخبة'],['st_marhabx_card','بطاقة MarhabX'],['st_captain_card','بطاقة القبطان'],['st_bf_2025','شارة الجمعة 2025'],['st_bf_2026','شارة الجمعة 2026'],['st_ny_2026','شارة العام الجديد 2026'],['st_gold_lvl1','شارة الدهب مستوى 1'],['st_heart','ملصق القلب'],['st_summer_sticker','ملصق الصيف'],['st_adm_mod','🖼️ بروفايل المراقب'],['st_adm_lens','🖼️ بروفايل المصور'],['st_adm_director','🖼️ بروفايل المخرج'],['st_adm_guide','🖼️ بروفايل المرشد'],['st_adm_press','🖼️ بروفايل الصحفي'],['st_adm_brush','🖼️ بروفايل الرسام'],['st_adm_actor','🖼️ بروفايل الممثل'],['st_pack_silver','باكيت فضي'],['st_pack_gold','باكيت ذهبي'],['st_pack_diamond','باكيت ماسي'],['st_pack_summer','باكيت الصيف'],['st_pack_pumpkin','باكيت اليقطين'],['st_pack_skull','باكيت الجمجمة']]],
+ shop:['👕 متجر الصياد والأزياء',SHOP],
+ item:['🎒 أدوات الوظايف',[['knight_horse_normal','حصان الفارس العادي'],['knight_horse_special','حصان الفارس المميز'],['guide_ginger_silver','الجنجر الفضي'],['guide_ginger_red','الجنجر الأحمر'],['director_camera','كاميرا المخرج'],['photo_camera','📸 كاميرا المصور'],['press_camera','كاميرا الصحفي'],['press_camera_special','كاميرا الصحفي المميز'],['painter_brush','🎨 فرشاة الرسام']]],
+ card:['🎴 بطاقات الهمس',[['silver','البطاقة الفضية'],['diamond','البطاقة الماسية'],['gold','البطاقة الذهبية'],['elite','بطاقة النخبة'],['marhabx','بطاقة MarhabX'],['captain','بطاقة القبطان']]],
+ venue:['☕ مقاهي',[['cafe_jada1','مقهى جادة 1 (موقف مقهى بوس)']]],
+ gems:['💎 جواهر',[['','جواهر']]],coins:['🪙 سنيل',[['','سنيل']]]};
+const JOBK=['role','jobcard','item'],GCAT={};Object.entries(CAT).forEach(([k,v])=>{if(JOBK.includes(k))return;GCAT[k]=k==='store'?[v[0],v[1].filter(x=>!x[0].startsWith('st_adm_'))]:v});
+Object.defineProperty(GCAT,'ach',{enumerable:true,configurable:true,get(){try{return['🏆 شارات الإنجازات',ACH.map(o=>[o.id,(o.badge&&o.badge.name)||o.title])]}catch(e){return['🏆 شارات الإنجازات',[]]}}});
+$('gvK').innerHTML=Object.entries(GCAT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('gvK').onchange=()=>{$('gvI').innerHTML=GCAT[$('gvK').value][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join('')};$('gvK').onchange();
+function give(add){const t=$('gvP').value,p=roster.get(t);if(!p){toast('اختار لاعب');return}const k=$('gvK').value,id=$('gvI').value,a=Math.max(1,Math.round(+$('gvA').value||1));
+ if(add)C('grant',t,k==='gems'||k==='coins'?{kind:k,id:'',amount:Math.min(a,100000)}:{kind:k,id,amount:0,days:k==='shop'?Math.min(a,365):0});
+ else{if(k==='gems'||k==='coins'){toast('السحب مش متاح للعملات');return}C('take',t,{kind:k,id})}
+ L((add?'منح ':'سحب ')+(GCAT[k][1].find(x=>x[0]===id)||[0,GCAT[k][0]])[1]+' — '+p.name)}
+
+/* ---------- مطر + إرسال جماعي ---------- */
+const clp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0))),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function fillKI(kEl,iEl,keys,rand){kEl.innerHTML=Object.entries(GCAT).filter(([k])=>!keys||keys.includes(k)).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+ kEl.onchange=()=>{const k=kEl.value;iEl.innerHTML=(rand?'<option value="*">🎲 عشوائي من القسم</option>':'')+GCAT[k][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join('');iEl.classList.toggle('hide',k==='gems'||k==='coins')};kEl.onchange()}
+fillKI($('saK'),$('saI'));fillKI($('rnK'),$('rnI'),['store','shop','venue'],true);
+const rnDef={gems:[5,20],coins:[20,100]};
+$('rnT').onchange=()=>{const t=$('rnT').value;$('rnVal').classList.toggle('hide',t==='gift');$('rnGift').classList.toggle('hide',t!=='gift');if(rnDef[t]){$('rnLo').value=rnDef[t][0];$('rnHi').value=rnDef[t][1]}rnInfoPaint()};
+function rnInfoPaint(){const c=clp($('rnC').value,1,100),e=clp($('rnE').value,1,120);$('rnInfo').textContent='المطر على الشاشة مؤثر بس (اللاعب مش بيضغط). الجوايز بتتوزع لوحدها: كل '+e+' ثانية كل لاعب متصل ليه فرصة '+c+'% ياخد قيمة عشوائية بين الحدّين — يعني تقريباً '+Math.round(c/e*60)+' جايزة في الدقيقة للاعب.'}
+['rnC','rnE'].forEach(i=>$(i).oninput=rnInfoPaint);$('rnT').onchange();
+$('saM').onchange=()=>$('saXW').classList.toggle('hide',$('saM').value!=='all');$('saM').onchange();
+const fmtD=s=>s>=3600?Math.round(s/360)/10+' ساعة':s>=60?Math.round(s/6)/10+' دقيقة':s+' ثانية';
+function rainStart(){const t=$('rnT').value,sec=clp(+$('rnD').value*+$('rnU').value,5,86400),rate=+$('rnR').value,every=clp($('rnE').value,1,120),chance=clp($('rnC').value,1,100);
+ if(t==='gift'){const k=$('rnK').value,id=$('rnI').value,items=(id==='*'?GCAT[k][1]:GCAT[k][1].filter(x=>x[0]===id)).slice(0,30).map(x=>({kind:k,id:x[0]}));
+  if(!items.length){toast('اختار منتج');return}
+  C('prizerain','*',{kind:'gift',sec,rate,every,chance,items,days:clp($('rnDy').value,1,365)},{ctl:'rain',fam:'cur'});L('مطر هدايا '+fmtD(sec));return}
+ const cap=t==='gems'?1000:50000;let lo=clp($('rnLo').value,1,cap),hi=clp($('rnHi').value,1,cap);if(lo>hi)[lo,hi]=[hi,lo];
+ C('prizerain','*',{kind:t,sec,rate,every,chance,min:lo,max:hi},{ctl:'rain',fam:'cur'});L((t==='gems'?'مطر جواهر ':'مطر سنيل ')+fmtD(sec)+' ('+lo+'–'+hi+')')}
+function rainStop(){C('prizerain','*',{stop:true},{ctl:'rain',fam:'cur'});C('gemrain','*',{stop:true});L('وقفت المطر')}
+const gfGet=()=>{try{const a=JSON.parse(localStorage.getItem('adm_gifts')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const gfSet=a=>{try{localStorage.setItem('adm_gifts',JSON.stringify(a.slice(-30)))}catch(e){}};
+function gfRender(){const a=gfGet().slice().reverse(),now=Date.now();$('gfL').innerHTML=a.length?a.map(g=>`<div class="ach" style="gap:8px"><div class="ai"><b>${esc(g.label)}</b>${g.off?' <span class="mut">(اتلغت)</span>':g.exp<now?' <span class="mut">(انتهت)</span>':''}<div class="mut">لحد ${new Date(g.exp).toLocaleDateString('ar-EG')}</div></div>${g.off||g.exp<now?'':`<button class="s dng" onclick="gfCancel('${g.gid}')">إلغاء</button>`}</div>`).join(''):'<p class="mut">مفيش هدايا مرسلة لسه.</p>'}
+function gfCancel(gid){const a=gfGet(),g=a.find(x=>x.gid===gid);if(!g||!confirm('إلغاء «'+g.label+'»؟ اللي استلمها فعلاً هتفضل معاه.'))return;
+ C('gift_all','*',{gid,off:true},{ctl:'gift',fam:gid});g.off=true;gfSet(a);gfRender();L('لغيت هدية: '+g.label)}
+async function sendAll(){const k=$('saK').value,id=$('saI').value,a=Math.max(1,Math.round(+$('saA').value||1)),nm=(GCAT[k][1].find(x=>x[0]===id)||[0,GCAT[k][0]])[1],money=k==='gems'||k==='coins';
+ const amt=k==='gems'?Math.min(a,1000):k==='coins'?Math.min(a,50000):a,lb=nm+(money||k==='shop'?' × '+amt:'');
+ if($('saM').value==='all'){
+  if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+  if(!confirm('إرسال '+lb+' لكل اللاعبين (حتى الأوفلاين)؟'))return;
+  const gid=Math.random().toString(36).slice(2,12),exp=Date.now()+clp($('saX').value,1,60)*86400000;
+  const item={kind:k,id:money?'':id,amount:money?amt:0,days:k==='shop'?Math.min(a,365):0};
+  if(await C('gift_all','*',{gid,items:[item],exp,label:lb},{ctl:'gift',fam:gid})===false)return;
+  const l=gfGet();l.push({gid,label:lb,exp});gfSet(l);gfRender();L('أرسلت لكل اللاعبين: '+lb);return}
+ const ps=list();if(!ps.length){toast('مفيش لاعبين متصلين');return}
+ if(!confirm('إرسال '+lb+' لـ '+ps.length+' لاعب متصل؟'))return;
+ if(money){C('giftall','*',{kind:k,amount:amt})}
+ else{for(const p of ps){C('grant',p.id,{kind:k,id,amount:0,days:k==='shop'?Math.min(a,365):0});await sleep(150)}}
+ L('أرسلت '+lb+' لـ '+ps.length+' لاعب متصل')}
+gfRender();
+
+/* ---------- الوظايف (حزمة كاملة / أجزاء منفصلة) بالـ ID ---------- */
+const JB_ROLES=[['mod','🛡️','مراقب','بطاقة + بروفايل + بانل المراقبين + حصان (الدرجة)','🐎 الحصان'],
+ ['guide','🧭','مرشد','بطاقة + بروفايل + لوحة المرشد + علم الإرشاد + جنجر (الدرجة)','🛴 الجنجر'],
+ ['photo','📸','مصور','بطاقة + بروفايل + كاميرا المصور + وضع التصوير',null],
+ ['director','🎬','مخرج','بطاقة + بروفايل + كاميرا المخرج',null],
+ ['press','📰','صحفي','بطاقة + بروفايل + كاميرا الصحفي (الدرجة)','📷 الكاميرا'],
+ ['painter','🎨','رسام','بطاقة + بروفايل + فرشاة الرسام',null],
+ ['actor','🎭','ممثل','بطاقة + بروفايل',null]];
+const JB_THEME={mod:'st_adm_mod',photo:'st_adm_lens',director:'st_adm_director',guide:'st_adm_guide',press:'st_adm_press',painter:'st_adm_brush',actor:'st_adm_actor'};
+const JB_PARTS={
+ rank:['🎖️ الرتب',JB_ROLES.map(r=>['role',r[0],r[1]+' رتبة '+r[2]])],
+ card:['🪪 البطايق',JB_ROLES.map(r=>['jobcard',r[0],r[1]+' بطاقة '+r[2]])],
+ theme:['🖼️ البروفايلات',JB_ROLES.map(r=>['store',JB_THEME[r[0]],r[1]+' بروفايل '+r[2]])],
+ horse:['🐎 الأحصنة',[['item','knight_horse_normal','🐎 حصان الفارس العادي'],['item','knight_horse_special','🦄 حصان الفارس المميز']]],
+ ginger:['🛴 الجنجرات',[['item','guide_ginger_silver','🛴 الجنجر الفضي'],['item','guide_ginger_red','🔥 الجنجر الأحمر']]],
+ cam:['📷 الكاميرات',[['item','photo_camera','📸 كاميرا المصور'],['item','director_camera','🎥 كاميرا المخرج'],['item','press_camera','📷 كاميرا الصحفي'],['item','press_camera_special','💎 كاميرا الصحفي المميز']]],
+ other:['🧰 أدوات تانية',[['item','guide_flag','🚩 علم المرشد'],['item','painter_brush','🖌️ فرشاة الرسام']]]};
+let jbCat='card';
+const jbUid=()=>{const u=$('jbId').value.replace(/\D/g,'');return /^\d{5,12}$/.test(u)?u:null};
+const jbWho=u=>{const r=[...roster.values()].find(x=>x.uid===u);return r?r.name+' ('+u+')':u};
+const jbLed=u=>{try{const a=JSON.parse(localStorage.getItem('jb_led_'+u)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+function jbStatus(){const u=jbUid(),el=$('jbSt');if(!u){el.textContent=$('jbId').value?'❌ الـ ID لازم يكون أرقام (5 لـ 12 رقم).':'اكتب الـ ID أو اختار لاعب متصل.';el.style.color='';jbLogPaint();return}
+ const on=[...roster.values()].some(x=>x.uid===u);el.innerHTML=on?'🟢 اللاعب <b>'+esc(jbWho(u))+'</b> متصل — هيتضاف له فوراً.':'⚪ اللاعب مش متصل دلوقتي — هيتضاف له أول ما يفتح اللعبة.';jbLogPaint()}
+function jbLogPaint(){const u=jbUid(),el=$('jbLog');if(!u){el.innerHTML='<span class="mut">—</span>';return}
+ const l=jbLed(u).slice(-12).reverse();el.innerHTML=l.length?l.map(e=>`<div>${e.act==='give'?'🎁 منح':'🧹 سحب'} — ${esc(e.label||e.id)} <span class="mut">${new Date(e.ets).toLocaleString('ar-EG')}</span></div>`).join(''):'<span class="mut">مفيش عمليات متسجلة لـ ID ده من الجهاز ده.</span>'}
+async function jbSend(act,kind,id,tier,label){
+ const u=jbUid();if(!u){toast('اكتب ID اللاعب (أرقام)');return}
+ if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ let led=jbLed(u);const ets=Math.max(Date.now(),led.length?led[led.length-1].ets+1:0);
+ led=led.filter(e=>!(e.kind===kind&&e.id===id));led.push({ets,act,kind,id,tier,label});if(led.length>40)led=led.slice(-40);
+ const wire=led.map(e=>({ets:e.ets,act:e.act,kind:e.kind,id:e.id,tier:e.tier}));
+ try{localStorage.setItem('jb_led_'+u,JSON.stringify(led))}catch(e){}   /* بيتحفظ الأول عشان ضغطتين ورا بعض ميضيعوش */
+ const ok=await C('jobs','*',{uid:u,list:wire},{ctl:u,fam:'j'});
+ if(ok===false){led=led.filter(e=>e.ets!==ets);try{localStorage.setItem('jb_led_'+u,JSON.stringify(led))}catch(e){}jbLogPaint();return}
+ L((act==='give'?'منح ':'سحب ')+label+' — '+jbWho(u));jbLogPaint()}
+function jbBundle(add){const k=$('jbR').value,r=JB_ROLES.find(x=>x[0]===k);if(!r)return;
+ return jbSend(add?'give':'take','bundle',k,r[4]?$('jbT').value:'normal','حزمة '+r[1]+' '+r[2]+(add&&r[4]?($('jbT').value==='special'?' (مميز)':' (عادي)'):''))}
+function jbPart(add,kind,id,label){return jbSend(add?'give':'take',kind,id,'none',label)}
+function jbPaintInfo(){const r=JB_ROLES.find(x=>x[0]===$('jbR').value)||JB_ROLES[0];
+ $('jbTW').classList.toggle('hide',!r[4]);if(r[4])$('jbTL').textContent='درجة الأدوات — '+r[4];
+ $('jbInfo').textContent='الحزمة بتضم: '+r[3]+(r[4]?'. العادي والمميز مبينزلوش مع بعض — الدرجة اللي تختارها بس.':'.')}
+function jbPaintGrid(){document.querySelectorAll('#jbCh button').forEach(b=>b.classList.toggle('on',b.dataset.c===jbCat));
+ const g=$('jbG');g.innerHTML='';JB_PARTS[jbCat][1].forEach(([kind,id,name])=>{const d=document.createElement('div');d.className='jit';
+  d.innerHTML=`<b>${esc(name)}</b><div class="bt"><button class="ok">🎁 منح</button><button class="dng">🧹 سحب</button></div>`;
+  const [a,b]=d.querySelectorAll('button');a.onclick=()=>jbPart(1,kind,id,name);b.onclick=()=>jbPart(0,kind,id,name);g.append(d)})}
+$('jbR').innerHTML=JB_ROLES.map(r=>`<option value="${r[0]}">${r[1]} ${r[2]}</option>`).join('');
+$('jbCh').innerHTML=Object.entries(JB_PARTS).map(([k,v])=>`<button data-c="${k}">${v[0]}</button>`).join('');
+$('jbCh').onclick=e=>{if(e.target.dataset.c){jbCat=e.target.dataset.c;jbPaintGrid()}};
+$('jbR').onchange=jbPaintInfo;$('jbId').oninput=jbStatus;
+$('jbP').onchange=()=>{if($('jbP').value){$('jbId').value=$('jbP').value;jbSt()}};
+function jbTakeRank(){const u=jbUid();if(!u){toast('اكتب ID اللاعب (أرقام)');return}return jbSend('take','role','any','none','رتبته الحالية')}
+function jbTakeAll(){const u=jbUid();if(!u){toast('اكتب ID اللاعب (أرقام)');return}if(!confirm('تسحب كل الرتب والبطايق والأدوات الوظيفية من '+jbWho(u)+'؟'))return;return jbSend('take','all','all','none','كل الوظايف والأدوات')}
+function jbClear(){const u=jbUid();if(!u)return;try{localStorage.removeItem('jb_led_'+u)}catch(e){}jbLogPaint();toast('اتمسح السجل المحلي')}
+jbPaintInfo();jbPaintGrid();jbStatus();
+
+/* ---------- الموسيقى ---------- */
+let mCur=null,mHb;
+function mParse(raw){const u=String(raw||'').trim();if(!/^https?:\/\//i.test(u)||u.length>500)return null;const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i);return m?{kind:'yt',id:m[1]}:{kind:'audio',url:u}}
+async function mBeat(o){if(DEL){toast('الأغاني للمالك بس');return}if(!upN())return;const e=await sign(o);out({type:'music',body:e.body,sig:e.sig})}
+function mPlay(){const t=mParse($('mUrl').value);if(!t){toast('الصق لينك صحيح يبدأ بـ https://');return}
+ mCur=Object.assign(t,{startedAt:Date.now()});const send=()=>mBeat({op:'play',kind:mCur.kind,id:mCur.id||null,url:mCur.url||null,startedAt:mCur.startedAt});
+ send();clearInterval(mHb);mHb=setInterval(send,10000);$('mSt').textContent='🔊 شغّال للكل — سيب الصفحة مفتوحة.';L('شغّلت أغنية')}
+function mStop(){clearInterval(mHb);mCur=null;mBeat({op:'stop'});$('mSt').textContent='⏹️ اتوقفت.';L('وقفت الأغنية')}
+
+/* ---------- الإنجازات ---------- */
+const ACT=[['fish_catch','🎣 صيد سمك','سمكة'],['gems_collect','💎 جمع جواهر','جوهرة'],['coins_collect','🪙 جمع سنيل','سنيل'],['play_minutes','⏱️ وقت اللعب','دقيقة'],['chat_msgs','💬 رسائل شات','رسالة'],['visit_place','📍 زيارة أماكن','زيارة'],['shop_buy','🛍️ شراء من المتجر','عملية شراء'],['funwin_win','🏆 الفوز في فوز ومرح','فوز'],['login_days','📅 أيام دخول','يوم'],['custom','✨ نوع مخصص',''],['join','🎖️ شارة تلقائية لكل اللاعبين (أول ما يدخلوا)','']];
+let ACH=[],aEdit=null,aImg='',aBd='';
+try{ACH=JSON.parse(localStorage.getItem('adm_ach')||'[]');if(!Array.isArray(ACH))ACH=[]}catch(e){ACH=[]}
+const aSv=()=>{try{localStorage.setItem('adm_ach',JSON.stringify(ACH))}catch(e){toast('المتصفح مش قادر يحفظ (المساحة) — صدّر نسخة احتياطية')}};
+let ATR=[];try{ATR=JSON.parse(localStorage.getItem('adm_ach_trash')||'[]');if(!Array.isArray(ATR))ATR=[]}catch(e){ATR=[]}
+const aTrSv=()=>{try{localStorage.setItem('adm_ach_trash',JSON.stringify(ATR));return true}catch(e){return false}};
+function aTrUi(){const b=$('aRestB');if(b){b.textContent='♻️ استرجاع المحذوف ('+ATR.length+')';b.disabled=!ATR.length}}
+function aTrash(list){list.forEach(o=>{const c=Object.assign({},o);delete c.pub;const i=ATR.findIndex(x=>x.id===c.id);i<0?ATR.push(c):ATR[i]=c});if(aTrSv())return true;ATR=ATR.filter(x=>!list.some(o=>o.id===x.id));return false}
+function aDelAll(){if(!ACH.length){toast('مفيش إنجازات تتحذف');return}
+ if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ if(!confirm('حذف كل الإنجازات ('+ACH.length+')؟ هتتشال من اللعبة، وتقدر ترجّعها بزرار \"استرجاع المحذوف\".'))return;
+ const old=ACH.slice();
+ if(!aTrash(old)){toast('المساحة مش كفاية أحفظ نسخة للاسترجاع — صدّر نسخة احتياطية الأول');return}
+ old.forEach(o=>C('ach_del','*',{id:o.id},{ctl:'ach',fam:o.id}));
+ ACH=[];aSv();aReset();aRender();L('حذفت كل الإنجازات ('+old.length+') — ممكن استرجاعها')}
+async function aRestore(){if(!ATR.length)return;if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ const b=$('aRestB');b.disabled=true;let n=0;
+ for(const t of ATR.slice()){const o=Object.assign({},t,{v:Date.now()});o.pub=await aPub(o);const i=ACH.findIndex(x=>x.id===o.id);i<0?ACH.push(o):ACH[i]=o;
+  if(o.pub){ATR=ATR.filter(x=>x.id!==o.id);n++}await new Promise(r=>setTimeout(r,200))}
+ aTrSv();aSv();aRender();L('رجّعت '+n+' إنجاز')}
+const isImg=s=>typeof s==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,/.test(s);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+$('aTy').innerHTML=ACT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('aTy').onchange=()=>{const t=ACT.find(x=>x[0]===$('aTy').value)||ACT[9];$('aCkW').classList.toggle('hide',t[0]!=='custom');if(t[2])$('aU').value=t[2]};$('aTy').onchange();
+$('aRk').innerHTML='<option value="">— بدون هدية إضافية —</option>'+Object.entries(CAT).filter(([k])=>k!=='gems'&&k!=='coins').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('aRk').onchange=()=>{const k=$('aRk').value;$('aRi').classList.toggle('hide',!k);$('aRdW').classList.toggle('hide',k!=='shop');$('aRi').innerHTML=k?CAT[k][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join(''):''};
+function shrink(file,max,limit){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>{URL.revokeObjectURL(u);rej()};
+ im.onload=()=>{URL.revokeObjectURL(u);let sz=max,q=.85,d='';
+  for(let i=0;i<12;i++){const k=Math.min(1,sz/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/webp',q);
+   if(d.length<=limit)return res(d);if(q>.45&&d.startsWith('data:image/webp'))q-=.12;else sz=Math.round(sz*.8)}
+  d.length<=limit*1.5?res(d):rej()};im.src=u})}
+function aPick(inp,max,limit,setter,prev){inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const d=await shrink(f,max,limit);setter(d);prev.src=d;prev.classList.remove('hide')}catch(e){toast('الصورة دي مش مقبولة')}inp.value=''}}
+aPick($('aImgF'),360,70000,d=>aImg=d,$('aImgP'));aPick($('aBdF'),128,30000,d=>aBd=d,$('aBdP'));
+function aReset(){aEdit=null;aImg=aBd='';['aT','aD','aCk','aF','aBn'].forEach(i=>$(i).value='');$('aN').value=10;$('aRg').value=0;$('aRc').value=0;$('aRd').value=30;$('aTy').value='fish_catch';$('aTy').onchange();$('aRk').value='';$('aRk').onchange();
+ $('aOn').checked=true;$('aSec').checked=false;['aImgP','aBdP'].forEach(i=>{$(i).classList.add('hide');$(i).removeAttribute('src')});$('aFT').textContent='🏆 إنجاز جديد';$('aSave').textContent='💾 حفظ ونشر للّعبة';$('aCancel').classList.add('hide')}
+async function aPub(o){const{pub,...p}=o;if(JSON.stringify(p).length>200000){toast('الصور كبيرة زيادة');return false}return C('ach_set','*',p,{ctl:'ach',fam:o.id})}
+async function aSave(){
+ const title=$('aT').value.trim(),atype=$('aTy').value,ck=$('aCk').value.trim().replace(/[^a-z0-9_]/gi,'').slice(0,30);
+ if(!title){toast('اكتب اسم الإنجاز');return}
+ if(atype==='custom'&&!ck){toast('اكتب مفتاح النوع المخصص (حروف إنجليزي)');return}
+ if(!aImg||!aBd){toast('ارفع صورة الإنجاز وصورة الشارة');return}
+ const ik=$('aRk').value,item=ik?{kind:ik,id:$('aRi').value,days:ik==='shop'?cl($('aRd').value||30,1,365):0}:null;
+ const o={id:aEdit||'a'+Date.now().toString(36),title:title.slice(0,60),desc:$('aD').value.trim().slice(0,160),atype,ev:atype==='custom'?ck:atype,unit:$('aU').value.trim().slice(0,20),target:cl($('aN').value,1,1e9),filter:$('aF').value.trim().slice(0,40),
+  img:aImg,badge:{name:($('aBn').value.trim()||title).slice(0,40),img:aBd},reward:{gems:cl($('aRg').value,0,100000),coins:cl($('aRc').value,0,1000000),item},secret:$('aSec').checked,on:$('aOn').checked,v:Date.now()};
+ o.pub=await aPub(o);const i=ACH.findIndex(x=>x.id===o.id);i<0?ACH.push(o):ACH[i]=o;aSv();aRender();aReset();L((o.pub?'نشرت إنجاز: ':'حفظت إنجاز (لم يُنشر): ')+o.title)}
+function aRender(){aTrUi();$('aL').innerHTML=ACH.length?ACH.map(o=>{const t=ACT.find(x=>x[0]===o.atype)||ACT[9],r=o.reward||{},it=r.item&&((CAT[r.item.kind]||[0,[]])[1].find(x=>x[0]===r.item.id)||[0,r.item.id])[1];
+ return `<div class="ach${o.on?'':' off'}"><img src="${isImg(o.img)?o.img:''}" alt=""><img class="bd" src="${isImg(o.badge&&o.badge.img)?o.badge.img:''}" alt="">
+ <div class="ai"><b>${esc(o.title)}</b>${o.secret?' 🕶️':''}${o.on?'':' <span class="mut">(موقوف)</span>'}${o.pub?'':' <span style="color:var(--bad)">⚠️ لم يُنشر</span>'}
+ <div class="mut">${esc(t[0]==='custom'?'✨ '+o.ev:t[1])} — ${o.target} ${esc(o.unit||'')}${o.filter?' • '+esc(o.filter):''}</div>
+ <div class="mut">🎁 ${r.gems?'💎'+r.gems+' ':''}${r.coins?'🪙'+r.coins+' ':''}${it?esc(it):''} • 🏅 ${esc(o.badge.name)}</div></div>
+ <div class="bt"><button class="s" title="تعديل" onclick="aEd('${o.id}')">✏️</button><button class="s" title="إعادة نشر" onclick="aRe('${o.id}')">📡</button><button class="s dng" title="حذف" onclick="aDel('${o.id}')">🗑️</button></div></div>`}).join(''):'<p class="mut">مفيش إنجازات لسه.</p>'}
+function aEd(id){const o=ACH.find(x=>x.id===id);if(!o)return;aEdit=id;aImg=o.img;aBd=o.badge.img;
+ $('aT').value=o.title;$('aD').value=o.desc||'';$('aTy').value=o.atype;$('aTy').onchange();$('aU').value=o.unit||'';$('aCk').value=o.atype==='custom'?o.ev:'';$('aN').value=o.target;$('aF').value=o.filter||'';$('aBn').value=o.badge.name;
+ $('aRg').value=o.reward.gems||0;$('aRc').value=o.reward.coins||0;const it=o.reward.item;$('aRk').value=it?it.kind:'';$('aRk').onchange();if(it){$('aRi').value=it.id;$('aRd').value=it.days||30}
+ $('aOn').checked=!!o.on;$('aSec').checked=!!o.secret;$('aImgP').src=aImg;$('aImgP').classList.remove('hide');$('aBdP').src=aBd;$('aBdP').classList.remove('hide');
+ $('aFT').textContent='✏️ تعديل إنجاز';$('aSave').textContent='💾 حفظ التعديل ونشره';$('aCancel').classList.remove('hide');scrollTo({top:0,behavior:'smooth'})}
+async function aRe(id){const o=ACH.find(x=>x.id===id);if(!o)return;o.pub=await aPub(o);aSv();aRender();if(o.pub)L('أعدت نشر: '+o.title)}
+async function aRepub(){if(!ACH.length)return;for(const o of ACH){o.pub=await aPub(o);await new Promise(r=>setTimeout(r,200))}aSv();aRender();L('أعدت نشر كل الإنجازات')}
+function aDel(id){const o=ACH.find(x=>x.id===id);if(!o||!confirm('حذف إنجاز "'+o.title+'"؟ (الشارات اللي اتاخدت فعلاً فبروفايلات اللاعبين مش بتتمسح)'))return;
+ aTrash([o]);C('ach_del','*',{id},{ctl:'ach',fam:id});ACH=ACH.filter(x=>x.id!==id);aSv();aRender();if(aEdit===id)aReset();L('حذفت إنجاز: '+o.title)}
+function aExp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(ACH)],{type:'application/json'}));a.download='achievements-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('aImp').onchange=async()=>{const f=$('aImp').files[0];$('aImp').value='';if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw 0;let n=0;
+ arr.forEach(o=>{if(!o||!/^[a-z0-9_-]{1,24}$/i.test(o.id||'')||!o.title||!isImg(o.img)||!o.badge||!isImg(o.badge.img))return;
+  const c={id:o.id,title:String(o.title).slice(0,60),desc:String(o.desc||'').slice(0,160),atype:ACT.some(x=>x[0]===o.atype)?o.atype:'custom',ev:String(o.ev||o.atype||'custom').replace(/[^a-z0-9_]/gi,'').slice(0,30)||'custom',unit:String(o.unit||'').slice(0,20),target:cl(o.target,1,1e9),filter:String(o.filter||'').slice(0,40),
+   img:o.img,badge:{name:String(o.badge.name||o.title).slice(0,40),img:o.badge.img},reward:{gems:cl(o.reward&&o.reward.gems,0,100000),coins:cl(o.reward&&o.reward.coins,0,1000000),item:o.reward&&o.reward.item&&CAT[o.reward.item.kind]?{kind:String(o.reward.item.kind),id:String(o.reward.item.id||''),days:cl(o.reward.item.days,0,365)}:null},secret:!!o.secret,on:o.on!==false,v:Date.now(),pub:false};
+  const i=ACH.findIndex(x=>x.id===c.id);i<0?ACH.push(c):ACH[i]=c;n++});
+ aSv();aRender();toast('اتستورد '+n+' إنجاز — دوس "إعادة نشر الكل"')}catch(e){toast('الملف مش صالح')}};
+aRender();
+
+/* ---------- البوتات ---------- */
+const BPL=[['plaza','🏛️ ساحة مرحب'],['jada1','🛣️ جادة 1'],['jada2','🌊 جادة 2']];
+const BSK=['#FDE0C8','#F2C29B','#D99B66','#A66A3E','#6E4226'],BHR=['#1E1B18','#4A2E1B','#8C5220','#D9A036','#B91C1C','#E2E8F0'],BSH=['#EF4444','#3B82F6','#10B981','#F59E0B','#8B5CF6','#EC4899','#1E293B','#FFFFFF'],BPN=['#1E3A8A','#334155','#0F172A','#78350F','#475569','#BE185D'];
+let BOTS=[],bEdit=null,bAv=null;
+try{BOTS=JSON.parse(localStorage.getItem('adm_bots')||'[]');if(!Array.isArray(BOTS))BOTS=[]}catch(e){BOTS=[]}
+const bSv=()=>{try{localStorage.setItem('adm_bots',JSON.stringify(BOTS))}catch(e){toast('المتصفح مش قادر يحفظ البوتات')}};
+const bDef=()=>({gender:'boy',skin:BSK[1],hairStyle:1,hairColor:BHR[0],shirt:BSH[1],pants:BPN[0],outfitStyle:'casual',hatStyle:'none'});
+const HEXR=/^#[0-9a-fA-F]{6}$/;
+$('bPl').innerHTML=BPL.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+function bSw(id,list,key){const w=$(id);w.innerHTML='';list.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.dataset.c=c.toLowerCase();b.onclick=()=>bSet(key,c);w.append(b)});
+ const p=document.createElement('input');p.type='color';p.title='لون مخصص';p.oninput=()=>bSet(key,p.value.toUpperCase());w.append(p)}
+function bSync(){const a=bAv;[['bSk','skin'],['bHr','hairColor'],['bSh','shirt'],['bPn','pants']].forEach(([id,k])=>{const w=$(id);w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===String(a[k]).toLowerCase()));const p=w.querySelector('input');if(HEXR.test(a[k]))p.value=a[k].toLowerCase()});
+ $('bGb').classList.toggle('on',a.gender==='boy');$('bGg').classList.toggle('on',a.gender==='girl');$('bHl').textContent='ستايل '+a.hairStyle;$('bOu').value=a.outfitStyle;$('bHt').value=a.hatStyle}
+function bSet(k,v){bAv[k]=v;bSync()}
+function bHair(d){bAv.hairStyle=((bAv.hairStyle-1+d+3)%3)+1;bSync()}
+function bReset(){bEdit=null;bAv=bDef();$('bN').value=$('bB').value=$('bD').value='';$('bPl').value='plaza';$('bLg').checked=false;$('bFT').textContent='🤖 بوت جديد';$('bSave').textContent='💾 حفظ ونشر للّعبة';$('bCancel').classList.add('hide');bSync()}
+const bPhr=()=>$('bD').value.split('\n').map(x=>x.replace(/\s+/g,' ').trim().slice(0,80)).filter(Boolean).slice(0,12);
+const bPayload=o=>({id:o.id,name:o.name,bio:o.bio,place:o.place,phrases:o.phrases,avatar:o.avatar,log:!!o.log});
+async function bPub(o){return C('bot_set','*',{bot:bPayload(o)},{ctl:'bots',fam:o.id})}
+async function bSave(){const name=$('bN').value.replace(/[<>]/g,'').trim().slice(0,18);if(!name){toast('اكتب اسم البوت');return}
+ if(!bEdit&&BOTS.length>=30){toast('الحد الأقصى 30 بوت');return}
+ const o={id:bEdit||'b'+Date.now().toString(36),name,bio:$('bB').value.replace(/[<>]/g,'').trim().slice(0,80),place:$('bPl').value,phrases:bPhr(),avatar:{...bAv},log:$('bLg').checked};
+ o.pub=await bPub(o);const i=BOTS.findIndex(x=>x.id===o.id);i<0?BOTS.push(o):BOTS[i]=o;bSv();bRender();bReset();L((o.pub?'نشرت بوت: ':'حفظت بوت (لم يُنشر — مفيش اتصال): ')+o.name)}
+function bRender(){$('bL').innerHTML=BOTS.length?BOTS.map(o=>{const pl=(BPL.find(x=>x[0]===o.place)||[0,o.place])[1],a=o.avatar||{};
+ return `<div class="bot"><div class="bi"><b>${esc(o.name)}</b>${o.pub?'':' <span style="color:var(--bad)">⚠️ لم يُنشر</span>'}<div class="mut">${pl} • ${o.phrases.length} جملة${o.log?' • يكتب في السجل':''}</div>
+ <div class="dots"><i style="background:${esc(a.skin)}"></i><i style="background:${esc(a.hairColor)}"></i><i style="background:${esc(a.shirt)}"></i><i style="background:${esc(a.pants)}"></i></div></div>
+ <div class="bt"><button class="s" title="تعديل" onclick="bEd('${o.id}')">✏️</button><button class="s" title="إعادة نشر" onclick="bRe('${o.id}')">📡</button><button class="s dng" title="حذف" onclick="bDel('${o.id}')">🗑️</button></div></div>`}).join(''):'<p class="mut">مفيش بوتات. اللعبة فاضية من البوتات — ضيف أول بوت من فوق.</p>'}
+function bEd(id){const o=BOTS.find(x=>x.id===id);if(!o)return;bEdit=id;bAv={...bDef(),...o.avatar};$('bN').value=o.name;$('bB').value=o.bio||'';$('bD').value=(o.phrases||[]).join('\n');$('bPl').value=o.place;$('bLg').checked=!!o.log;
+ $('bFT').textContent='✏️ تعديل بوت';$('bSave').textContent='💾 حفظ التعديل ونشره';$('bCancel').classList.remove('hide');bSync();scrollTo({top:0,behavior:'smooth'})}
+async function bRe(id){const o=BOTS.find(x=>x.id===id);if(!o)return;o.pub=await bPub(o);bSv();bRender();if(o.pub)L('أعدت نشر: '+o.name)}
+async function bRepub(){if(!BOTS.length)return;for(const o of BOTS){o.pub=await bPub(o);await new Promise(r=>setTimeout(r,200))}bSv();bRender();L('أعدت نشر كل البوتات')}
+function bDel(id){const o=BOTS.find(x=>x.id===id);if(!o||!confirm('حذف البوت "'+o.name+'" من اللعبة؟'))return;
+ C('bot_del','*',{id},{ctl:'bots',fam:id});BOTS=BOTS.filter(x=>x.id!==id);bSv();bRender();if(bEdit===id)bReset();L('حذفت بوت: '+o.name)}
+function bDelAll(){if(!confirm('حذف كل البوتات من اللعبة نهائياً؟'))return;
+ BOTS.forEach(o=>C('bot_del','*',{id:o.id},{ctl:'bots',fam:o.id}));C('bot_clear','*',{},{ctl:'bots',fam:'_clear'});BOTS=[];bSv();bRender();bReset();L('حذفت كل البوتات')}
+bSw('bSk',BSK,'skin');bSw('bHr',BHR,'hairColor');bSw('bSh',BSH,'shirt');bSw('bPn',BPN,'pants');bReset();bRender();
+
+
+/* ---------- فريق الإدارة (أدمن دايم + صلاحيات) ---------- */
+const PERMS=[['mod','🛡️ مراقبة','طرد / تحذير / كتم / إزالة بيانات'],['ban','🚫 حظر','حظر وفك الحظر'],['announce','📢 إعلانات','إعلان عالمي وبلدية'],['events','🎉 فعاليات','مطر / خصومات / فوز ومرح / طقس / سحب لاعب / هدايا للكل'],['give','🎁 منح','منح هدايا ووظايف'],['take','🧹 سحب','سحب هدايا ووظايف'],['bots','🤖 بوتات','إضافة وحذف البوتات'],['cosmetics','🏆 إنجازات وسكنات','نشر وحذف الإنجازات'],['maint','🛠️ صيانة','قفل وفتح اللعبة'],['build','🧱 بناء','أدوات البناء داخل اللعبة']];
+const PRESETS=[['🎉 أدمن فعاليات',['events','ban']],['🛡️ مراقب',['mod','ban']],['🎁 منح وسحب',['give','take']],['📢 إعلانات',['announce']],['👑 كل الصلاحيات',PERMS.map(p=>p[0])]];
+const OPP={kick:'mod',warn:'mod',mute:'mod',strip:'mod',ban:'ban',unban:'ban',announce:'announce',muni:'announce',gemrain:'events',prizerain:'events',gift_all:'events',giftall:'events',disc:'events',funwin:'events',funwinopen:'events',funwinstop:'events',env:'events',tp:'events',grant:'give',jobs:'give',take:'take',takes:'take',bot_set:'bots',bot_del:'bots',bot_clear:'bots',ach_set:'cosmetics',ach_del:'cosmetics',skin_set:'cosmetics',skin_clear:'cosmetics',maint:'maint'};
+const dCan=op=>!!(DEL&&OPP[op]&&DEL.perms.has(OPP[op]));
+const TPM={world:['announce','events','maint'],players:['mod','ban','events'],give:['give','take'],jobs:['give','take'],events:['events'],ach:['cosmetics'],bots:['bots']};
+const tabOk=k=>{if(!DEL)return true;if(k==='team')return false;const r=TPM[k];return !r||r.some(p=>DEL.perms.has(p))};
+/* ---------- إدارة حساب لاعب ---------- */
+function idFromUid(u){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<u.length;i++){const c=u.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return String(1000000000+((4294967296*(2097151&h2)+(h1>>>0))%9000000000))}
+let acU=null;
+async function acLoad(){
+ if(DEL){toast('للمالك فقط');return}
+ const k=$('acId').value.trim();if(!k){toast('اكتب ID أو UID أو إيميل أو اسم');return}
+ if(!fbOk())return;
+ try{
+  let u=null;const pick=d=>Object.assign({fuid:d.id},d.data());
+  if(/^\d{5,12}$/.test(k)){const q=await fbD.collection('users').where('numericId','==',k).limit(1).get();if(!q.empty)u=pick(q.docs[0])}
+  if(!u&&k.includes('@')){const q=await fbD.collection('users').where('email','==',k).limit(1).get();if(!q.empty)u=pick(q.docs[0])}
+  if(!u){const s=await fbD.collection('users').doc(k).get();if(s.exists)u=pick(s)}
+  if(!u){const q=await fbD.collection('users').where('username','==',k).limit(1).get();if(!q.empty)u=pick(q.docs[0])}
+  if(!u){acU=null;$('acInfo').textContent='مالقيتش حساب. لو الحساب قديم دوس «مزامنة IDs» وجرّب تاني.';return}
+  acU=u;
+  $('acInfo').innerHTML='👤 <b>'+esc(u.username||'—')+'</b> • ID: <code>'+esc(u.numericId||'(مش متسجل)')+'</code><br>📧 '+esc(u.email||'—')+'<br>UID: <code dir="ltr" style="user-select:all">'+esc(u.fuid)+'</code>';
+ }catch(e){toast('فشل البحث: '+(e.code||e.message))}}
+async function acSave(){
+ if(DEL){toast('للمالك فقط');return}
+ if(!acU){toast('دوّر على اللاعب الأول');return}
+ const email=$('acMail').value.trim(),password=$('acPass').value;
+ if(!email&&!password){toast('اكتب إيميل أو باسورد جديد');return}
+ if(!confirm('تعديل حساب '+(acU.username||acU.fuid)+'؟'))return;
+ try{
+  await firebase.functions().httpsCallable('adminUpdateUser')({uid:acU.fuid,email:email||undefined,password:password||undefined});
+  $('acMail').value='';$('acPass').value='';
+  L('تعديل حساب '+(acU.username||acU.fuid)+(email?' (إيميل)':'')+(password?' (باسورد)':''));
+  toast('✅ اتعدّل');acLoad();
+ }catch(e){toast('فشل: '+(e.message||e.code))}}
+async function acReset(){
+ if(DEL){toast('للمالك فقط');return}
+ if(!acU||!acU.email){toast('دوّر على لاعب ليه إيميل الأول');return}
+ try{await fbA.sendPasswordResetEmail(acU.email);L('لينك استعادة باسورد اتبعت لـ '+acU.email);toast('✅ اتبعت اللينك على إيميل اللاعب')}catch(e){toast('فشل: '+(e.code||e.message))}}
+async function acBackfill(){
+ if(DEL){toast('للمالك فقط');return}
+ if(!fbOk())return;
+ if(!confirm('هيكتب numericId وuid لكل الحسابات اللي ناقصها. كمّل؟'))return;
+ try{
+  const sn=await fbD.collection('users').get();let n=0,b=fbD.batch(),c=0;
+  for(const d of sn.docs){const x=d.data();
+   if(!x.numericId||!x.uid){b.update(d.ref,{numericId:x.numericId||idFromUid(d.id),uid:d.id});n++;c++;
+    if(c===400){await b.commit();b=fbD.batch();c=0}}}
+  if(c)await b.commit();
+  toast('✅ اتحدّث '+n+' حساب من '+sn.size);L('مزامنة IDs: '+n+' حساب')
+ }catch(e){toast('فشل: '+(e.code||e.message))}}
+let TM=[],fbUn3=null;
+$('tmPm').innerHTML=PERMS.map(([k,n,d])=>`<label class="jit chk" style="flex-direction:row;align-items:flex-start"><input type="checkbox" data-p="${k}"><span><b>${n}</b><div class="mut">${d}</div></span></label>`).join('');
+$('tmPre').innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('tmPre').onclick=e=>{const i=e.target.dataset.i;if(i!=null)tmSet(PRESETS[i][1])};
+const tmGet=()=>[...document.querySelectorAll('#tmPm input:checked')].map(i=>i.dataset.p);
+function tmSet(a){document.querySelectorAll('#tmPm input').forEach(i=>i.checked=a.includes(i.dataset.p))}
+function tmClear(){$('tmId').value='';tmSet([])}
+async function tmIssue(fuid,num,name,perms,old){
+ let x,y,d;
+ if(old&&old.x&&old.y&&old.d){x=old.x;y=old.y;d=old.d}
+ else{const kp=await crypto.subtle.generateKey(ALG,true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',kp.privateKey);x=j.x;y=j.y;d=j.d}
+ const cid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+ const body=JSON.stringify({v:1,cid,uid:String(num),perms,x,y,ts:Date.now()});
+ const sig=b64u(await crypto.subtle.sign(SIG,priv,enc.encode(body)));
+ await fbD.collection('admins').doc(fuid).set({cert:body,certSig:sig,x,y,d,cid,numericId:String(num),name:String(name||'').slice(0,30),perms,ts:Date.now(),by:String(fbU.email||'')});
+ if(old&&old.cid&&(old.perms||[]).some(p=>!perms.includes(p)))C('revoke_admin','*',{cid:old.cid},{ctl:'rv',fam:old.cid});
+}
+async function tmSave(){
+ if(DEL)return;const num=$('tmId').value.replace(/\D/g,''),perms=tmGet();
+ if(!/^\d{5,12}$/.test(num)){toast('اكتب ID صحيح (أرقام)');return}
+ if(!perms.length){toast('اختار صلاحية واحدة على الأقل');return}
+ if(!fbOk())return;
+ try{const u=await fbFind(num);if(!u){toast('مالقيتش حساب بالـ ID ده (لازم يكون فتح اللعبة بالنسخة الجديدة)');return}
+  const old=(await fbD.collection('admins').doc(u.fuid).get()).data()||null;
+  await tmIssue(u.fuid,num,u.username||'',perms,old);tkPurge(num);
+  L((old?'حدّثت صلاحيات الأدمن ':'عيّنت أدمن دايم ')+(u.username||num)+' — '+perms.map(p=>(PERMS.find(x=>x[0]===p)||[0,p])[1]).join(' + '));tmClear()}
+ catch(e){toast('فشل: '+(e.code||e.message)+' — اتأكد من قواعد Firestore')}}
+async function tmByNum(num,name,fuid){
+ if(DEL)return;if(!confirm('سحب الأدمن من '+(name||num)+' ('+num+')؟ هيرجع لاعب عادي فوراً.'))return;
+ let cid='';
+ if(fbOk()){try{if(!fuid){const u=await fbFind(num);fuid=u&&u.fuid}
+  if(fuid){const r=fbD.collection('admins').doc(fuid),sn=await r.get();if(sn.exists){cid=sn.data().cid||'';await r.delete()}}}catch(e){toast('فشل: '+(e.code||e.message));return}}
+ if(cid)C('revoke_admin','*',{cid},{ctl:'rv',fam:cid});
+ C('strip_admin','*',{uid:String(num)});takeLed(String(num),{kind:'stripadm',id:'',amount:0});L('سحبت الأدمن من '+(name||num)+' (بيتطبق عليه حتى لو أوفلاين)')}
+function tmEdit(fuid){const a=TM.find(x=>x.fuid===fuid);if(!a)return;$('tmId').value=a.numericId||'';tmSet(a.perms||[]);scrollTo({top:0,behavior:'smooth'})}
+function tmDel(fuid){const a=TM.find(x=>x.fuid===fuid);if(a)tmByNum(a.numericId,a.name,fuid)}
+function tmRender(){$('tmL').innerHTML=TM.length?TM.map(a=>`<tr><td>${esc(a.name||'—')}</td><td dir="ltr">${esc(a.numericId||'')}</td><td>${(a.perms||[]).map(p=>esc((PERMS.find(x=>x[0]===p)||[0,p])[1])).join(' • ')}</td><td><div class="row" style="flex-wrap:nowrap"><button class="s" title="تعديل الصلاحيات" onclick="tmEdit('${esc(a.fuid)}')">✏️</button><button class="s dng" title="سحب الأدمن" onclick="tmDel('${esc(a.fuid)}')">🗑️</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="mut">مفيش أدمنز لسه</td></tr>'}
+function tmWatch(){if(fbUn3){fbUn3();fbUn3=null}
+ fbUn3=fbD.collection('admins').onSnapshot(sn=>{TM=sn.docs.map(x=>Object.assign({fuid:x.id},x.data())).sort((a,b)=>(b.ts||0)-(a.ts||0));tmRender()},e=>{$('tmL').innerHTML='<tr><td colspan="4" class="mut">مفيش صلاحية — ضيف قواعد admins في Firestore (الكارت اللي تحت)</td></tr>'})}
+async function dGo(){$('gErr').textContent='';const e=$('dE').value.trim(),p=$('dP').value;
+ if(!e||!p){$('gErr').textContent='اكتب الإيميل وكلمة السر';return}
+ if(!crypto.subtle){$('gErr').textContent='افتح الموقع من https';return}
+ try{if(!fbInit())throw 0;const cr=await fbA.signInWithEmailAndPassword(e,p),sn=await fbD.collection('admins').doc(cr.user.uid).get();if(!sn.exists)throw 'noadm';
+  const d=sn.data(),pk=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:PUB.x,y:PUB.y,ext:true},ALG,false,['verify']);
+  if(!await crypto.subtle.verify(SIG,pk,unb(d.certSig),enc.encode(d.cert)))throw 0;
+  const cc=JSON.parse(d.cert);if(!cc||cc.v!==1||cc.x!==d.x||cc.y!==d.y)throw 0;
+  priv=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:cc.x,y:cc.y,d:d.d,ext:true},ALG,false,['sign']);
+  DEL={perms:new Set(Array.isArray(cc.perms)?cc.perms:[]),cert:{body:d.cert,sig:d.certSig},name:String(d.name||'')};$('dP').value='';start()}
+ catch(x){priv=null;DEL=null;$('gErr').textContent=x==='noadm'?'الحساب ده مش أدمن مفوّض':'الإيميل أو كلمة السر غلط، أو الحساب مش مفوّض';await new Promise(r=>setTimeout(r,1200))}}
+
+/* ---------- سحب بالـ ID (سجل retained للأوفلاين) ---------- */
+const teLed=u=>{try{const a=JSON.parse(localStorage.getItem('te_led_'+u)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const teSave=(u,a)=>{try{localStorage.setItem('te_led_'+u,JSON.stringify(a))}catch(e){}};
+const tkWire=l=>l.map(x=>({ets:x.ets,kind:x.kind,id:x.id,amount:x.amount||0}));
+async function takeLed(u,e){if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return false}
+ let led=teLed(u);const ets=Math.max(Date.now(),led.length?led[led.length-1].ets+1:0);
+ led.push(Object.assign({ets},e));if(led.length>40)led=led.slice(-40);teSave(u,led);
+ const ok=await C('takes','*',{uid:u,list:tkWire(led)},{ctl:u,fam:'t'});
+ if(ok===false)teSave(u,led.filter(x=>x.ets!==ets));return ok}
+function tkPurge(u){u=String(u);const led=teLed(u);if(!led.some(x=>x.kind==='stripadm'))return;   /* لو اتعيّن أدمن تاني: نشيل أمر سحب الأدمن القديم */
+ const k=led.filter(x=>x.kind!=='stripadm');teSave(u,k);C('takes','*',{uid:u,list:tkWire(k)},{ctl:u,fam:'t'})}
+const allCat=()=>{const o=Object.assign({},CAT);try{o.ach=GCAT.ach}catch(e){}return o};
+function tkInit(){const c=allCat(),keep=$('tkK').value;$('tkK').innerHTML=Object.entries(c).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+ $('tkK').onchange=()=>{const k=$('tkK').value,m=k==='gems'||k==='coins';$('tkI').classList.toggle('hide',m);$('tkAW').classList.toggle('hide',!m);$('tkI').innerHTML=m?'':allCat()[k][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join('')};
+ if(keep&&c[keep])$('tkK').value=keep;$('tkK').onchange()}
+async function tkGo(){const u=$('tkId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return}
+ const c=allCat(),k=$('tkK').value,m=k==='gems'||k==='coins',id=m?'':$('tkI').value,a=m?cl($('tkA').value||1,1,100000000):0;
+ const nm=(c[k][1].find(x=>x[0]===id)||[0,c[k][0]])[1];
+ if(!confirm('سحب '+nm+(m?' × '+a:'')+' من '+u+'؟'))return;
+ if(await takeLed(u,{kind:k,id,amount:a})!==false)L('سحب '+nm+(m?' × '+a:'')+' — '+u+' (بيتطبق حتى لو أوفلاين)')}
+tkInit();
+
+/* ---------- التبويبات ---------- */
+const TABS=[['world','🌍 العالم'],['players','👥 اللاعبين'],['give','🎁 المنح'],['jobs','💼 الوظايف'],['events','🎉 الفعاليات'],['ach','🏆 الإنجازات'],['bots','🤖 البوتات'],['chat','💬 الشات والسجل'],['team','👑 فريق الإدارة']];
+$('tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+function tab(k){if(!TABS.some(t=>t[0]===k))k=TABS[0][0];TABS.forEach(([x])=>$('t_'+x).classList.toggle('hide',x!==k));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(k==='players')rPl();if(k==='give')tkInit();history.replaceState(null,'','#'+k)}
+$('tabs').onclick=e=>{if(e.target.dataset.k)tab(e.target.dataset.k)};
+function start(){$('gate').classList.add('hide');$('app').classList.remove('hide');
+ document.querySelectorAll('#app>section').forEach(s=>s.classList.add('hide'));
+ if(DEL){const k=TABS.filter(t=>tabOk(t[0]));TABS.splice(0,TABS.length,...k);$('tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');['fbE','fbBans'].forEach(i=>{const c=$(i).closest('.card');if(c)c.classList.add('hide')});setTimeout(()=>L('دخلت كأدمن مفوّض'+(DEL.name?' — '+DEL.name:'')),300)}
+ links.forEach(conn);tab(location.hash.slice(1));paint();fillSel()}
+gateInit();
+
+/* ---------- شارة رقم 1: بتتضاف وتتنشر لوحدها لكل اللاعبين ---------- */
+(function seedFirstBadge(){
+ const KEY='adm_seed_first1',IMG="data:image/webp;base64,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",BD="data:image/webp;base64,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";
+ try{if(localStorage.getItem(KEY))return}catch(e){}
+ if(!ACH.some(o=>o.id==='first1')){ACH.push({id:'first1',title:'شارة رقم 1',desc:'شارة مرحب لكل لاعب',atype:'join',ev:'join',unit:'',target:1,filter:'',img:IMG,badge:{name:'شارة رقم 1',img:BD},reward:{gems:0,coins:0,item:null},secret:false,on:true,v:Date.now(),pub:false});aSv();try{aRender()}catch(e){}}
+ let tries=0,fails=0;const t=setInterval(async()=>{
+  if(++tries>150||fails>=3){clearInterval(t);return}
+  const o=ACH.find(x=>x.id==='first1');
+  if(!o){try{localStorage.setItem(KEY,'1')}catch(e){}clearInterval(t);return}
+  if($('app')&&$('app').classList.contains('hide'))return;
+  if(!upN())return;
+  o.pub=await aPub(o);aSv();aRender();
+  if(o.pub){try{localStorage.setItem(KEY,'1')}catch(e){}clearInterval(t);L('نشرت شارة رقم 1 لكل اللاعبين تلقائي')}else fails++;
+ },2500);
+})();
+</script></body></html>
