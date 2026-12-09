@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>متجر مرحب بلازا | تسجيل الدخول والمتجر</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg-main: #06080d;
+      --bg-card: #10141e;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --gold: #fbbf24;
+      --gold-dark: #d97706;
+      --cyan: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 80% -10%, rgba(251, 191, 36, 0.08), transparent 42%),
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.1), transparent 45%),
+        var(--bg-main);
+      color: var(--text-main);
+    }
+
+    /* ================= LOGIN SCREEN ================= */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+    }
+    .brand-logo-box {
+      width: 82px;
+      height: 82px;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #141a27, #090c12);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 28px rgba(251, 191, 36, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .brand-logo-box:active { transform: scale(0.95); }
+    .brand-logo-text {
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .login-title {
+      font-size: 27px;
+      font-weight: 900;
+      margin: 0 0 4px;
+      text-align: center;
+    }
+    .login-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 24px;
+      text-align: center;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: rgba(16, 20, 30, 0.95);
+      border: 1px solid var(--border-subtle);
+      border-radius: 26px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(12px);
+    }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #090c12;
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 0 14px;
+      height: 50px;
+      margin-bottom: 16px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-wrap:focus-within {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.12);
+    }
+    .input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      direction: ltr;
+      text-align: left;
+    }
+    .primary-white-btn {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #090d16;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+      box-shadow: 0 10px 26px rgba(255, 255, 255, 0.14);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .primary-white-btn:hover { filter: brightness(0.95); }
+    .primary-white-btn:active { transform: scale(0.98); }
+
+    /* ================= SHOP MAIN SCREEN ================= */
+    .shop-screen {
+      display: none;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 90px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(16, 20, 30, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mini-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #161d2e, #0a0d14);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      transition: transform 0.12s ease;
+    }
+    .mini-logo:active { transform: scale(0.93); }
+    .mini-logo span {
+      font-size: 15px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .wallet-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0b0e15;
+      border: 1px solid var(--border-subtle);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .snail-gold-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b 65%, #b45309);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45), inset 0 1px 2px rgba(255,255,255,0.7);
+      border: 1px solid rgba(254, 240, 138, 0.8);
+      font-size: 14px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: #0b0e15;
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      font-size: 17px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); }
+
+    /* ================= HERO & SEARCH BAR ================= */
+    .shop-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding: 0 4px;
+    }
+    .hero-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0;
+    }
+    .hero-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0 14px;
+      height: 44px;
+      width: min(100%, 290px);
+    }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ================= ADMIN SECRET PANEL ================= */
+    .admin-bar {
+      display: none;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(56, 189, 248, 0.08));
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .admin-bar.visible { display: block; }
+    .admin-bar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-sm {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-sm:active { transform: scale(0.97); }
+    .btn-gold { background: var(--gold); color: #090d16; }
+    .btn-cyan { background: var(--cyan); color: #06121e; }
+    .btn-dark { background: #182032; color: #fff; border: 1px solid rgba(255,255,255,0.12); }
+
+    /* ================= CATEGORY PILLS ================= */
+    .categories-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cat-pill:hover {
+      border-color: var(--border-strong);
+      color: #fff;
+    }
+    .cat-pill .count-badge {
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .cat-pill.active {
+      background: #ffffff;
+      color: #090d16;
+      border-color: #ffffff;
+      box-shadow: 0 6px 20px rgba(255, 255, 255, 0.16);
+    }
+    .cat-pill.active .count-badge {
+      background: rgba(9, 13, 22, 0.12);
+      color: #090d16;
+    }
+
+    /* ================= EMPTY STATE ================= */
+    .empty-shop-box {
+      background: rgba(16, 20, 30, 0.85);
+      border: 1.5px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 26px;
+      padding: 48px 20px;
+      text-align: center;
+      max-width: 520px;
+      margin: 16px auto;
+    }
+    .empty-shop-icon {
+      font-size: 46px;
+      margin-bottom: 10px;
+    }
+    .empty-shop-title {
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0 0 6px;
+    }
+    .empty-shop-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* ================= PRODUCT CARDS GRID ================= */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 16px;
+    }
+    .item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .item-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(251, 191, 36, 0.35);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.5);
+    }
+    .item-art-box {
+      position: relative;
+      height: 138px;
+      background: radial-gradient(circle at center, #1c2334 0%, #0b0e15 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .item-art-box img {
+      max-width: 104px;
+      max-height: 104px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
+      display: block;
+      image-rendering: -webkit-optimize-contrast;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
+    }
+    .type-tag {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      z-index: 2;
+    }
+    .admin-delete-btn {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(225, 29, 72, 0.92);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    .admin-delete-btn.visible { display: flex; }
+    .item-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .item-title {
+      font-size: 15px;
+      font-weight: 900;
+      margin: 0 0 3px;
+    }
+    .item-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .price-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .admin-price-editor {
+      display: none;
+      background: #090c12;
+      border: 1px dashed rgba(251, 191, 36, 0.6);
+      border-radius: 12px;
+      padding: 8px;
+      margin-bottom: 10px;
+      gap: 6px;
+      align-items: center;
+    }
+    .admin-price-editor.visible {
+      display: flex;
+    }
+    .admin-price-editor input {
+      width: 100%;
+      background: #141926;
+      border: 1px solid #334155;
+      color: #fbbf24;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .admin-price-editor select {
+      background: #141926;
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .card-buy-btn {
+      width: 100%;
+      height: 42px;
+      border: none;
+      border-radius: 13px;
+      background: #ffffff;
+      color: #090d16;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .card-buy-btn:hover { filter: brightness(0.94); }
+    .card-buy-btn:active { transform: scale(0.97); }
+
+    /* ================= MODAL & UPLOAD AREA ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #10141e;
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+    .modal-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .modal-box input[type="text"],
+    .modal-box input[type="number"],
+    .modal-box select {
+      width: 100%;
+      background: #090c12;
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .upload-dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.06);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .upload-dropzone:hover {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    .upload-preview {
+      max-width: 112px;
+      max-height: 112px;
+      object-fit: contain;
+      border-radius: 12px;
+      margin: 10px auto 0;
+      display: none;
+      background: #090c12;
+      padding: 6px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .clean-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #090c12;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10141e;
+      border: 1.5px solid var(--gold);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 90;
+      display: none;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.65);
+      text-align: center;
+      min-width: 240px;
+    }
+  
+    /* ===== تصميم نظيف: طبقة فوق القديم (HTML و JS زي ما هم) ===== */
+    :root { --bg-main:#0d1117; --bg-card:#161b22; --border-subtle:#252c36; --border-strong:#3a4350; --gold:#f5b942; --text-main:#f1f5f9; --text-muted:#8b97a8; }
+    body { background: var(--bg-main); }
+    .login-card, .modal-box { background: var(--bg-card); border: 1px solid var(--border-subtle); box-shadow: none; border-radius: 18px; }
+    .brand-logo-box, .mini-logo { background: var(--bg-card); border: 1px solid var(--border-strong); box-shadow: none; }
+    .topbar { background: var(--bg-main); border-bottom: 1px solid var(--border-subtle); box-shadow: none; backdrop-filter: none; }
+    .coin-pill { background: var(--bg-card); border: 1px solid var(--border-subtle); box-shadow: none; border-radius: 999px; font-weight: 700; }
+    .icon-btn { background: var(--bg-card); border: 1px solid var(--border-subtle); box-shadow: none; }
+    .shop-hero { background: none; border: 0; box-shadow: none; padding-bottom: 4px; }
+    .hero-title { font-size: 22px; font-weight: 800; background: none; -webkit-text-fill-color: var(--text-main); color: var(--text-main); }
+    .hero-sub { color: var(--text-muted); font-weight: 500; }
+    .search-box, .input-wrap, .modal-box input[type="text"], .modal-box input[type="number"], .modal-box select { background: #0d1117; border: 1px solid var(--border-subtle); box-shadow: none; border-radius: 12px; }
+    .search-box:focus-within, .input-wrap:focus-within { border-color: var(--gold); box-shadow: none; }
+    .cat-pill { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-muted); box-shadow: none; font-weight: 700; }
+    .cat-pill:hover { border-color: var(--border-strong); color: var(--text-main); }
+    .cat-pill.active { background: var(--text-main); border-color: var(--text-main); color: #0d1117; box-shadow: none; }
+    .cat-pill .count-badge { background: rgba(255,255,255,.08); color: inherit; }
+    .cat-pill.active .count-badge { background: rgba(13,17,23,.12); }
+    .products-grid { gap: 14px; }
+    .item-card { background: var(--bg-card); border: 1px solid var(--border-subtle); box-shadow: none; border-radius: 16px; overflow: hidden; transform: none; transition: border-color .15s; }
+    .item-card:hover { transform: none; border-color: var(--border-strong); box-shadow: none; }
+    .item-art-box { background: #11161d; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; box-shadow: none; }
+    .item-art-box img { filter: none; }
+    .type-tag { background: #0d1117; border: 1px solid var(--border-subtle); color: var(--text-muted); box-shadow: none; font-weight: 700; border-radius: 999px; }
+    .item-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .item-desc { color: var(--text-muted); font-size: 12px; font-weight: 500; }
+    .price-row { color: var(--gold); font-weight: 800; }
+    .card-buy-btn { background: var(--gold); color: #1a1205; border: 0; box-shadow: none; border-radius: 12px; font-weight: 800; }
+    .card-buy-btn:hover { background: #ffc95c; box-shadow: none; }
+    .card-buy-btn:disabled { background: #252c36; color: var(--text-muted); }
+    .primary-white-btn { background: var(--text-main); color: #0d1117; box-shadow: none; border-radius: 12px; }
+    .admin-bar { background: var(--bg-card); border: 1px dashed var(--border-strong); box-shadow: none; border-radius: 14px; }
+    .upload-dropzone { background: #0d1117; border: 1px dashed var(--border-strong); border-radius: 14px; }
+    .upload-dropzone:hover { border-color: var(--gold); }
+    .modal-overlay { backdrop-filter: none; background: rgba(5,8,12,.78); }
+    .toast { background: var(--text-main); color: #0d1117; border: 0; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  
+    /* ===== شاشة الدخول ===== */
+    .login-screen { position: relative; overflow: hidden; background: var(--bg-main); }
+    .lg-wrap { position: relative; z-index: 1; width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .login-screen .brand-logo-box { width: 76px; height: 76px; border-radius: 22px; border: 1.5px solid var(--gold); position: relative; margin-bottom: 18px; }
+    .login-screen .brand-logo-box::after { content: ""; position: absolute; inset: -7px; border: 1px solid rgba(245,185,66,.25); border-radius: 28px; }
+    .login-title { font-size: 26px; font-weight: 800; color: var(--text-main); margin: 0 0 6px; }
+    .login-subtitle { font-size: 13px; line-height: 1.7; color: var(--text-muted); margin: 0 0 22px; max-width: 290px; font-weight: 500; }
+    .login-card { width: 100%; padding: 20px; text-align: right; }
+    .login-card .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin: 0 0 7px; }
+    .login-card .input-wrap { margin-bottom: 16px; padding: 0 12px; gap: 10px; }
+    .lg-ico { font-size: 15px; opacity: .8; }
+    .lg-eye { background: none; border: 0; padding: 4px; font-size: 15px; cursor: pointer; opacity: .75; }
+    .login-card .primary-white-btn { width: 100%; margin-top: 4px; background: var(--gold); color: #1a1205; font-weight: 800; }
+    .login-card .primary-white-btn:hover { background: #ffc95c; }
+  
+    /* خلفية هادية: حلقات ذهبية خفيفة بتتوسع من الشعار */
+    .login-screen { background: radial-gradient(ellipse at 50% 28%, rgba(245,185,66,.09), transparent 55%), var(--bg-main); }
+    .login-screen .brand-logo-box::before { content: ""; position: absolute; left: 50%; top: 50%; width: 760px; height: 760px; transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
+      background: repeating-radial-gradient(circle, transparent 0 54px, rgba(245,185,66,.07) 54px 55px);
+      -webkit-mask-image: radial-gradient(circle, #000 0, transparent 68%); mask-image: radial-gradient(circle, #000 0, transparent 68%); }
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+  <!-- 1. شاشة تسجيل الدخول بنفس إيميل وباسورد اللعبة -->
+  <section id="loginScreen" class="login-screen">
+    <div class="lg-wrap">
+      <div id="secretLogoTrigger" class="brand-logo-box" title="متجر مرحب بلازا">
+        <span class="brand-logo-text">مرحب</span>
+      </div>
+      <h1 class="login-title">متجر مرحب بلازا</h1>
+      <p class="login-subtitle">سجّل دخولك بحساب اللعبة وتسوّق من المنتجات الحصرية</p>
+
+      <form id="loginForm" class="login-card">
+        <label class="field-label" for="loginEmail">البريد الإلكتروني</label>
+        <div class="input-wrap">
+          <span class="lg-ico">✉️</span>
+          <input id="loginEmail" type="email" placeholder="example@email.com" autocomplete="email" required />
+        </div>
+
+        <label class="field-label" for="loginPassword">كلمة المرور</label>
+        <div class="input-wrap">
+          <span class="lg-ico">🔒</span>
+          <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required />
+          <button type="button" class="lg-eye" aria-label="إظهار كلمة المرور" onclick="var i=document.getElementById('loginPassword');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁️':'🙈'">👁️</button>
+        </div>
+
+        <button type="submit" class="primary-white-btn">
+          <span>تسجيل الدخول</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. شاشة المتجر الرئيسية -->
+  <main id="shopScreen" class="shop-screen">
+    <header class="topbar">
+      <div class="topbar-right">
+        <div id="shopMiniLogo" class="mini-logo" title="متجر مرحب">
+          <span>مرحب</span>
+        </div>
+        <div class="wallet-pills">
+          <div class="coin-pill">
+            <span class="snail-gold-icon" title="سنيل ذهبي">🐌</span>
+            <span id="userCoinsVal">0</span>
+            <span>سنيل</span>
+          </div>
+          <div class="coin-pill">💎 <span id="userGemsVal">0</span> جوهرة</div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="loggedUserLabel" style="font-size:12px; color:#94a3b8; font-weight:800;"></span>
+        <button id="btnLogout" class="icon-btn" title="تسجيل الخروج">🚪</button>
+      </div>
+    </header>
+
+    <div class="shop-hero">
+      <div>
+        <h2 class="hero-title">متجر مرحب بلازا الحصري</h2>
+        <p class="hero-sub">اضغط "شراء الآن" أسفل أي منتج ليُضاف إلى حسابك فوراً</p>
+      </div>
+      <div class="search-box">
+        <span style="color:#64748b;">🔍</span>
+        <input id="shopSearchInput" type="text" placeholder="ابحث باسم المنتج..." />
+      </div>
+    </div>
+
+    <div id="adminPricingBar" class="admin-bar">
+      <div class="admin-bar-head">
+        <div>
+          <div style="font-size:14px; font-weight:900; color:#fbbf24;">👑 لوحة إدارة المتجر السرية (مرئية لك فقط)</div>
+          <div style="font-size:11px; color:#cbd5e1;">ارفع صور المنتجات وحدد أسماءها وأسعارها وعملتها، مع تحسين تلقائي للجودة وإزالة شارة الزاوية</div>
+        </div>
+        <div class="admin-actions">
+          <button id="btnOpenAddModal" type="button" class="btn-sm btn-cyan">➕ رفع منتج جديد بصورة</button>
+          <button id="btnSavePrices" type="button" class="btn-sm btn-gold">💾 حفظ التعديلات</button>
+        </div>
+      </div>
+    </div>
+
+    <nav id="categoryTabs" class="categories-wrap"></nav>
+    <section id="productsGrid" class="products-grid"></section>
+  </main>
+
+  <!-- نافذة رفع منتج جديد بالصورة والسعر والاسم للأدمن -->
+  <div id="addProductModal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong style="font-size:16px; color:#fbbf24;">📤 رفع منتج جديد للمتجر</strong>
+        <button id="btnCloseAddModal" type="button" class="btn-sm btn-dark">✕</button>
+      </div>
+
+      <label class="modal-label">1. اختر صورة المنتج من جهازك</label>
+      <div id="uploadDropzone" class="upload-dropzone">
+        <div style="font-size:24px;">✨</div>
+        <div style="font-size:13px; font-weight:800; color:#e2e8f0;">اضغط لاختيار الصورة (تحسين جودة HD تلقائي)</div>
+        <div style="font-size:11px; color:#94a3b8; margin-top:2px;">PNG, JPG, WEBP, GIF</div>
+        <img id="uploadPreviewImg" class="upload-preview" alt="معاينة الصورة" />
+      </div>
+      <input id="newItemImageFile" type="file" accept="image/*" style="display:none;" />
+
+      <div class="clean-toggle-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <label for="chkCleanCornerBadge" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin:0;">
+          <span>🤖 إزالة كلمة "شارة" بالذكاء المحلي (تحديد الكتلة ومزج الجيران)</span>
+          <input id="chkCleanCornerBadge" type="checkbox" checked style="width:18px; height:18px; accent-color:#fbbf24; margin:0;" />
+        </label>
+        <button id="btnAiCornerFix" type="button" class="btn-sm btn-dark" style="width:100%; border-color:rgba(56,189,248,0.45); color:#7dd3fc;">
+          ✨ تمرير معالجة الذكاء على الزاوية الآن
+        </button>
+      </div>
+
+      <label class="modal-label">2. اسم المنتج</label>
+      <input id="newItemName" type="text" placeholder="مثلاً: شارة المحترف أو بطاقة VIP" />
+
+      <label class="modal-label">3. القسم</label>
+      <select id="newItemCat">
+        <option value="cards">البطاقات (بطاقة)</option>
+        <option value="badges">الشارات (شارة)</option>
+        <option value="profiles">البروفايلات (بروفايل)</option>
+        <option value="stickers">الملصقات (ملصق)</option>
+        <option value="packs">الباكيتات (باكيت)</option>
+      </select>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label class="modal-label">4. السعر</label>
+          <input id="newItemPrice" type="number" min="1" value="300" placeholder="السعر" />
+        </div>
+        <div>
+          <label class="modal-label">5. العملة</label>
+          <select id="newItemCurrency">
+            <option value="coins">سنيل ذهبي 🐌</option>
+            <option value="gems">جوهرة 💎</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="modal-label">6. بينزل للاعب إزاي؟</label>
+      <select id="newItemDelivery">
+        <option value="open">🔓 مفتوح (يتفعّل فوراً على شخصيته)</option>
+        <option value="locked">🔒 مقفول (يوصل الحقيبة ويفتحه بنفسه)</option>
+      </select>
+
+      <label class="modal-label">وصف قصير (اختياري)</label>
+      <input id="newItemDesc" type="text" value="منتج مميز في متجر مرحب" placeholder="وصف المنتج" />
+
+      <button id="btnConfirmAddItem" type="button" class="primary-white-btn">✅ إضافة ونشر في المتجر</button>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY_ITEMS = 'marhab_plaza_clean_shop_items_v1';
+    const STORAGE_KEY_SESSION = 'marhab_plaza_shop_user_v1';
+    const STORAGE_KEY_OWNED = 'marhab_plaza_owned_items_v1';
+    const CHANNEL_NAME = 'marhab_plaza_external_shop_v1';
+
+    const CATEGORIES = [
+      { id: 'all', label: 'الكل' },
+      { id: 'cards', label: 'البطاقات', tag: 'بطاقة' },
+      { id: 'badges', label: 'الشارات', tag: 'شارة' },
+      { id: 'profiles', label: 'البروفايلات', tag: 'بروفايل' },
+      { id: 'stickers', label: 'الملصقات', tag: 'ملصق' },
+      { id: 'packs', label: 'الباكيتات', tag: 'باكيت' }
+    ];
+
+    let items = [];            // المنتجات بتيجي من Firestore (مشتركة للكل)
+    const dirty = new Set(), deleted = new Set();
+    let isCloudAdmin = false, unsubCatalog = null;
+    let ownedItems = loadOwnedItems();
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let currentUser = null;
+    let isAdminMode = false;
+    let logoTapCount = 0;
+    let pendingRawFile = null;
+    let pendingImageDataUrl = '';
+
+    // الرصيد الحقيقي بييجي من حساب اللاعب (Firebase) أو من اللعبة لو مفتوحة — مفيش أرقام ثابتة هنا
+    let wallet = { coins: 0, gems: 0 };
+    let cloudOwned = new Set();
+    let gameConnected = false;
+
+    // ===== Firebase: نفس مشروع اللعبة ونفس الحسابات =====
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyC6N0OUc6Jkle3L5JB-mt3dDBdz-LqxeJo', authDomain: 'marhab-plaza-2.firebaseapp.com', projectId: 'marhab-plaza-2',
+      storageBucket: 'marhab-plaza-2.firebasestorage.app', messagingSenderId: '8268241464', appId: '1:8268241464:web:5003b852cfb8526a6864cd'
+    };
+    let fbAuth = null, fbDb = null;
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+    } catch (e) { console.error('Firebase init failed', e); }
+
+    const jparse = (t, d) => { try { const v = JSON.parse(t); return (v && typeof v === 'object') ? v : d; } catch (e) { return d; } };
+    async function loadAccount(uid) {
+      const snap = await fbDb.collection('users').doc(uid).get();
+      if (!snap.exists) return null;
+      const d = snap.data() || {};
+      const o = jparse(d.saveJson || '{}', {});
+      const save = jparse(o.marhab_save_v1 || 'null', null);
+      const ext = jparse(o.marhab_ext_owned_v1 || 'null', { items: [] });
+      return {
+        username: d.username || '',
+        hasSave: !!(save && save.v === 1),
+        coins: save ? Math.floor(Number(save.coins) || 0) : 0,
+        gems: save ? Math.floor(Number(save.gems) || 0) : 0,
+        owned: new Set((ext.items || []).map(x => x && x.id).filter(Boolean))
+      };
+    }
+    function shrinkImage(url, max) {
+      return new Promise(resolve => {
+        if (typeof url !== 'string' || url.indexOf('data:image/') !== 0 || url.length > 600000) return resolve('');
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+            const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(im, 0, 0, w, h);
+            resolve(c.toDataURL('image/webp', 0.85));
+          } catch (e) { resolve(''); }
+        };
+        im.onerror = () => resolve('');
+        im.src = url;
+      });
+    }
+    // شراء مباشر على حساب اللاعب في السحابة (لما اللعبة تكون مقفولة) — بنفس صيغة حفظ اللعبة
+    async function buyViaCloud(item, txId) {
+      const img = await shrinkImage(item.imageUrl, item.cat === 'profiles' ? 340 : 160);
+      const ref = fbDb.collection('users').doc(currentUser.uid);
+      return fbDb.runTransaction(async tr => {
+        const snap = await tr.get(ref);
+        const d = snap.data() || {};
+        const o = jparse(d.saveJson || '{}', {});
+        const save = jparse(o.marhab_save_v1 || 'null', null);
+        if (!save || save.v !== 1) throw { code: 'nosave' };
+        const ext = jparse(o.marhab_ext_owned_v1 || 'null', { v: 1, items: [], tx: [] });
+        ext.v = 1; ext.items = Array.isArray(ext.items) ? ext.items : []; ext.tx = Array.isArray(ext.tx) ? ext.tx : [];
+        if (ext.items.some(x => x && x.id === item.id)) throw { code: 'already_owned' };
+        if (ext.items.length >= 30) throw { code: 'full' };
+        const key = item.currency === 'gems' ? 'gems' : 'coins';
+        const price = Math.floor(Number(item.price));
+        if (!Number.isInteger(price) || price < 1) throw { code: 'bad_item' };
+        if ((Number(save[key]) || 0) < price) throw { code: 'no_funds', coins: save.coins, gems: save.gems };
+        save[key] = Math.floor(Number(save[key])) - price;
+        ext.items.unshift({ id: String(item.id).slice(0, 40), cat: item.cat, name: String(item.name).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, 40) || 'منتج', img: img, t: Date.now(), qty: 1, locked: item.delivery === 'locked' });
+        ext.tx.push(txId); ext.tx = ext.tx.slice(-80);
+        o.marhab_save_v1 = JSON.stringify(save);
+        o.marhab_ext_owned_v1 = JSON.stringify(ext);
+        const j = JSON.stringify(o);
+        if (j.length > 780000) throw { code: 'full' };
+        tr.update(ref, { saveJson: j, updatedAt: Date.now() });
+        return { coins: save.coins, gems: save.gems };
+      });
+    }
+
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    function loadItems() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_ITEMS));
+        if (Array.isArray(saved)) return saved;
+      } catch (e) {}
+      return [];
+    }
+
+    function saveItems() {
+      flushCatalog();
+      return true;
+    }
+
+    function loadOwnedItems() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_OWNED));
+        if (Array.isArray(saved)) return saved;
+      } catch (e) {}
+      return [];
+    }
+
+    function saveOwnedItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY_OWNED, JSON.stringify(ownedItems));
+      } catch (e) {}
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.style.borderColor = isError ? '#fb7185' : '#fbbf24';
+      el.style.display = 'block';
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => { el.style.display = 'none'; }, 2600);
+    }
+
+    function openShopForUser(userObj) {
+      currentUser = userObj;
+      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(userObj));
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('shopScreen').style.display = 'block';
+      document.getElementById('loggedUserLabel').textContent = userObj.email;
+      updateAdminVisibility();
+      renderAll();
+    }
+
+    function updateAdminVisibility() {
+      const bar = document.getElementById('adminPricingBar');
+      if (isAdminMode) bar.classList.add('visible');
+      else bar.classList.remove('visible');
+      renderProducts();
+    }
+
+    function handleSecretLogoTap() {
+      logoTapCount++;
+      clearTimeout(window._logoTapReset);
+      window._logoTapReset = setTimeout(() => { logoTapCount = 0; }, 1600);
+      if (logoTapCount >= 5) {
+        logoTapCount = 0;
+        if (!isCloudAdmin) { showToast('🔒 لوحة الإدارة للأدمن بس.', true); return; }
+        isAdminMode = !isAdminMode;
+        updateAdminVisibility();
+        showToast(isAdminMode ? '👑 تم فتح لوحة رفع وتسعير المنتجات السرية' : 'تم إغلاق وضع الإدارة');
+      }
+    }
+
+    document.getElementById('secretLogoTrigger').addEventListener('click', handleSecretLogoTap);
+    document.getElementById('shopMiniLogo').addEventListener('click', handleSecretLogoTap);
+
+    const AUTH_ERRORS = {
+      'auth/invalid-credential': 'الإيميل أو كلمة السر غلط.',
+      'auth/wrong-password': 'كلمة السر غلط.',
+      'auth/user-not-found': 'الحساب ده مش مسجل في اللعبة.',
+      'auth/invalid-email': 'الإيميل مش صحيح.',
+      'auth/too-many-requests': 'محاولات كتير، استنى شوية وجرب تاني.',
+      'auth/network-request-failed': 'مشكلة في الاتصال بالإنترنت.',
+      'x/noprofile': 'الحساب ده مش مسجل في اللعبة — سجّل فيها الأول.'
+    };
+
+    // ===== كتالوج المنتجات المشترك (Firestore: shop_items) — الأدمن بيكتب، الكل بيقرا =====
+    function cleanItem(raw, id) {
+      const strip = (t, n) => String(t == null ? '' : t).replace(/[<>"'`]/g, '').trim().slice(0, n);
+      const cat = CATEGORIES.some(c => c.id === raw.cat && c.id !== 'all') ? raw.cat : 'cards';
+      return {
+        id: id,
+        name: strip(raw.name, 40) || 'منتج',
+        desc: strip(raw.desc, 120),
+        cat: cat,
+        price: Math.max(1, Math.floor(Number(raw.price) || 1)),
+        currency: raw.currency === 'gems' ? 'gems' : 'coins',
+        imageUrl: (typeof raw.imageUrl === 'string' && raw.imageUrl.indexOf('data:image/') === 0) ? raw.imageUrl : '',
+        delivery: raw.delivery === 'locked' ? 'locked' : 'open',
+        active: raw.active !== false,
+        ts: Number(raw.ts) || Number(raw.createdAt) || 0,
+        createdAt: Number(raw.createdAt) || Number(raw.ts) || 0
+      };
+    }
+    function subscribeCatalog() {
+      if (!fbDb) return;
+      if (unsubCatalog) { try { unsubCatalog(); } catch (e) {} }
+      unsubCatalog = fbDb.collection('shop_items').onSnapshot(snap => {
+        if (dirty.size || deleted.size) return;      // الأدمن بيعدّل دلوقتي — متكتبش فوق شغله
+        items = snap.docs.map(d => cleanItem(d.data() || {}, d.id))
+          .filter(x => isCloudAdmin || x.active !== false)          // المخفي بيظهر للأدمن بس
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (currentUser) renderAll();
+        normalizeLegacy(snap);
+      }, err => {
+        console.error(err);
+        showToast('تعذر تحميل منتجات المتجر.', true);
+      });
+    }
+    // منتجات قديمة اتحطت من الشوب من غير الحقول اللي البانل واللعبة بيدوروا عليها → نكملها مرة واحدة
+    let _normDone = false;
+    function normalizeLegacy(snap) {
+      if (_normDone || !isCloudAdmin || !fbDb || snap.metadata.fromCache) return;
+      const bad = snap.docs.filter(d => d.data().store !== true).slice(0, 400);
+      _normDone = true;
+      if (!bad.length) return;
+      const b = fbDb.batch();
+      bad.forEach(d => {
+        const x = d.data() || {};
+        b.set(d.ref, { store: true, active: x.active !== false, delivery: x.delivery === 'locked' ? 'locked' : 'open', ts: Number(x.ts) || Number(x.createdAt) || Date.now() }, { merge: true });
+      });
+      b.commit().then(() => showToast('🔗 اتربط ' + bad.length + ' منتج بالبانل واللعبة.')).catch(e => { _normDone = false; console.error(e); });
+    }
+    async function flushCatalog() {
+      if (!fbDb || !isCloudAdmin) return;
+      const ids = Array.from(dirty), dels = Array.from(deleted);
+      if (!ids.length && !dels.length) return;
+      try {
+        const batch = fbDb.batch();
+        ids.forEach(id => {
+          const it = items.find(x => x.id === id); if (!it) return;
+          const c = cleanItem(it, id);
+          batch.set(fbDb.collection('shop_items').doc(id), {
+            name: c.name, desc: c.desc, cat: c.cat, price: c.price, currency: c.currency,
+            imageUrl: c.imageUrl, delivery: c.delivery, active: c.active, store: true,
+            ts: c.ts || Date.now(), createdAt: c.createdAt || Date.now(),
+            by: String((currentUser && currentUser.email) || '')
+          }, { merge: true });
+        });
+        dels.forEach(id => batch.delete(fbDb.collection('shop_items').doc(id)));
+        if (dels.length) {   // تسجيل المحذوف عشان اللعبة تشيله من حسابات اللاعبين
+          batch.set(fbDb.collection('config').doc('shop_removed'), {
+            ids: firebase.firestore.FieldValue.arrayUnion.apply(null, dels), ts: Date.now()
+          }, { merge: true });
+        }
+        await batch.commit();
+        ids.forEach(i => dirty.delete(i)); dels.forEach(i => deleted.delete(i));
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر حفظ المنتجات — لازم حسابك يكون أدمن في Firestore.', true);
+      }
+    }
+    // أول مرة: ارفع المنتجات القديمة اللي كانت محفوظة في متصفح الأدمن
+    async function migrateLocalItems() {
+      const local = loadItems();
+      if (!local.length || !fbDb) return;
+      try {
+        const snap = await fbDb.collection('shop_items').get();
+        const have = new Set(snap.docs.map(d => d.id));
+        const batch = fbDb.batch(); let n = 0; const base = Date.now();
+        local.forEach((it, i) => {
+          if (!it || !it.id || have.has(it.id) || !it.imageUrl) return;
+          const c = cleanItem(it, String(it.id));
+          batch.set(fbDb.collection('shop_items').doc(c.id), {
+            name: c.name, desc: c.desc, cat: c.cat, price: c.price, currency: c.currency, imageUrl: c.imageUrl, createdAt: base - i
+          });
+          n++;
+        });
+        if (n) { await batch.commit(); showToast('☁️ تم رفع ' + n + ' منتج من متصفحك للسحابة.'); }
+        localStorage.removeItem(STORAGE_KEY_ITEMS);
+      } catch (e) { console.error(e); }
+    }
+
+    async function onSignedIn(user) {
+      try {
+        const acc = await loadAccount(user.uid);
+        if (!acc) { await fbAuth.signOut(); showToast(AUTH_ERRORS['x/noprofile'], true); return; }
+        wallet.coins = acc.coins; wallet.gems = acc.gems; cloudOwned = acc.owned;
+        try { isCloudAdmin = (await fbDb.collection('admins').doc(user.uid).get()).exists; } catch (e) { isCloudAdmin = false; }
+        subscribeCatalog();
+        if (isCloudAdmin) migrateLocalItems();
+        openShopForUser({ email: user.email, uid: user.uid, username: acc.username, loggedAt: Date.now() });
+        if (!acc.hasSave) showToast('ادخل اللعبة مرة الأول عشان رصيدك يتسجل.', true);
+        else showToast('أهلاً ' + (acc.username || user.email));
+        gameConnected = false;
+        try { sendToGame({ type: 'MARHAB_SHOP_HELLO' }); } catch (e) {}
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر تحميل بيانات حسابك، جرب تاني.', true);
+      }
+    }
+    if (fbAuth) fbAuth.onAuthStateChanged(u => { if (u && !currentUser) onSignedIn(u); });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!fbAuth) { showToast('تعذر تشغيل نظام الحسابات.', true); return; }
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!email || !password) { showToast('اكتب البريد الإلكتروني وكلمة المرور.', true); return; }
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        await fbAuth.signInWithEmailAndPassword(email, password);   // onAuthStateChanged هيكمل
+      } catch (err) {
+        showToast(AUTH_ERRORS[err.code] || 'تعذر تسجيل الدخول.', true);
+      }
+      btn.disabled = false;
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      try { fbAuth && fbAuth.signOut(); } catch (e) {}
+      wallet = { coins: 0, gems: 0 }; cloudOwned = new Set(); gameConnected = false;
+      isCloudAdmin = false; items = []; dirty.clear(); deleted.clear();
+      if (unsubCatalog) { try { unsubCatalog(); } catch (e) {} unsubCatalog = null; }
+      document.getElementById('loginPassword').value = '';
+      currentUser = null;
+      isAdminMode = false;
+      document.getElementById('shopScreen').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    });
+
+    document.getElementById('shopSearchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      renderProducts();
+    });
+
+    function renderCategories() {
+      const wrap = document.getElementById('categoryTabs');
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'all'
+          ? items.length
+          : items.filter(i => i.cat === cat.id).length;
+        const activeCls = activeCategory === cat.id ? 'active' : '';
+        return `
+          <button type="button" class="cat-pill ${activeCls}" data-cat="${cat.id}">
+            <span class="count-badge">${count}</span>
+            <span>${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.getAttribute('data-cat');
+          renderAll();
+        });
+      });
+    }
+
+    function renderProducts() {
+      document.getElementById('userCoinsVal').textContent = wallet.coins.toLocaleString('en-US');
+      document.getElementById('userGemsVal').textContent = wallet.gems.toLocaleString('en-US');
+
+      const grid = document.getElementById('productsGrid');
+      const filtered = items.filter(item => {
+        const matchCat = activeCategory === 'all' || item.cat === activeCategory;
+        const matchSearch = !searchQuery || item.name.toLowerCase().includes(searchQuery);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.style.display = 'block';
+        grid.innerHTML = `
+          <div class="empty-shop-box">
+            <div class="empty-shop-icon">🛍️</div>
+            <h3 class="empty-shop-title">${items.length === 0 ? 'المتجر جاهز لإضافة منتجاتك' : 'لا توجد منتجات مطابقة'}</h3>
+            <p class="empty-shop-sub">
+              ${items.length === 0
+                ? (isCloudAdmin ? 'اضغط على لوجو "مرحب" في الأعلى 5 مرات متتالية لفتح لوحة الرفع وإضافة صور وأسعار المنتجات.' : 'لسه مفيش منتجات هنا — تابعنا قريباً.')
+                : 'جرّب اختيار قسم آخر أو مسح كلمة البحث.'}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.style.display = 'grid';
+      grid.innerHTML = filtered.map(item => {
+        const catObj = CATEGORIES.find(c => c.id === item.cat);
+        const tagLabel = catObj ? catObj.tag : 'منتج';
+        const priceHtml = item.currency === 'gems'
+          ? `<span>${Number(item.price).toLocaleString('en-US')}</span> <span>💎</span>`
+          : `<span class="snail-gold-icon" style="width:20px;height:20px;font-size:12px;">🐌</span> <span>${Number(item.price).toLocaleString('en-US')}</span>`;
+
+        const artHtml = item.imageUrl
+          ? `<img src="${item.imageUrl}" alt="${item.name}" />`
+          : `<div style="font-size:48px;">🎁</div>`;
+
+        return `
+          <article class="item-card"${item.active === false ? ' style="opacity:.5"' : ''}>
+            <div class="item-art-box">
+              <span class="type-tag">${tagLabel}${item.active === false ? ' • مخفي' : ''}${item.delivery === 'locked' ? ' • 🔒' : ''}</span>
+              <button type="button" class="admin-delete-btn ${isAdminMode ? 'visible' : ''}" data-del-item="${item.id}" title="حذف المنتج">✕</button>
+              ${artHtml}
+            </div>
+            <div class="item-body">
+              <div>
+                <h3 class="item-title">${item.name}</h3>
+                <p class="item-desc">${item.desc || 'منتج مميز في متجر مرحب'}</p>
+              </div>
+              <div>
+                <div class="price-row">${priceHtml}</div>
+
+                <div class="admin-price-editor ${isAdminMode ? 'visible' : ''}">
+                  <input type="number" min="1" value="${item.price}" data-edit-price="${item.id}" />
+                  <select data-edit-curr="${item.id}">
+                    <option value="coins" ${item.currency === 'coins' ? 'selected' : ''}>سنيل</option>
+                    <option value="gems" ${item.currency === 'gems' ? 'selected' : ''}>جوهرة</option>
+                  </select>
+                </div>
+
+                <button type="button" class="card-buy-btn" data-buy-item="${item.id}" ${cloudOwned.has(item.id) ? 'disabled style="opacity:.55;cursor:default"' : ''}>
+                  <span>${cloudOwned.has(item.id) ? '✓ مملوك' : 'شراء الآن'}</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (isAdminMode) {
+        grid.querySelectorAll('[data-edit-price]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const target = items.find(x => x.id === inp.getAttribute('data-edit-price'));
+            if (target) { target.price = Math.max(1, Number(inp.value) || 1); dirty.add(target.id); }
+          });
+        });
+        grid.querySelectorAll('[data-edit-curr]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const target = items.find(x => x.id === sel.getAttribute('data-edit-curr'));
+            if (target) {
+              target.currency = sel.value;
+              dirty.add(target.id);
+              renderProducts();
+            }
+          });
+        });
+        grid.querySelectorAll('[data-del-item]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-item');
+            const tgt = items.find(x => x.id === id);
+            if (!confirm('حذف «' + (tgt ? tgt.name : 'المنتج') + '» من المتجر؟\nهيتشال كمان من كل حسابات اللاعبين اللي اشتروه.\n(لو عايز تخفيه بس من غير ما يتشال منهم استخدم «إخفاء» من البانل)')) return;
+            items = items.filter(x => x.id !== id);
+            deleted.add(id); dirty.delete(id);
+            saveItems();
+            renderAll();
+            showToast('تم حذف المنتج من المتجر.');
+          });
+        });
+      }
+
+      grid.querySelectorAll('[data-buy-item]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = items.find(x => x.id === btn.getAttribute('data-buy-item'));
+          if (!item) return;
+
+          const balance = item.currency === 'gems' ? wallet.gems : wallet.coins;
+          if (balance < item.price) {
+            showToast(`رصيدك غير كافٍ لشراء ${item.name}!`, true);
+            return;
+          }
+
+          if (!currentUser || !currentUser.email) { showToast('سجّل الدخول أولاً.', true); return; }
+          if (cloudOwned.has(item.id)) { showToast(BUY_ERRORS.already_owned, true); return; }
+          if (pendingBuys.size) { showToast('استنى لحظة، في عملية شراء جارية…', true); return; }
+
+          const txId = 'tx_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+          if (!gameConnected) {
+            // اللعبة مقفولة: اخصم واحفظ على حساب اللاعب مباشرة
+            pendingBuys.set(txId, { item, timer: 0 });
+            showToast('⏳ جاري تأكيد الشراء…');
+            buyViaCloud(item, txId).then(res => {
+              wallet.coins = res.coins; wallet.gems = res.gems;
+              cloudOwned.add(item.id);
+              ownedItems.unshift({ id: item.id, name: item.name, category: item.cat, currency: item.currency, price: item.price, imageUrl: item.imageUrl || '', boughtAt: Date.now() });
+              saveOwnedItems();
+              showToast(`✅ تم شراء (${item.name}) وإضافته لحسابك فوراً!`);
+            }).catch(err => {
+              const code = err && err.code;
+              if (err && Number.isFinite(err.coins)) wallet.coins = err.coins;
+              if (err && Number.isFinite(err.gems)) wallet.gems = err.gems;
+              if (code === 'nosave') showToast('ادخل اللعبة مرة الأول عشان رصيدك يتسجل.', true);
+              else showToast(BUY_ERRORS[code] || 'تعذر إتمام الشراء، جرب تاني.', true);
+              if (!BUY_ERRORS[code] && code !== 'nosave') console.error(err);
+            }).finally(() => { pendingBuys.delete(txId); renderProducts(); });
+            return;
+          }
+
+          // اللعبة مفتوحة: هي اللي بتخصم وتحفظ (رصيدها أحدث من السحابة)
+          const payload = {
+            type: 'MARHAB_SHOP_BUY',
+            txId: txId,
+            userEmail: currentUser.email,
+            itemId: item.id,
+            name: item.name,
+            desc: item.desc || '',
+            category: item.cat,
+            currency: item.currency,
+            price: item.price,
+            delivery: item.delivery === 'locked' ? 'locked' : 'open',
+            imageUrl: item.imageUrl || ''
+          };
+
+          const timer = setTimeout(() => {
+            if (pendingBuys.delete(txId)) {
+              gameConnected = false;
+              showToast('اللعبة مش بترد — جرب الشراء تاني.', true);
+              renderProducts();
+            }
+          }, 5000);
+          pendingBuys.set(txId, { item, timer });
+          sendToGame(payload);
+          showToast('⏳ جاري تأكيد الشراء مع اللعبة…');
+        });
+      });
+    }
+
+    // ===== ربط الشوب باللعبة: اللعبة هي اللي بتخصم وتحفظ، والشوب بيستنى ردها =====
+    const pendingBuys = new Map();
+    const BUY_ERRORS = {
+      no_funds: 'رصيدك مش كفاية لشراء المنتج ده.',
+      already_owned: 'المنتج ده مملوك عندك بالفعل.',
+      wrong_account: 'الإيميل هنا مش نفس حساب اللعبة المفتوح.',
+      full: 'مساحة مشترياتك امتلت في اللعبة.',
+      storage: 'اللعبة معرفتش تحفظ الشراء، جرب تاني.',
+      bad_item: 'بيانات المنتج غير صالحة.',
+      nosave: 'ادخل اللعبة مرة الأول عشان رصيدك يتسجل.'
+    };
+    function sendToGame(msg) {
+      if (channel) channel.postMessage(msg);
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+      if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*');
+    }
+    function onGameMessage(d) {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.type === 'string' && d.type.indexOf('MARHAB_') === 0) gameConnected = true;
+      if (Number.isFinite(d.coins)) wallet.coins = d.coins;
+      if (Number.isFinite(d.gems)) wallet.gems = d.gems;
+      if (d.type === 'MARHAB_SHOP_RESULT') {
+        const p = pendingBuys.get(d.txId);
+        if (!p) { renderProducts(); return; }
+        clearTimeout(p.timer);
+        pendingBuys.delete(d.txId);
+        if (d.ok) {
+          cloudOwned.add(p.item.id);
+          ownedItems.unshift({
+            id: p.item.id, name: p.item.name, category: p.item.cat, currency: p.item.currency,
+            price: p.item.price, imageUrl: p.item.imageUrl || '', boughtAt: Date.now()
+          });
+          saveOwnedItems();
+          showToast(`✅ تم شراء (${p.item.name}) وإضافته لحسابك فوراً!`);
+        } else {
+          if (d.reason === 'already_owned') cloudOwned.add(p.item.id);
+          showToast(BUY_ERRORS[d.reason] || 'تعذر إتمام الشراء.', true);
+        }
+      }
+      renderProducts();
+    }
+    if (channel) channel.addEventListener('message', ev => onGameMessage(ev.data));
+    window.addEventListener('message', ev => {
+      if (ev.source === window.opener || ev.source === window.parent) onGameMessage(ev.data);
+    });
+
+    function renderAll() {
+      renderCategories();
+      renderProducts();
+    }
+
+    // تحسين جودة الصورة تلقائياً (Sharpen + Contrast) وإزالة شارة/كلمة الزاوية اليمنى المكررة بذكاء
+    function enhanceAndCleanImage(file, cleanCorner, callback) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 340;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // 1) إزالة كلمة "شارة" بالركن العلوي الأيمن بنظام Patch / Texture Clone (نقل رقعة خلفية نظيفة مجاورة) دون تلوين أو تشويه للشارة
+          if (cleanCorner) {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+
+            // منطقة صغيرة ودقيقة في الركن العلوي الأيمن حيث تقع كلمة "شارة"
+            const rx0 = Math.floor(w * 0.64);
+            const rx1 = w - 1;
+            const ry0 = 0;
+            const ry1 = Math.floor(h * 0.21);
+            const rw = Math.max(1, rx1 - rx0 + 1);
+            const rh = Math.max(1, ry1 - ry0 + 1);
+
+            // أخذ عينة لون الخلفية النظيفة من أسفل المنطقة (حيث الخلفية غالباً داكنة/سادة)
+            const bottomSamples = [];
+            for (let x = rx0; x <= rx1; x++) {
+              const sy = Math.min(h - 1, ry1 + 3);
+              const idx = (sy * w + x) * 4;
+              if (data[idx + 3] > 200) bottomSamples.push([data[idx], data[idx + 1], data[idx + 2]]);
+            }
+            // أخذ عينات من يسار المنطقة مع استبعاد أي بكسلات شديدة السطوع/التشبع (مثل القبعة أو الوهج)
+            const leftSamples = [];
+            for (let y = ry0; y <= ry1; y++) {
+              const sx = Math.max(0, rx0 - 3);
+              const idx = (y * w + sx) * 4;
+              if (data[idx + 3] > 200) {
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+                const sat = maxC - minC;
+                if (sat < 45) leftSamples.push([r, g, b]);
+              }
+            }
+
+            const pool = bottomSamples.length >= 4 ? bottomSamples : (leftSamples.length >= 4 ? leftSamples : []);
+            if (pool.length > 0) {
+              const medR = pool.map(c => c[0]).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
+              const medG = pool.map(c => c[1]).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
+              const medB = pool.map(c => c[2]).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
+
+              // حساب عدد البكسلات المتباينة عن الخلفية داخل الركن العلوي الأيمن
+              let diffPixels = 0;
+              let totalVis = 0;
+              for (let ly = 0; ly < rh; ly++) {
+                const gy = ry0 + ly;
+                for (let lx = 0; lx < rw; lx++) {
+                  const gx = rx0 + lx;
+                  const idx = (gy * w + gx) * 4;
+                  if (data[idx + 3] < 25) continue;
+                  totalVis++;
+                  const d = Math.abs(data[idx] - medR) + Math.abs(data[idx + 1] - medG) + Math.abs(data[idx + 2] - medB);
+                  if (d > 38) diffPixels++;
+                }
+              }
+
+              const ratio = totalVis > 0 ? (diffPixels / totalVis) : 0;
+
+              // ننفذ المسح فقط إذا كانت الكلمة/الشارة تشغل مساحة صغيرة في الركن (أقل من 52%) حتى لا نلمس جسم الشارة/الأيقونة
+              if (ratio > 0.012 && ratio < 0.52) {
+                // نسخ رقعة خلفية نظيفة من الأسفل المباشر إن كانت متجانسة، وإلا تعبئة بلون الخلفية الوسيط
+                const srcY0 = Math.min(h - rh, ry1 + 2);
+                const hasCleanPatchBelow = (ry1 + rh + 2) <= h;
+
+                for (let ly = 0; ly < rh; ly++) {
+                  const gy = ry0 + ly;
+                  for (let lx = 0; lx < rw; lx++) {
+                    const gx = rx0 + lx;
+                    const idx = (gy * w + gx) * 4;
+                    if (data[idx + 3] < 20) continue;
+
+                    const d = Math.abs(data[idx] - medR) + Math.abs(data[idx + 1] - medG) + Math.abs(data[idx + 2] - medB);
+                    if (d > 34) {
+                      let rOut = medR, gOut = medG, bOut = medB;
+                      if (hasCleanPatchBelow) {
+                        const sy = Math.min(h - 1, srcY0 + Math.min(rh - 1, ly));
+                        const sIdx = (sy * w + gx) * 4;
+                        if (data[sIdx + 3] > 200) {
+                          const sd = Math.abs(data[sIdx] - medR) + Math.abs(data[sIdx + 1] - medG) + Math.abs(data[sIdx + 2] - medB);
+                          if (sd < 45) {
+                            rOut = data[sIdx];
+                            gOut = data[sIdx + 1];
+                            bOut = data[sIdx + 2];
+                          }
+                        }
+                      }
+
+                      // تلاشي خفيف عند حافة المنطقة السفلية واليسرى فقط
+                      const edgeFadeX = lx < 3 ? (lx / 3) : 1;
+                      const edgeFadeY = ly > (rh - 4) ? ((rh - 1 - ly) / 3) : 1;
+                      const alpha = Math.max(0, Math.min(1, edgeFadeX * edgeFadeY));
+
+                      data[idx] = Math.round(data[idx] * (1 - alpha) + rOut * alpha);
+                      data[idx + 1] = Math.round(data[idx + 1] * (1 - alpha) + gOut * alpha);
+                      data[idx + 2] = Math.round(data[idx + 2] * (1 - alpha) + bOut * alpha);
+                    }
+                  }
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+              }
+            }
+          }
+
+          // 2) فلتر تحسين الوضوح والحدة (Unsharp / Crisp Filter) لرفع جودة الأيقونة تلقائياً
+          const srcData = ctx.getImageData(0, 0, w, h);
+          const outData = ctx.createImageData(w, h);
+          const s = srcData.data;
+          const d = outData.data;
+          const amount = 0.28;
+
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const i = (y * w + x) * 4;
+              if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
+                d[i] = s[i]; d[i + 1] = s[i + 1]; d[i + 2] = s[i + 2]; d[i + 3] = s[i + 3];
+                continue;
+              }
+              const up = ((y - 1) * w + x) * 4;
+              const dn = ((y + 1) * w + x) * 4;
+              const lt = (y * w + (x - 1)) * 4;
+              const rt = (y * w + (x + 1)) * 4;
+
+              for (let c = 0; c < 3; c++) {
+                const center = s[i + c];
+                const avgNeighbor = (s[up + c] + s[dn + c] + s[lt + c] + s[rt + c]) * 0.25;
+                let sharp = center + (center - avgNeighbor) * amount;
+                // تعزيز طفيف للتباين والحيوية
+                sharp = ((sharp - 128) * 1.06) + 128;
+                d[i + c] = Math.max(0, Math.min(255, Math.round(sharp)));
+              }
+              d[i + 3] = s[i + 3];
+            }
+          }
+          ctx.putImageData(outData, 0, 0);
+
+          callback(canvas.toDataURL('image/webp', 0.92));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const dropzone = document.getElementById('uploadDropzone');
+    const fileInput = document.getElementById('newItemImageFile');
+    const previewImg = document.getElementById('uploadPreviewImg');
+    const chkCleanCorner = document.getElementById('chkCleanCornerBadge');
+
+    function processSelectedFile() {
+      if (!pendingRawFile) return;
+      enhanceAndCleanImage(pendingRawFile, chkCleanCorner.checked, (dataUrl) => {
+        pendingImageDataUrl = dataUrl;
+        previewImg.src = dataUrl;
+        previewImg.style.display = 'block';
+      });
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      pendingRawFile = file;
+      processSelectedFile();
+    });
+    chkCleanCorner.addEventListener('change', processSelectedFile);
+    document.getElementById('btnAiCornerFix').addEventListener('click', () => {
+      if (!pendingRawFile) {
+        showToast('اختر صورة أولاً لتمرير معالجة الذكاء عليها.', true);
+        return;
+      }
+      chkCleanCorner.checked = true;
+      processSelectedFile();
+      showToast('🤖 تم تطبيق إزالة كلمة الزاوية بالذكاء المحلي!');
+    });
+
+    document.getElementById('btnSavePrices').addEventListener('click', () => {
+      if (saveItems()) {
+        renderProducts();
+        showToast('💾 تم حفظ جميع التعديلات والأسعار بنجاح!');
+      }
+    });
+
+    document.getElementById('btnOpenAddModal').addEventListener('click', () => {
+      pendingRawFile = null;
+      pendingImageDataUrl = '';
+      fileInput.value = '';
+      previewImg.style.display = 'none';
+      document.getElementById('newItemName').value = '';
+      document.getElementById('addProductModal').classList.add('open');
+    });
+
+    document.getElementById('btnCloseAddModal').addEventListener('click', () => {
+      document.getElementById('addProductModal').classList.remove('open');
+    });
+
+    document.getElementById('btnConfirmAddItem').addEventListener('click', () => {
+      const name = document.getElementById('newItemName').value.trim();
+      const cat = document.getElementById('newItemCat').value;
+      const currency = document.getElementById('newItemCurrency').value;
+      const price = Math.max(1, Number(document.getElementById('newItemPrice').value) || 100);
+      const desc = document.getElementById('newItemDesc').value.trim() || 'منتج مميز في متجر مرحب';
+
+      if (!name) {
+        showToast('اكتب اسم المنتج أولاً.', true);
+        return;
+      }
+      if (!pendingImageDataUrl) {
+        showToast('اختر صورة المنتج من جهازك أولاً.', true);
+        return;
+      }
+
+      const _newId = 'prod_' + Date.now();
+      const delivery = document.getElementById('newItemDelivery').value === 'locked' ? 'locked' : 'open';
+      items.unshift({ id: _newId,
+        name,
+        cat,
+        price,
+        currency,
+        desc,
+        delivery,
+        active: true,
+        imageUrl: pendingImageDataUrl, ts: Date.now(), createdAt: Date.now() });
+      dirty.add(_newId);
+
+      if (saveItems()) {
+        document.getElementById('addProductModal').classList.remove('open');
+        renderAll();
+        showToast(`✅ تم تحسين الصورة ونشر (${name}) في المتجر!`);
+      }
+    });
+
+  </script>
+</body>
+</html>
