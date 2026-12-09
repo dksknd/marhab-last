@@ -16069,7 +16069,7 @@ const FIREBASE_CONFIG = {   // ⬅️ الصق هنا إعدادات مشروع�
 };
 const AuthSys = (function () {
   const L = window.__LS, WL = Object.keys(L.WL);
-  let auth, db, acct = null, busy = false, wiping = false, lastPushed = '', boot = null;
+  let auth, db, acct = null, busy = false, wiping = false, lastPushed = '', boot = null, mySid = '', sidOk = false, kicked = false;
   const configured = !/PASTE/.test(FIREBASE_CONFIG.apiKey + FIREBASE_CONFIG.projectId);
   const uKey = n => n.trim().normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').toLowerCase();
   const NAME_RE = /^[\u0621-\u063A\u0641-\u064Aa-zA-Z0-9_]{3,16}$/;
@@ -16240,6 +16240,9 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
       const d = snap.data(), uid = user.uid, tsKey = 'marhab_sync_' + uid, cloudTs = d.updatedAt || 0;
       acct = { uid, email: user.email, username: d.username };
       try { await db.collection('users').doc(uid).update({ email: user.email, lastLogin: Date.now() }); } catch (e) { }
+      // بصمة الجلسة: آخر جهاز يفتح الشخصية هو اللي يكمل، والجهاز القديم بياخد تنبيه
+      mySid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sidOk = false;
+      try { await db.collection('users').doc(uid).update({ sid: mySid, sidAt: Date.now() }); sidOk = true; } catch (e) { }
       const first = L.get('marhab_auth_uid') !== uid;
       if (first) {
         L.set('marhab_auth_uid', uid);
@@ -16267,7 +16270,7 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
   }
   function collect() { const o = {}; WL.forEach(k => { if (k === 'marhab_save_v1_bak') return; const v = L.get(nsKey(acct.uid, k)); if (v != null) o[k] = v; }); return JSON.stringify(o); }
   async function push(force) {
-    if (!acct || wiping) return; const j = collect();
+    if (!acct || wiping || kicked) return; const j = collect();
     if ((!force && j === lastPushed) || j.length > 800000) return;
     const ts = Date.now();
     try { await db.collection('users').doc(acct.uid).update({ saveJson: j, updatedAt: ts }); lastPushed = j; L.set('marhab_sync_' + acct.uid, String(ts)); } catch (e) { }
@@ -16282,8 +16285,32 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
     if (acct) await push(true); else L.del('marhab_owner');
     L.del('marhab_auth_uid'); try { await auth.signOut(); } catch (e) { } location.reload();
   }
+  function kick() {
+    if (kicked) return; kicked = true;
+    try { sendBye(); } catch (e) { }
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(2,6,23,.97);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;direction:rtl;font-family:Cairo,sans-serif;text-align:center;padding:24px';
+    const mk = (t, css) => { const d = document.createElement('div'); d.style.cssText = css; d.textContent = t; o.appendChild(d); return d; };
+    mk('📱', 'font-size:54px'); mk('شخصيتك اتفتحت من جهاز تاني', 'font-size:22px;font-weight:900'); mk('الجهاز ده اتفصل عشان ما يحصلش تعارض في الحفظ. لو مش إنت اللي فتحتها، غيّر كلمة السر فوراً.', 'font-size:14px;color:#fca5a5;font-weight:700;max-width:340px;line-height:1.7');
+    const b = document.createElement('button'); b.textContent = '🔄 كمّل من هنا'; b.style.cssText = 'margin-top:8px;padding:10px 22px;border:0;border-radius:12px;background:#fbbf24;color:#1a1205;font:800 15px Cairo,sans-serif;cursor:pointer'; b.onclick = () => location.reload(); o.appendChild(b);
+    document.body.appendChild(o);
+  }
+  function watchSession() {
+    if (!sidOk || !acct) return;
+    try { db.collection('users').doc(acct.uid).onSnapshot(sn => { const d = sn.data(); if (!d || kicked || sn.metadata.hasPendingWrites) return; if (d.sid && d.sid !== mySid) kick(); }, () => { }); } catch (e) { }
+  }
+  // ID فريد وثابت لكل حساب (مشتق من uid بتاع Firebase) — كان كل اللاعبين واخدين نفس الـ ID الافتراضي
+  function idFromUid(u) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return String(1000000000 + ((4294967296 * (2097151 & h2) + (h1 >>> 0)) % 9000000000));
+  }
   function after() {
     if (!acct) return;
+    try { player.numericId = idFromUid(acct.uid); db.collection('users').doc(acct.uid).update({ numericId: player.numericId }).catch(() => { }); } catch (e) { }
+    watchSession();
     player.name = acct.username;
     const ni = document.getElementById('nicknameInput'); if (ni) { ni.value = acct.username; ni.readOnly = true; ni.title = 'الاسم مرتبط بحسابك'; ni.style.opacity = '.7'; }
     setInterval(() => push(false), 15000);
