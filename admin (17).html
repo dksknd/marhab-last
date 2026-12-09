@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>👑 مركز تحكم الأدمن — مرحب بلازا</title>
+<style>
+:root{--bg:#0b1020;--card:#141b34;--line:#26305a;--tx:#e8ecff;--mut:#8e98c4;--gold:#fbbf24;--ok:#34d399;--bad:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2760,transparent),var(--bg);color:var(--tx);font:600 14px Cairo,Tahoma,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:#0a1026;border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--gold)}
+button{background:#232d57;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:800;transition:.15s}
+button:hover{filter:brightness(1.25)}.pri{background:var(--gold);color:#0b1020}.dng{background:#be123c}.ok{background:#059669}
+.wrap{max-width:1000px;margin:auto;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h3{margin:0 0 10px;font-size:15px;color:var(--gold)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:110px}.row>.s{flex:0 0 auto;min-width:0}
+.mut{color:var(--mut);font-size:12px}.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}.tabs button{flex:0 0 auto;background:#161e3d}.tabs .on{background:var(--gold);color:#0b1020}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-left:5px}.dot.up{background:var(--ok)}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}th{color:var(--mut);font-size:11px}
+#gate{max-width:420px;margin:12vh auto}.log{max-height:230px;overflow:auto;font-size:12px;line-height:1.7}.hide{display:none!important}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:9px 16px;border-radius:12px;z-index:9;display:none}
+.fl{display:flex;flex-direction:column;gap:4px}.pv{width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:6px}
+.ach{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.ach.off{opacity:.5}.ach img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:#0a1026}.ach img.bd{width:40px;height:40px;object-fit:contain}.ach .ai{flex:1;min-width:0}.ach .bt{display:flex;gap:5px}
+.chk{display:flex;gap:6px;align-items:center;flex:0 0 auto}.chk input{width:auto}
+.sw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sw button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid transparent}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}.sw input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
+.bot{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.bot .bi{flex:1;min-width:0}.bot .dots{display:flex;gap:4px;margin-top:4px}.bot .dots i{width:14px;height:14px;border-radius:50%;border:1px solid #fff5;display:inline-block}.bot .bt{display:flex;gap:5px}
+.gbtn{display:flex;gap:6px}.gbtn button.on{background:var(--gold);color:#0b1020}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.chips button.on{background:var(--gold);color:#0b1020}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+.jit{background:#0a1026;border:1px solid var(--line);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.jit b{font-size:13px}.jit .bt{display:flex;gap:6px}.jit .bt button{flex:1;padding:6px}
+.jlog div{padding:3px 0;border-bottom:1px solid var(--line);font-size:12px}
+</style></head><body>
+<div class="wrap">
+<div id="gate" class="card">
+  <h3 style="font-size:19px">👑 دخول الأدمن</h3>
+  <p class="mut">الدخول بيتأكد من مفتاح الأدمن الخاص بيك (نفس المفتاح اللي كنت بتحطه في اللعبة). المفتاح بيفضل على جهازك وما بيتبعتش لأي مكان.</p>
+  <div id="gNew"><input id="kIn" type="password" placeholder="الصق مفتاح الأدمن هنا" autocomplete="off">
+    <input id="pNew" type="password" placeholder="كلمة سر لحماية المفتاح على الجهاز ده (اختياري، 6+ حروف)" style="margin-top:8px"></div>
+  <div id="gOld" class="hide"><input id="pOld" type="password" placeholder="كلمة السر" autocomplete="off"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="gGo">دخول</button><button id="gForget" class="hide">استخدام مفتاح تاني</button></div>
+  <p id="gErr" class="mut" style="color:var(--bad)"></p>
+</div>
+
+<div id="app" class="hide">
+  <div class="top"><div><b style="font-size:18px">👑 مركز تحكم الأدمن</b> <span class="mut" id="stat"></span></div>
+    <div class="row" style="flex:0"><input id="room" value="PUBLIC" style="width:150px" title="كود الغرفة (PUBLIC = الساحة العامة)"><button id="roomGo" class="s">دخول الغرفة</button><button id="lock" class="s dng">🔒 قفل</button></div></div>
+  <div class="tabs" id="tabs"></div>
+
+  <section id="t_world">
+    <div class="card"><h3>📢 إعلان إداري عالمي</h3>
+      <div class="row"><input id="anMsg" maxlength="200" placeholder="نص الإعلان... (الروابط بتبقى قابلة للضغط)"></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">الاسم تحت الصورة</span><input id="anName" maxlength="24" value="Admin"></label>
+        <label class="fl"><span class="mut">مدة الإعلان (ثواني)</span><input id="anDur" type="number" min="3" max="300" value="10"></label>
+        <div class="fl"><span class="mut">صورة الإعلان (اختياري)</span><input id="anImgF" type="file" accept="image/*"><div class="row" style="flex-wrap:nowrap;margin-top:6px"><img id="anImgP" class="pv hide" alt=""><button id="anImgX" class="s hide" onclick="anImgClear()">مسح الصورة</button></div></div></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">🔗 لينك (اختياري) — صفحة / بيدج / أي رابط https</span><input id="anLink" dir="ltr" maxlength="300" placeholder="https://www.facebook.com/..."></label>
+        <label class="fl"><span class="mut">كتابة اللينك (اختياري — لو فاضي بيظهر اللينك نفسه)</span><input id="anLinkT" maxlength="60" placeholder="اضغط هنا"></label></div>
+      <div class="row" style="margin-top:8px"><label class="chk mut"><input type="checkbox" id="anGo"> 📍 ضيف «اضغط هنا» ينقل اللاعب للمكان اللي أنا فيه</label><select id="anWho" class="s" title="حسابك اللي جوه اللعبة (لازم يكون متصل)"></select></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="annc()">📢 نشر الإعلان</button></div>
+      <p class="mut">بيظهر للاعبين في بانر أخضر بالصورة والاسم (بنفس شكل الصورة)، واللينك بيفتح لما اللاعب يدوس عليه، و«اضغط هنا» بتنقله لمكانك. والدايرة البيضا حوالين الصورة بتلف بمدة الإعلان، وبعدها الإعلان بيختفي. اللاعب يقدر يقفله بزرار ✕. الاسم والصورة بيتحفظوا على جهازك.</p></div>
+    <div class="card"><h3>🏛️ إعلان بلدية (نافذة في نص الشاشة)</h3><div class="row"><input id="muT" maxlength="60" placeholder="العنوان (لو سبته فاضي: إعلان بلدية)"><select id="muD" class="s" title="مدة ظهور الإعلان"><option value="6000">6 ث</option><option value="9000">9 ث</option><option value="14000">14 ث</option><option value="20000" selected>20 ث</option><option value="30000">30 ث</option><option value="60000">دقيقة</option><option value="120000">دقيقتين</option></select></div>
+      <div class="row" style="margin-top:8px"><input id="muM" maxlength="400" placeholder="نص الإعلان (بيظهر جوه النافذة)..."><button class="pri s" onclick="muni()">نشر</button></div>
+      <div class="row" style="margin-top:8px"><label class="chk mut"><input type="checkbox" id="muGo"> 📍 ضيف زرار «روح لمكاني» — أول ما حد يضغط عليه ينتقل للمكان اللي أنا فيه</label><select id="muWho" class="s" title="حسابك اللي جوه اللعبة (لازم يكون متصل)"></select></div>
+      <p class="mut">المكان بيتاخد لحظة النشر من حسابك المتصل في اللعبة، ولو مش مفعّل الزرار مش بيظهر.</p></div>
+    <div class="card"><h3>🌦️ الوقت والطقس</h3><div class="row" id="envB"></div></div>
+    <div class="card"><h3>🎵 أغاني الجادة (يسمعها الكل في جادة 1 و2)</h3>
+    <div class="row"><input id="mUrl" dir="ltr" placeholder="لينك يوتيوب أو mp3 مباشر"><button class="pri s" onclick="mPlay()">▶️ شغّل</button><button class="s" onclick="mStop()">⏹️ وقف</button></div>
+    <p class="mut" id="mSt">مفيش أغنية شغالة. سيب الصفحة دي مفتوحة طول ما الأغنية شغالة.</p></div>
+  </section>
+
+  <section id="t_players" class="hide">
+    <div class="card"><div class="row"><input id="pq" placeholder="🔎 بحث بالاسم أو الـ ID"><select id="dest" class="s"></select></div>
+      <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>اللاعب</th><th>ID</th><th>المكان</th><th>إجراءات</th></tr></thead><tbody id="pl"></tbody></table></div>
+      <p class="mut" id="plN"></p></div>
+    <div class="card"><h3>🔓 فك حظر/كتم بالـ ID</h3><div class="row"><input id="ubId" inputmode="numeric" placeholder="ID اللاعب (أرقام)"><button class="ok s" onclick="unbanId()">فك الحظر والكتم</button></div>
+      <p class="mut">بيوصله أول ما يفتح اللعبة حتى لو كان أوفلاين.</p></div>
+  </section>
+
+  <section id="t_give" class="hide">
+    <div class="card"><h3>🎁 منح / سحب للاعب معيّن</h3>
+    <div class="row"><select id="gvP"></select><select id="gvK"></select></div>
+    <div class="row" style="margin-top:8px"><select id="gvI"></select><input id="gvA" type="number" value="100" min="1" class="s" style="width:100px" title="الكمية / الأيام"></div>
+    <div class="row" style="margin-top:8px"><button class="ok" onclick="give(1)">🎁 منح</button><button class="dng" onclick="give(0)">🧹 سحب</button></div>
+    <p class="mut">الكمية بتتحسب جواهر/سنيل، أو أيام لمنتجات المتجر. الرتب والبطايق والأدوات الوظيفية من تاب «الوظايف».</p></div>
+    <div class="card"><h3>🌍 هدية لكل المتواجدين</h3><div class="row"><select id="gaK" class="s"><option value="gems">💎 جواهر (حتى 1000)</option><option value="coins">🪙 سنيل (حتى 50000)</option></select><input id="gaA" type="number" value="25" min="1"><button class="pri s" onclick="gall()">إرسال للكل</button></div></div>
+
+  </section>
+
+  <section id="t_events" class="hide">
+    <div class="card"><h3>🏷️ الخصومات</h3><div class="row"><select id="dsT"></select><input id="dsP" type="number" min="0" max="100" value="20" class="s" style="width:90px"></div>
+      <label class="mut"><input type="checkbox" id="dsA" checked style="width:auto"> أعلن الخصم بلافتة</label>
+      <div class="row" style="margin-top:8px"><button class="ok" onclick="disc()">تطبيق (0 = إلغاء)</button><button class="dng" onclick="C('disc','*',{clear:true});L('اتلغت كل الخصومات')">إلغاء الكل</button></div></div>
+    <div class="card"><h3>🌧️ مطر داخل اللعبة (جواهر / سنيل / هدايا)</h3>
+      <div class="row"><label class="fl"><span class="mut">نوع المطر</span><select id="rnT"><option value="gems">💎 جواهر</option><option value="coins">🪙 سنيل (دهب)</option><option value="gift">🎁 هدايا</option></select></label>
+        <label class="fl"><span class="mut">المدة</span><div class="row" style="flex-wrap:nowrap"><input id="rnD" type="number" min="1" max="86400" value="10"><select id="rnU" class="s"><option value="60" selected>دقيقة</option><option value="1">ثانية</option><option value="3600">ساعة</option></select></div></label>
+        <label class="fl"><span class="mut">كثافة المؤثر على الشاشة</span><select id="rnR"><option value="600">خفيف</option><option value="300" selected>متوسط</option><option value="150">كتير</option></select></label></div>
+      <div class="row" style="margin-top:8px" id="rnVal"><label class="fl"><span class="mut">القيمة في المرة: من</span><input id="rnLo" type="number" min="1" max="50000" value="5"></label><label class="fl"><span class="mut">إلى</span><input id="rnHi" type="number" min="1" max="50000" value="20"></label></div>
+      <div class="row hide" id="rnGift" style="margin-top:8px"><label class="fl"><span class="mut">قسم الهدايا</span><select id="rnK"></select></label><label class="fl"><span class="mut">المنتج</span><select id="rnI"></select></label><label class="fl"><span class="mut">أيام (لمنتجات المتجر)</span><input id="rnDy" type="number" min="1" max="365" value="30"></label></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">كل كام ثانية يتسحب حظ كل لاعب</span><input id="rnE" type="number" min="1" max="120" value="5"></label>
+        <label class="fl"><span class="mut">فرصة اللاعب في كل سحبة (%)</span><input id="rnC" type="number" min="1" max="100" value="30"></label></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="rainStart()">🌧️ تشغيل</button><button class="dng" onclick="rainStop()">⛔ إيقاف</button></div>
+      <p class="mut" id="rnInfo"></p></div>
+
+    <div class="card"><h3>📦 إرسال هدية لكل اللاعبين</h3>
+      <div class="row"><select id="saK"></select><select id="saI"></select></div>
+      <div class="row" style="margin-top:8px"><input id="saA" type="number" value="100" min="1" class="s" style="width:100px" title="الكمية / الأيام">
+        <select id="saM"><option value="now">📡 المتصلين دلوقتي بس</option><option value="all">🌍 كل اللاعبين حتى الأوفلاين</option></select>
+        <label class="fl s hide" id="saXW"><span class="mut">صالحة لمدة (أيام)</span><input id="saX" type="number" min="1" max="60" value="7" style="width:90px"></label></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="sendAll()">📤 إرسال</button></div>
+      <p class="mut">جواهر (حتى 1000) / سنيل (حتى 50000) أو أي شارة أو منتج. الكمية = أيام لمنتجات المتجر. اللاعب الأوفلاين بيستلمها مرة واحدة أول ما يفتح اللعبة، واللي يدخل بعد كده خلال مدة الصلاحية بيستلمها كمان.</p>
+      <h3 style="margin-top:12px">📋 الهدايا المرسلة للكل</h3><div id="gfL"></div></div>
+
+    <div class="card"><h3>🏆 فوز ومرح (Funwin)</h3><div class="row"><label class="mut s">الأسئلة</label><select id="fwN" class="s"><option>4</option><option selected>5</option></select><label class="mut s">الجائزة 💎</label><input id="fwP" type="number" value="50" min="0" max="1000" class="s" style="width:90px"></div>
+      <div id="fwQ"></div>
+      <div class="row" style="margin-top:8px"><button class="pri" onclick="fwOpen()">1) فتح اللوبي</button><button class="ok" onclick="fwGo()">2) إرسال الأسئلة</button><button class="dng" onclick="C('funwinstop','*',{});L('اتوقفت المسابقة')">إيقاف</button></div>
+      <p class="mut" id="fwS">مفيش مسابقة شغالة.</p></div>
+    <p class="mut">🪑 فعالية كراسي طرد بتشتغل جوه اللعبة نفسها (أدوات الأدمن داخل اللعبة).</p>
+  </section>
+
+
+  <section id="t_jobs" class="hide">
+    <div class="card"><h3>🎯 اللاعب المستهدف (بالـ ID)</h3>
+      <div class="row"><input id="jbId" inputmode="numeric" maxlength="12" placeholder="اكتب ID اللاعب (أرقام)"><select id="jbP" class="s" title="اختار من المتصلين دلوقتي"></select></div>
+      <p class="mut" id="jbSt">اكتب الـ ID أو اختار لاعب متصل.</p>
+      <p class="mut">لو اللاعب أونلاين بيتضاف له فوراً، ولو أوفلاين بيتضاف أول ما يفتح اللعبة.</p></div>
+
+    <div class="card"><h3>📦 حزمة وظيفة كاملة</h3>
+      <div class="row"><label class="fl"><span class="mut">الوظيفة</span><select id="jbR"></select></label>
+        <label class="fl" id="jbTW"><span class="mut" id="jbTL">درجة الأدوات</span><select id="jbT"><option value="normal">⚪ عادي</option><option value="special">⭐ مميز</option></select></label></div>
+      <p class="mut" id="jbInfo"></p>
+      <div class="row" style="margin-top:8px"><button class="ok" onclick="jbBundle(1)">🎁 منح الحزمة</button><button class="dng" onclick="jbBundle(0)">🧹 سحب الحزمة</button></div></div>
+
+    <div class="card"><h3>🧩 أجزاء منفصلة</h3>
+      <p class="mut">اختار النوع وامنح/اسحب القطعة اللي عايزها لوحدها (من غير باقي الحزمة).</p>
+      <div class="chips" id="jbCh"></div><div class="jgrid" id="jbG"></div></div>
+
+    <div class="card"><h3>🧹 سحب شامل بالـ ID</h3>
+      <p class="mut">السحب الشامل بيشيل كل الرتب والبطايق والأدوات والبروفايلات الوظيفية من اللاعب ويرجّعه عضو عادي.</p>
+      <div class="row"><button class="dng" onclick="jbTakeRank()">🎖️ سحب رتبته الحالية (يرجع عضو)</button><button class="dng" onclick="jbTakeAll()">🧹 سحب كل حاجة وظيفية</button></div></div>
+
+    <div class="card"><h3>📜 آخر عمليات الـ ID ده</h3><div class="jlog" id="jbLog"></div>
+      <div class="row" style="margin-top:8px"><button class="s" onclick="jbClear()">🗑️ مسح السجل المحلي (مش بيسحب حاجة من اللاعب)</button></div></div>
+  </section>
+
+
+  <section id="t_ach" class="hide">
+    <div class="card"><h3 id="aFT">🏆 إنجاز جديد</h3>
+      <div class="row"><label class="fl"><span class="mut">اسم الإنجاز</span><input id="aT" maxlength="60" placeholder="مثلاً: صياد محترف"></label>
+        <label class="fl"><span class="mut">نوع الإنجاز</span><select id="aTy"></select></label></div>
+      <div class="row" style="margin-top:8px"><label class="fl" style="flex:3"><span class="mut">وصف الإنجاز</span><input id="aD" maxlength="160" placeholder="مثلاً: اصطد 50 سمكة"></label></div>
+      <div class="row" style="margin-top:8px">
+        <label class="fl hide" id="aCkW"><span class="mut">مفتاح النوع المخصص (إنجليزي)</span><input id="aCk" dir="ltr" maxlength="30" placeholder="my_event"></label>
+        <label class="fl"><span class="mut">المطلوب (العدد)</span><input id="aN" type="number" min="1" value="10"></label>
+        <label class="fl"><span class="mut">الوحدة</span><input id="aU" maxlength="20" placeholder="سمكة"></label>
+        <label class="fl" style="flex:2"><span class="mut">تحديد اختياري (نوع السمكة / المكان / المنتج) — فاضي = أي حاجة</span><input id="aF" maxlength="40"></label></div>
+
+      <h3 style="margin-top:14px">🖼️ الصور</h3>
+      <div class="row">
+        <div class="fl"><span class="mut">صورة الإنجاز</span><input id="aImgF" type="file" accept="image/*"><img id="aImgP" class="pv hide" alt=""></div>
+        <div class="fl"><span class="mut">صورة الشارة (بتروح البروفايل)</span><input id="aBdF" type="file" accept="image/*"><img id="aBdP" class="pv hide" alt=""></div>
+        <label class="fl"><span class="mut">اسم الشارة (فاضي = اسم الإنجاز)</span><input id="aBn" maxlength="40"></label></div>
+
+      <h3 style="margin-top:14px">🎁 المكافأة</h3>
+      <div class="row">
+        <label class="fl"><span class="mut">💎 جواهر</span><input id="aRg" type="number" min="0" max="100000" value="0"></label>
+        <label class="fl"><span class="mut">🪙 سنيل</span><input id="aRc" type="number" min="0" max="1000000" value="0"></label></div>
+      <div class="row" style="margin-top:8px">
+        <label class="fl"><span class="mut">هدية إضافية (اختياري)</span><select id="aRk"></select></label>
+        <label class="fl"><span class="mut">العنصر</span><select id="aRi" class="hide"></select></label>
+        <label class="fl hide" id="aRdW"><span class="mut">المدة بالأيام</span><input id="aRd" type="number" min="1" max="365" value="30"></label></div>
+
+      <div class="row" style="margin-top:12px"><label class="chk"><input type="checkbox" id="aOn" checked> مفعّل</label>
+        <label class="chk"><input type="checkbox" id="aSec"> 🕶️ سرّي (يظهر للاعب بعد ما يخلصه)</label></div>
+      <div class="row" style="margin-top:10px"><button class="pri" id="aSave" onclick="aSave()">💾 حفظ ونشر للّعبة</button><button id="aCancel" class="hide" onclick="aReset()">إلغاء التعديل</button></div>
+    </div>
+    <div class="card"><h3>📋 الإنجازات</h3><div id="aL"></div>
+      <div class="row" style="margin-top:10px"><button onclick="aRepub()">📡 إعادة نشر الكل</button><button onclick="aExp()">📤 تصدير نسخة احتياطية</button><button onclick="$('aImp').click()">📥 استيراد</button><button class="dng" onclick="aDelAll()">🗑️ حذف الكل</button><button id="aRestB" onclick="aRestore()" disabled>♻️ استرجاع المحذوف (0)</button><input id="aImp" type="file" accept=".json,application/json" class="hide"></div>
+      <p class="mut">الإنجازات متخزنة في المتصفح ده + منشورة للّعبة. خد نسخة احتياطية (تصدير) من وقت للتاني.</p></div>
+  </section>
+
+  <section id="t_bots" class="hide">
+    <div class="card"><h3 id="bFT">🤖 بوت جديد</h3>
+      <div class="row"><label class="fl"><span class="mut">اسم البوت</span><input id="bN" maxlength="18" placeholder="مثلاً: سارة_كوين"></label>
+        <label class="fl"><span class="mut">المكان (البوت بيظهر في مكان واحد بس)</span><select id="bPl"></select></label></div>
+      <div class="row" style="margin-top:8px"><label class="fl" style="flex:3"><span class="mut">نبذة عن البوت (اختياري)</span><input id="bB" maxlength="80" placeholder="مثلاً: مواطن جديد في مرحب 👋"></label></div>
+
+      <h3 style="margin-top:14px">🎨 الشكل</h3>
+      <div class="row"><div class="fl"><span class="mut">النوع</span><div class="gbtn"><button id="bGb" class="on" onclick="bSet('gender','boy')">👦 شباب</button><button id="bGg" onclick="bSet('gender','girl')">👧 بنات</button></div></div>
+        <div class="fl"><span class="mut">تسريحة الشعر</span><div class="gbtn"><button class="s" onclick="bHair(-1)">◀</button><b id="bHl" style="align-self:center">ستايل 1</b><button class="s" onclick="bHair(1)">▶</button></div></div></div>
+      <div class="row" style="margin-top:8px"><div class="fl"><span class="mut">لون البشرة</span><div class="sw" id="bSk"></div></div><div class="fl"><span class="mut">لون الشعر</span><div class="sw" id="bHr"></div></div></div>
+      <div class="row" style="margin-top:8px"><div class="fl"><span class="mut">لون التيشيرت</span><div class="sw" id="bSh"></div></div><div class="fl"><span class="mut">لون البنطلون</span><div class="sw" id="bPn"></div></div></div>
+      <div class="row" style="margin-top:8px"><label class="fl"><span class="mut">طقم الملابس</span><select id="bOu" onchange="bSet('outfitStyle',this.value)"><option value="casual">👕 كاجوال</option><option value="royal">👑 عباءة ملكية</option><option value="suit">🤵 بدلة رسمية</option><option value="hoodie">🧥 هودي</option><option value="dress">👗 فستان</option><option value="summer">🌴 صيفي</option></select></label>
+        <label class="fl"><span class="mut">إكسسوار الرأس</span><select id="bHt" onchange="bSet('hatStyle',this.value)"><option value="none">بدون</option><option value="crown">👑 تاج</option><option value="cap">🧢 كاب</option><option value="glasses">🕶️ نظارة</option><option value="bow">🎀 فيونكة</option><option value="headphones">🎧 سماعات</option></select></label></div>
+
+      <h3 style="margin-top:14px">💬 حوار البوت</h3>
+      <label class="fl"><span class="mut">اكتب جمل البوت — كل جملة في سطر (لحد 12 جملة). بيقولها كل شوية فوق راسه.</span>
+        <textarea id="bD" rows="5" placeholder="أهلاً بيكم في مرحب بلازا 👋&#10;الجو حلو النهاردة ✨&#10;مين يشرب معايا قهوة؟ ☕"></textarea></label>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="bLg"> يكتب كلامه في سجل الشات كمان (لو مقفول: بيظهر فوق راسه بس ومبيزحمش السجل)</label>
+      <div class="row" style="margin-top:12px"><button class="pri" id="bSave" onclick="bSave()">💾 حفظ ونشر للّعبة</button><button id="bCancel" class="hide" onclick="bReset()">إلغاء التعديل</button></div>
+    </div>
+    <div class="card"><h3>📋 البوتات الشغالة</h3><div id="bL"></div>
+      <div class="row" style="margin-top:10px"><button onclick="bRepub()">📡 إعادة نشر الكل</button><button class="dng" onclick="bDelAll()">🗑️ حذف كل البوتات من اللعبة</button></div>
+      <p class="mut">البوت بيتنشر لكل اللاعبين وبيفضل موجود حتى للي يدخل بعد كده. اللعبة مفيهاش أي بوتات غير اللي بتضيفها من هنا. تقدر تضيف حتى 30 بوت.</p></div>
+  </section>
+
+  <section id="t_chat" class="hide"><div class="card"><h3>💬 الشات المباشر</h3><div class="log" id="chat"></div></div>
+    <div class="card"><h3>📜 سجل الأوامر</h3><div class="log" id="log"></div></div></section>
+</div></div>
+<div id="toast"></div>
+<script>
+const PUB={x:'cafZVy6jclvnAAVQPR6kHWbixoEzfBXsfkBbED8eAFE',y:'VwP1foaRFKvbseRZf8n5SXcv69g5s2h5BxMj863gpDo'};
+const PFX='marhab_plaza_live_v3/',BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const ALG={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'},enc=new TextEncoder(),$=id=>document.getElementById(id);
+const b64u=b=>{let s='';new Uint8Array(b).forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
+function L(m){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('ar-EG')+' — '+m;$('log').prepend(d);toast(m)}
+
+/* ---------- المفتاح والدخول ---------- */
+let priv=null,lastTs=0,idle;
+async function mkKey(str){const [x,y,d]=String(str||'').trim().split('.');if(x!==PUB.x||y!==PUB.y||!d||d.length>100)throw 0;
+  const jwk={kty:'EC',crv:'P-256',x,y,d,ext:true},k=await crypto.subtle.importKey('jwk',jwk,ALG,false,['sign']),
+  pk=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x,y,ext:true},ALG,false,['verify']),t=enc.encode('t');
+  if(!await crypto.subtle.verify(SIG,pk,await crypto.subtle.sign(SIG,k,t),t))throw 0;return k}
+async function wrap(pass,salt){const m=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const vault=()=>{try{return JSON.parse(localStorage.getItem('adm_vault')||'null')}catch(e){return null}};
+function gateInit(){const v=vault();$('gNew').classList.toggle('hide',!!v);$('gOld').classList.toggle('hide',!v);$('gForget').classList.toggle('hide',!v)}
+$('gForget').onclick=()=>{localStorage.removeItem('adm_vault');gateInit()};
+$('gGo').onclick=async()=>{$('gErr').textContent='';
+  if(!crypto.subtle){$('gErr').textContent='افتح الموقع من https';return}
+  try{const v=vault();let ks;
+    if(v){const k=await wrap($('pOld').value,unb(v.s));ks=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.i)},k,unb(v.c)))}
+    else{ks=$('kIn').value;const p=$('pNew').value;
+      if(p&&p.length<6){$('gErr').textContent='كلمة السر لازم 6 حروف على الأقل';return}
+      priv=await mkKey(ks);
+      if(p){const s=crypto.getRandomValues(new Uint8Array(16)),i=crypto.getRandomValues(new Uint8Array(12)),k=await wrap(p,s);
+        localStorage.setItem('adm_vault',JSON.stringify({s:b64u(s),i:b64u(i),c:b64u(await crypto.subtle.encrypt({name:'AES-GCM',iv:i},k,enc.encode(ks)))}))}}
+    priv=priv||await mkKey(ks);start()}
+  catch(e){$('gErr').textContent=vault()?'كلمة السر غلط':'المفتاح مش صحيح';await new Promise(r=>setTimeout(r,1200))}
+  $('kIn').value=$('pNew').value=$('pOld').value=''};
+$('lock').onclick=()=>location.reload();
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{clearTimeout(idle);if(priv)idle=setTimeout(()=>location.reload(),20*60000)}));
+
+/* ---------- MQTT ---------- */
+class MQ{constructor(u,f){this.u=u;this.f=f;this.buf=new Uint8Array(0);this.pid=1;this.rx=0}
+static s(s){const b=enc.encode(s),o=new Uint8Array(2+b.length);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
+static p(first,parts){let len=0;parts.forEach(p=>len+=p.length);const h=[first];let l=len;do{let d=l%128;l=Math.floor(l/128);if(l>0)d|=128;h.push(d)}while(l>0);const o=new Uint8Array(h.length+len);o.set(h,0);let off=h.length;parts.forEach(p=>{o.set(p,off);off+=p.length});return o}
+open(id){try{this.ws=new WebSocket(this.u,'mqtt')}catch(e){this.f('close');return}const ws=this.ws;ws.binaryType='arraybuffer';
+ ws.onopen=()=>this.t(MQ.p(0x10,[new Uint8Array([0,4,77,81,84,84,4,2,0,30]),MQ.s(id)]));
+ ws.onmessage=e=>{this.rx=Date.now();this.feed(new Uint8Array(e.data))};ws.onclose=()=>{clearInterval(this.pg);this.f('close')}}
+t(u){try{if(this.ws&&this.ws.readyState===1)this.ws.send(u)}catch(e){}}
+close(){clearInterval(this.pg);try{this.ws.onclose=null;this.ws.close()}catch(e){}}
+feed(c){const b=new Uint8Array(this.buf.length+c.length);b.set(this.buf,0);b.set(c,this.buf.length);this.buf=b;
+ for(;;){if(this.buf.length<2)return;let m=1,len=0,i=1,d;do{if(i>=this.buf.length)return;d=this.buf[i++];len+=(d&127)*m;m*=128}while(d&128);
+ if(this.buf.length<i+len)return;const ty=this.buf[0]>>4,fl=this.buf[0]&15,body=this.buf.slice(i,i+len);this.buf=this.buf.slice(i+len);this.on(ty,fl,body)}}
+on(ty,fl,body){if(ty===2){if(body[1]===0){this.pg=setInterval(()=>this.t(new Uint8Array([0xC0,0])),20000);this.f('up')}else this.f('close')}
+ else if(ty===3){const tl=(body[0]<<8)|body[1],tp=new TextDecoder().decode(body.subarray(2,2+tl)),q=(fl>>1)&3;let o=2+tl;if(q>0){if(q===1)this.t(new Uint8Array([0x40,2,body[o],body[o+1]]));o+=2}this.f('msg',tp,new TextDecoder().decode(body.subarray(o)))}}
+sub(t){this.t(MQ.p(0x82,[new Uint8Array([0,1]),MQ.s(t),new Uint8Array([0])]))}
+unsub(t){this.t(MQ.p(0xA2,[new Uint8Array([0,2]),MQ.s(t)]))}
+pub(t,s,r){this.t(MQ.p(r?0x31:0x30,[MQ.s(t),enc.encode(s)]))}}
+const me='P_'+Math.random().toString(36).slice(2,10),links=BROKERS.map(u=>({u,c:null,up:false,n:0}));let room='PUBLIC';const topic=()=>PFX+room;
+function conn(l){if(l.c)l.c.close();l.up=false;const c=new MQ(l.u,(ev,tp,pl)=>{if(l.c!==c)return;
+ if(ev==='up'){l.up=true;l.n=0;c.sub(topic());paint()}else if(ev==='msg')onMsg(tp,pl);else{l.up=false;paint();setTimeout(()=>conn(l),Math.min(15000,1500*2**Math.min(++l.n,4)))}});
+ l.c=c;c.open('adm_'+me+Math.floor(Math.random()*9999))}
+const upN=()=>links.filter(l=>l.up).length;
+function paint(){$('stat').innerHTML=links.map(l=>`<span class="dot ${l.up?'up':''}"></span>${l.u.split('//')[1].split('.')[1]}`).join(' ')+` · غرفة ${esc(room)} · 👥 ${roster.size}`}
+$('roomGo').onclick=()=>{const c=($('room').value||'PUBLIC').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24)||'PUBLIC';
+ links.forEach(l=>{if(l.up)l.c.unsub(topic())});room=c;roster.clear();links.forEach(l=>{if(l.up)l.c.sub(topic())});paint();L('دخلت غرفة '+c)};
+
+/* ---------- استقبال ---------- */
+const roster=new Map(),seen=new Set(),fw={sid:'',join:new Set(),ans:[]};
+function onMsg(tp,pl){let p;try{p=JSON.parse(pl)}catch(e){return}if(!p||tp!==topic()||p.senderId===me)return;
+ if(typeof p.m==='string'){if(seen.has(p.m))return;seen.add(p.m);if(seen.size>900)seen.delete(seen.values().next().value)}
+ const id=p.senderId;
+ if(p.type==='state'||p.type==='join'){const o=roster.get(id)||{};roster.set(id,Object.assign(o,{id,name:String(p.name||'?').slice(0,20),uid:String(p.numericId||''),role:p.role,place:p.place||'',r:p.r,c:p.c,mute:!!p.isMuted,t:Date.now()}));if(!o.id)paint()}
+ else if(p.type==='bye'){roster.delete(id);paint()}
+ else if(p.type==='chat'&&p.text){const r=roster.get(id),d=document.createElement('div');d.textContent=(r?r.name:id)+': '+String(p.text).slice(0,120);$('chat').prepend(d);if($('chat').children.length>150)$('chat').lastChild.remove()}
+ else if(p.type==='event'&&p.sid&&p.sid===fw.sid){if(p.kind==='funwinJoin')fw.join.add(id);else if(p.kind==='funwinAns'){const q=+p.q;(fw.ans[q]=fw.ans[q]||new Map()).set(id,+p.v)}fwStat()}}
+setInterval(()=>{const n=Date.now();roster.forEach((v,k)=>{if(n-v.t>15000)roster.delete(k)});paint();if(!$('t_players').classList.contains('hide'))rPl();fillSel()},2000);
+
+/* ---------- الإرسال الموقّع ---------- */
+async function sign(o){const ts=Math.max(Date.now(),lastTs+1);lastTs=ts;const body=JSON.stringify(Object.assign({},o,{ts,n:Math.random().toString(36).slice(2,12)}));
+ return{body,sig:b64u(await crypto.subtle.sign(SIG,priv,enc.encode(body)))}}
+function out(obj,retTopic){const s=JSON.stringify(Object.assign(obj,{senderId:me,m:Math.random().toString(36).slice(2,10)}));
+ links.forEach(l=>{if(l.up){l.c.pub(topic(),s);if(retTopic)l.c.pub(retTopic,s,1)}})}
+async function C(op,t,params,opts){if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return false}
+ try{const e=await sign(Object.assign({op,t},params||{}));out({type:'cmd',body:e.body,sig:e.sig},opts&&opts.ctl?PFX+'_ctl/'+opts.ctl+'/'+opts.fam:null);return true}catch(e){toast('فشل توقيع الأمر');return false}}
+
+/* ---------- العالم ---------- */
+[['☀️ صباح',['day','clear']],['🌅 غروب',['sunset','clear']],['🌙 ليل',['night','clear']],['🌧️ مطر',[null,'rain']],['❄️ ثلج',[null,'snow']],['🎉 احتفال',[null,'confetti']]]
+ .forEach(([n,[t,w]])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{C('env','*',{time:t||'',weather:w||''});L('طقس: '+n)};$('envB').append(b)});
+let anImg='';try{anImg=localStorage.getItem('adm_an_img')||'';$('anName').value=localStorage.getItem('adm_an_name')||'Admin'}catch(e){}
+function anShow(){const p=$('anImgP');if(anImg){p.src=anImg;p.classList.remove('hide');$('anImgX').classList.remove('hide')}else{p.classList.add('hide');p.removeAttribute('src');$('anImgX').classList.add('hide')}}
+function anImgClear(){anImg='';try{localStorage.removeItem('adm_an_img')}catch(e){}anShow()}
+$('anImgF').onchange=async()=>{const f=$('anImgF').files[0];if(!f)return;try{anImg=await shrink(f,128,14000);try{localStorage.setItem('adm_an_img',anImg)}catch(e){}anShow()}catch(e){toast('الصورة دي مش مقبولة')}$('anImgF').value=''};anShow();
+async function annc(){const m=$('anMsg').value.trim();if(!m)return;const name=($('anName').value.trim()||'Admin').slice(0,24),dur=cl($('anDur').value||10,3,300);
+ try{localStorage.setItem('adm_an_name',name)}catch(e){}
+ const ao={title:'إعلان من الأدمن',msg:m.slice(0,200),icon:'👑',name,dur,img:anImg||''};
+ const lk=$('anLink').value.trim();
+ if(lk){if(!/^https?:\/\/[^\s"'<>]+$/i.test(lk)){toast('اللينك لازم يبدأ بـ https://');return}ao.link=lk.slice(0,300);ao.linkLabel=$('anLinkT').value.trim().slice(0,60)}
+ if($('anGo').checked){const p=roster.get($('anWho').value);
+  if(!p){toast('اختار حسابك من القايمة (لازم يكون متصل في اللعبة)');return}
+  const pl=PL[p.place];if(!pl){toast('مكانك دلوقتي ('+(p.place||'؟')+') مينفعش الناس تنتقله');return}
+  ao.go={place:pl,r:Math.round(+p.r)||0,c:Math.round(+p.c)||0,name:String(p.name||'').slice(0,24)}}
+ const ok=await C('announce','*',ao,{ctl:'ann',fam:'cur'});if(ok===false)return;$('anMsg').value='';$('anLink').value='';$('anLinkT').value='';L('إعلان ('+dur+'ث): '+m+(ao.link?' 🔗 '+ao.link:'')+(ao.go?' (مع اضغط هنا → '+ao.go.name+')':''))}
+async function muni(){const m=$('muM').value.trim();if(!m)return;
+ const o={title:$('muT').value.trim().slice(0,60),msg:m.slice(0,400),dur:+$('muD').value};
+ if($('muGo').checked){const p=roster.get($('muWho').value);
+  if(!p){toast('اختار حسابك من القايمة (لازم يكون متصل في اللعبة)');return}
+  const pl=PL[p.place];if(!pl){toast('مكانك دلوقتي ('+(p.place||'؟')+') مينفعش الناس تنتقله');return}
+  o.go={place:pl,r:Math.round(+p.r)||0,c:Math.round(+p.c)||0,name:String(p.name||'').slice(0,24)}}
+ if(await C('muni','*',o,{ctl:'muni',fam:'cur'})===false)return;$('muM').value='';L('إعلان بلدية: '+m+(o.go?' (مع زرار الانتقال لـ '+$('muWho').selectedOptions[0].textContent.replace(/ \(.*$/,'')+')':''))}
+
+/* ---------- اللاعبين ---------- */
+const PL={'مطار مرحب':'airport','مرحب إكس':'marhabx','جادة 1':'jada1','جادة 2':'jada2','مكتب المرشدين':'morchedy_office','ساحة مرحب':'plaza','دكان برهان':'burhan','جادة 3':'jada3'};
+const list=()=>[...roster.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+function fillSel(){const ps=list(),sig=ps.map(p=>p.id).join();if(fillSel.s===sig)return;fillSel.s=sig;
+ const keepG=$('gvP').value,keepD=$('dest').value,keepJ=$('jbP').value;
+ $('gvP').innerHTML=ps.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.uid)})</option>`).join('')||'<option value="">مفيش لاعبين</option>';
+ $('dest').innerHTML='<option value="">🧲 السحب إلى: ساحة مرحب</option>'+ps.map(p=>`<option value="${p.id}">🧲 السحب إلى: ${esc(p.name)}</option>`).join('');
+ $('jbP').innerHTML='<option value="">— متصلين الآن —</option>'+ps.filter(p=>/^\d{5,12}$/.test(p.uid)).map(p=>`<option value="${esc(p.uid)}">${esc(p.name)} (${esc(p.uid)})</option>`).join('');if(keepJ)$('jbP').value=keepJ;
+ if(keepG)$('gvP').value=keepG;if(keepD)$('dest').value=keepD;
+ const keepA=$('anWho').value,keepW=$('muWho').value,adm=ps.find(p=>p.role==='admin');
+ $('muWho').innerHTML=ps.map(p=>`<option value="${p.id}">📍 ${esc(p.name)} (${esc(p.uid)})</option>`).join('')||'<option value="">مفيش لاعبين</option>';
+ $('muWho').value=keepW&&roster.has(keepW)?keepW:(adm?adm.id:(ps[0]?ps[0].id:''));
+ $('anWho').innerHTML=$('muWho').innerHTML;$('anWho').value=keepA&&roster.has(keepA)?keepA:$('muWho').value}
+function rPl(){const q=$('pq').value.trim().toLowerCase(),ps=list().filter(p=>!q||p.name.toLowerCase().includes(q)||p.uid.includes(q));$('plN').textContent=ps.length+' لاعب متصل';
+ $('pl').innerHTML=ps.map(p=>`<tr><td>${p.mute?'🔇 ':''}${esc(p.name)}</td><td dir="ltr">${esc(p.uid)}</td><td>${esc(p.place)}</td><td><div class="row" style="flex-wrap:wrap">
+ <button class="s" onclick="act('kick','${p.id}')">👢</button><button class="s dng" onclick="act('ban','${p.id}')">🚫</button>
+ <button class="s" onclick="act('mute','${p.id}')">${p.mute?'🔊':'🔇'}</button><button class="s" onclick="act('tp','${p.id}')">🧲</button>
+ <button class="s" onclick="act('warn','${p.id}')" title="تحذير">⚠️</button><button class="s" onclick="act('strip','${p.id}','name')" title="إزالة الاسم">❗اسم</button><button class="s" onclick="act('strip','${p.id}','bio')" title="إزالة البايو">❗بايو</button><button class="s" onclick="act('strip','${p.id}','city')" title="إزالة المدينة">❗مدينة</button></div></td></tr>`).join('')}
+$('pq').oninput=rPl;
+function act(a,id,f){const p=roster.get(id);if(!p)return;const u=p.uid;
+ if(a==='warn'){const m=(prompt('نص التحذير إلى '+p.name+':')||'').replace(/\s+/g,' ').trim().slice(0,120);if(!m)return;C('warn',id,{msg:m,from:'الأدمن'});L('تحذير '+p.name+': '+m);return}
+ if(a==='strip'){const lb={name:'الاسم',bio:'البايو',city:'المدينة'}[f];if(!lb||!confirm('إزالة '+lb+' الخاص بـ '+p.name+'؟'))return;C('strip',id,{field:f});L('إزالة '+lb+' — '+p.name);return}
+ if(a==='kick'){C('kick',id,{mins:2,reason:'قرار من الأدمن'});L('طرد '+p.name)}
+ else if(a==='ban'){if(!confirm('حظر '+p.name+' نهائياً؟'))return;C('ban','*',{uid:u,reason:'قرار من الأدمن'},{ctl:u,fam:'b'});L('حظر '+p.name)}
+ else if(a==='mute'){const on=!p.mute;C('mute','*',{uid:u,on,type:'forever',reason:'كتم من الأدمن'},{ctl:u,fam:'m'});p.mute=on;rPl();L((on?'كتم ':'فك كتم ')+p.name)}
+ else if(a==='tp'){const d=roster.get($('dest').value),pl=d?(PL[d.place]||'plaza'):'plaza',r=d?Math.round(d.r):9,c=d?Math.round(d.c):7;C('tp',id,{place:pl,r,c});L('سحب '+p.name+' إلى '+(d?d.name:'الساحة'))}}
+function unbanId(){const u=$('ubId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return}
+ C('unban','*',{uid:u},{ctl:u,fam:'b'});C('mute','*',{uid:u,on:false},{ctl:u,fam:'m'});$('ubId').value='';L('فك حظر/كتم '+u)}
+
+/* ---------- الفعاليات ---------- */
+function gall(){const k=$('gaK').value,a=Math.max(1,Math.min(k==='gems'?1000:50000,+$('gaA').value||0));C('giftall','*',{kind:k,amount:a});L('هدية '+a+(k==='gems'?' جوهرة':' سنيل')+' للكل')}
+const SHOP=['fisher_outfit|زي صياد الأسماك','fishing_rod_basic|سنارة صياد','fishing_rod_pro|سنارة صياد مميزة','fa_suit_black|بدلة سوداء','fa_suit_navy|بدلة كحلي','fa_hoodie_red|هودي أحمر','fa_hoodie_mint|هودي نعناع','fa_dress_pink|فستان وردي','fa_dress_violet|فستان بنفسجي','fa_summer_sky|طقم صيفي سماوي','fa_summer_lemon|طقم صيفي ليموني','fa_royal|عباءة ملكية','fa_crown|تاج ذهبي','fa_cap|كاب','fa_glasses|نظارة شمس','fa_bow|فيونكة','fa_headphones|سماعات','br_wig_orange|باروكة برتقالية ونظارة','br_wig_old|وش العجوز','br_wig_spike|باروكة بيضا شايكة','br_mask_venice|قناع الريش الفينيسي','br_mask_cat_black|قناع القط الأسود','br_mask_cat_blue|قناع القط الليلي','br_mask_anubis|قناع أنوبيس','br_hat_top|القبعة الخضرا','br_hat_wizard|قبعة الساحر','br_hat_falcon|خوذة الصقر','br_hat_cap|كاب أزرق','br_hat_viking|خوذة الفايكنج','br_prop_pot|قلة زرقا','br_prop_pipe|غليون'].map(s=>s.split('|'));
+$('dsT').innerHTML='<option value="all">🌐 كل المنتجات</option><option value="vendor:fisher">🎣 كل منتجات الصياد</option><option value="vendor:fashion">👗 كل منتجات تاجر الأزياء</option><option value="vendor:burhan">🎭 كل منتجات دكان برهان</option>'+SHOP.map(([i,n])=>`<option value="item:${i}">${n}</option>`).join('');
+function disc(){const k=$('dsT').value,p=Math.max(0,Math.min(100,Math.round(+$('dsP').value||0))),lb=$('dsT').selectedOptions[0].textContent.replace(/^\S+\s/,'');
+ C('disc','*',{key:k,pct:p,label:lb,announce:$('dsA').checked&&p>0});L('خصم '+p+'% على '+lb)}
+const DQ=[['ما هو أكبر كوكب في المجموعة الشمسية؟','الأرض|المريخ|المشتري|زحل',2,15],['كم عدد أيام الأسبوع؟','5|6|7|8',2,10],['ما هي عاصمة مصر؟','الإسكندرية|القاهرة|أسوان|الجيزة',1,10],['أي حيوان يُلقّب بملك الغابة؟','الفيل|النمر|الأسد|الذئب',2,10],['كم يساوي 7 × 8؟','54|56|58|64',1,12]];
+$('fwQ').innerHTML=DQ.map((d,i)=>`<div class="row fq" style="margin-top:8px"><input placeholder="السؤال ${i+1}" value="${d[0]}" style="flex:3"><input placeholder="4 اختيارات بينهم |" value="${d[1]}" style="flex:3"><select class="s" title="الإجابة الصح">${[1,2,3,4].map(n=>`<option value="${n-1}" ${n-1===d[2]?'selected':''}>صح: ${n}</option>`).join('')}</select><input type="number" class="s" value="${d[3]}" min="5" max="60" style="width:70px" title="ثواني"></div>`).join('');
+const sid=()=>Math.random().toString(36).slice(2,12);
+function fwOpen(){fw.sid=sid();fw.join.clear();fw.ans=[];C('funwinopen','*',{sid:fw.sid});fwStat();L('فتحت لوبي فوز ومرح')}
+function fwGo(){const n=+$('fwN').value,qs=[...document.querySelectorAll('.fq')].slice(0,n).map(r=>{const[i1,i2,s,t]=r.querySelectorAll('input,select'),o=i2.value.split('|').map(x=>x.trim());return{q:i1.value.trim(),o,a:+s.value,t:+t.value||15}});
+ if(qs.some(x=>!x.q||x.o.length!==4||x.o.some(v=>!v))){toast('اكمل كل سؤال وبالظبط 4 اختيارات مفصولة بـ |');return}
+ if(!fw.sid){fw.sid=sid();fw.join.clear();fw.ans=[]}
+ C('funwin','*',{qs,prize:Math.max(0,Math.min(1000,+$('fwP').value||0)),sid:fw.sid});L('اتبعتت أسئلة المسابقة')}
+function fwStat(){let t='👥 المسجّلين: <b>'+fw.join.size+'</b>';fw.ans.forEach((m,q)=>{if(!m)return;let ok=0,bad=0;m.forEach(v=>v===1?ok++:bad++);t+=`<br>سؤال ${q+1}: ✅ ${ok} • ❌ ${bad}`});$('fwS').innerHTML=t}
+
+/* ---------- المنح ---------- */
+const CAT={role:['🎭 رتبة',[['mod','🛡️ مراقب'],['photo','📸 مصور'],['director','🎬 مخرج'],['guide','🧭 مرشد'],['press','📰 صحفي'],['painter','🎨 رسام'],['actor','🎭 ممثل'],['member','⭐ عضو']]],
+ jobcard:['🪪 بطايق الوظايف (البطاقة بس)',[['mod','🛡️ بطاقة المراقب'],['photo','📸 بطاقة المصور'],['director','🎬 بطاقة المخرج'],['guide','🧭 بطاقة المرشد'],['press','📰 بطاقة الصحفي'],['painter','🎨 بطاقة الرسام'],['actor','🎭 بطاقة الممثل']]],
+ store:['🏅 شارات/بطاقات/باكيتات',[['st_silver_card','بطاقة الفضية'],['st_gold_card','بطاقة الذهبية'],['st_diamond_card','بطاقة الماسية'],['st_elite_card','بطاقة النخبة'],['st_marhabx_card','بطاقة MarhabX'],['st_captain_card','بطاقة القبطان'],['st_bf_2025','شارة الجمعة 2025'],['st_bf_2026','شارة الجمعة 2026'],['st_ny_2026','شارة العام الجديد 2026'],['st_gold_lvl1','شارة الدهب مستوى 1'],['st_heart','ملصق القلب'],['st_summer_sticker','ملصق الصيف'],['st_adm_mod','🖼️ بروفايل المراقب'],['st_adm_lens','🖼️ بروفايل المصور'],['st_adm_director','🖼️ بروفايل المخرج'],['st_adm_guide','🖼️ بروفايل المرشد'],['st_adm_press','🖼️ بروفايل الصحفي'],['st_adm_brush','🖼️ بروفايل الرسام'],['st_adm_actor','🖼️ بروفايل الممثل'],['st_pack_silver','باكيت فضي'],['st_pack_gold','باكيت ذهبي'],['st_pack_diamond','باكيت ماسي'],['st_pack_summer','باكيت الصيف'],['st_pack_pumpkin','باكيت اليقطين'],['st_pack_skull','باكيت الجمجمة']]],
+ shop:['👕 متجر الصياد والأزياء',SHOP],
+ item:['🎒 أدوات الوظايف',[['knight_horse_normal','حصان الفارس العادي'],['knight_horse_special','حصان الفارس المميز'],['guide_ginger_silver','الجنجر الفضي'],['guide_ginger_red','الجنجر الأحمر'],['director_camera','كاميرا المخرج'],['photo_camera','📸 كاميرا المصور'],['press_camera','كاميرا الصحفي'],['press_camera_special','كاميرا الصحفي المميز'],['painter_brush','🎨 فرشاة الرسام']]],
+ venue:['☕ مقاهي',[['cafe_jada1','مقهى جادة 1 (موقف مقهى بوس)']]],
+ gems:['💎 جواهر',[['','جواهر']]],coins:['🪙 سنيل',[['','سنيل']]]};
+const JOBK=['role','jobcard','item'],GCAT={};Object.entries(CAT).forEach(([k,v])=>{if(JOBK.includes(k))return;GCAT[k]=k==='store'?[v[0],v[1].filter(x=>!x[0].startsWith('st_adm_'))]:v});
+$('gvK').innerHTML=Object.entries(GCAT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('gvK').onchange=()=>{$('gvI').innerHTML=GCAT[$('gvK').value][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join('')};$('gvK').onchange();
+function give(add){const t=$('gvP').value,p=roster.get(t);if(!p){toast('اختار لاعب');return}const k=$('gvK').value,id=$('gvI').value,a=Math.max(1,Math.round(+$('gvA').value||1));
+ if(add)C('grant',t,k==='gems'||k==='coins'?{kind:k,id:'',amount:Math.min(a,100000)}:{kind:k,id,amount:0,days:k==='shop'?Math.min(a,365):0});
+ else{if(k==='gems'||k==='coins'){toast('السحب مش متاح للعملات');return}C('take',t,{kind:k,id})}
+ L((add?'منح ':'سحب ')+(GCAT[k][1].find(x=>x[0]===id)||[0,GCAT[k][0]])[1]+' — '+p.name)}
+
+/* ---------- مطر + إرسال جماعي ---------- */
+const clp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0))),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function fillKI(kEl,iEl,keys,rand){kEl.innerHTML=Object.entries(GCAT).filter(([k])=>!keys||keys.includes(k)).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+ kEl.onchange=()=>{const k=kEl.value;iEl.innerHTML=(rand?'<option value="*">🎲 عشوائي من القسم</option>':'')+GCAT[k][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join('');iEl.classList.toggle('hide',k==='gems'||k==='coins')};kEl.onchange()}
+fillKI($('saK'),$('saI'));fillKI($('rnK'),$('rnI'),['store','shop','venue'],true);
+const rnDef={gems:[5,20],coins:[20,100]};
+$('rnT').onchange=()=>{const t=$('rnT').value;$('rnVal').classList.toggle('hide',t==='gift');$('rnGift').classList.toggle('hide',t!=='gift');if(rnDef[t]){$('rnLo').value=rnDef[t][0];$('rnHi').value=rnDef[t][1]}rnInfoPaint()};
+function rnInfoPaint(){const c=clp($('rnC').value,1,100),e=clp($('rnE').value,1,120);$('rnInfo').textContent='المطر على الشاشة مؤثر بس (اللاعب مش بيضغط). الجوايز بتتوزع لوحدها: كل '+e+' ثانية كل لاعب متصل ليه فرصة '+c+'% ياخد قيمة عشوائية بين الحدّين — يعني تقريباً '+Math.round(c/e*60)+' جايزة في الدقيقة للاعب.'}
+['rnC','rnE'].forEach(i=>$(i).oninput=rnInfoPaint);$('rnT').onchange();
+$('saM').onchange=()=>$('saXW').classList.toggle('hide',$('saM').value!=='all');$('saM').onchange();
+const fmtD=s=>s>=3600?Math.round(s/360)/10+' ساعة':s>=60?Math.round(s/6)/10+' دقيقة':s+' ثانية';
+function rainStart(){const t=$('rnT').value,sec=clp(+$('rnD').value*+$('rnU').value,5,86400),rate=+$('rnR').value,every=clp($('rnE').value,1,120),chance=clp($('rnC').value,1,100);
+ if(t==='gift'){const k=$('rnK').value,id=$('rnI').value,items=(id==='*'?GCAT[k][1]:GCAT[k][1].filter(x=>x[0]===id)).slice(0,30).map(x=>({kind:k,id:x[0]}));
+  if(!items.length){toast('اختار منتج');return}
+  C('prizerain','*',{kind:'gift',sec,rate,every,chance,items,days:clp($('rnDy').value,1,365)},{ctl:'rain',fam:'cur'});L('مطر هدايا '+fmtD(sec));return}
+ const cap=t==='gems'?1000:50000;let lo=clp($('rnLo').value,1,cap),hi=clp($('rnHi').value,1,cap);if(lo>hi)[lo,hi]=[hi,lo];
+ C('prizerain','*',{kind:t,sec,rate,every,chance,min:lo,max:hi},{ctl:'rain',fam:'cur'});L((t==='gems'?'مطر جواهر ':'مطر سنيل ')+fmtD(sec)+' ('+lo+'–'+hi+')')}
+function rainStop(){C('prizerain','*',{stop:true},{ctl:'rain',fam:'cur'});C('gemrain','*',{stop:true});L('وقفت المطر')}
+const gfGet=()=>{try{const a=JSON.parse(localStorage.getItem('adm_gifts')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const gfSet=a=>{try{localStorage.setItem('adm_gifts',JSON.stringify(a.slice(-30)))}catch(e){}};
+function gfRender(){const a=gfGet().slice().reverse(),now=Date.now();$('gfL').innerHTML=a.length?a.map(g=>`<div class="ach" style="gap:8px"><div class="ai"><b>${esc(g.label)}</b>${g.off?' <span class="mut">(اتلغت)</span>':g.exp<now?' <span class="mut">(انتهت)</span>':''}<div class="mut">لحد ${new Date(g.exp).toLocaleDateString('ar-EG')}</div></div>${g.off||g.exp<now?'':`<button class="s dng" onclick="gfCancel('${g.gid}')">إلغاء</button>`}</div>`).join(''):'<p class="mut">مفيش هدايا مرسلة لسه.</p>'}
+function gfCancel(gid){const a=gfGet(),g=a.find(x=>x.gid===gid);if(!g||!confirm('إلغاء «'+g.label+'»؟ اللي استلمها فعلاً هتفضل معاه.'))return;
+ C('gift_all','*',{gid,off:true},{ctl:'gift',fam:gid});g.off=true;gfSet(a);gfRender();L('لغيت هدية: '+g.label)}
+async function sendAll(){const k=$('saK').value,id=$('saI').value,a=Math.max(1,Math.round(+$('saA').value||1)),nm=(GCAT[k][1].find(x=>x[0]===id)||[0,GCAT[k][0]])[1],money=k==='gems'||k==='coins';
+ const amt=k==='gems'?Math.min(a,1000):k==='coins'?Math.min(a,50000):a,lb=nm+(money||k==='shop'?' × '+amt:'');
+ if($('saM').value==='all'){
+  if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+  if(!confirm('إرسال '+lb+' لكل اللاعبين (حتى الأوفلاين)؟'))return;
+  const gid=Math.random().toString(36).slice(2,12),exp=Date.now()+clp($('saX').value,1,60)*86400000;
+  const item={kind:k,id:money?'':id,amount:money?amt:0,days:k==='shop'?Math.min(a,365):0};
+  if(await C('gift_all','*',{gid,items:[item],exp,label:lb},{ctl:'gift',fam:gid})===false)return;
+  const l=gfGet();l.push({gid,label:lb,exp});gfSet(l);gfRender();L('أرسلت لكل اللاعبين: '+lb);return}
+ const ps=list();if(!ps.length){toast('مفيش لاعبين متصلين');return}
+ if(!confirm('إرسال '+lb+' لـ '+ps.length+' لاعب متصل؟'))return;
+ if(money){C('giftall','*',{kind:k,amount:amt})}
+ else{for(const p of ps){C('grant',p.id,{kind:k,id,amount:0,days:k==='shop'?Math.min(a,365):0});await sleep(150)}}
+ L('أرسلت '+lb+' لـ '+ps.length+' لاعب متصل')}
+gfRender();
+
+/* ---------- الوظايف (حزمة كاملة / أجزاء منفصلة) بالـ ID ---------- */
+const JB_ROLES=[['mod','🛡️','مراقب','بطاقة + بروفايل + بانل المراقبين + حصان (الدرجة)','🐎 الحصان'],
+ ['guide','🧭','مرشد','بطاقة + بروفايل + لوحة المرشد + علم الإرشاد + جنجر (الدرجة)','🛴 الجنجر'],
+ ['photo','📸','مصور','بطاقة + بروفايل + كاميرا المصور + وضع التصوير',null],
+ ['director','🎬','مخرج','بطاقة + بروفايل + كاميرا المخرج',null],
+ ['press','📰','صحفي','بطاقة + بروفايل + كاميرا الصحفي (الدرجة)','📷 الكاميرا'],
+ ['painter','🎨','رسام','بطاقة + بروفايل + فرشاة الرسام',null],
+ ['actor','🎭','ممثل','بطاقة + بروفايل',null]];
+const JB_THEME={mod:'st_adm_mod',photo:'st_adm_lens',director:'st_adm_director',guide:'st_adm_guide',press:'st_adm_press',painter:'st_adm_brush',actor:'st_adm_actor'};
+const JB_PARTS={
+ rank:['🎖️ الرتب',JB_ROLES.map(r=>['role',r[0],r[1]+' رتبة '+r[2]])],
+ card:['🪪 البطايق',JB_ROLES.map(r=>['jobcard',r[0],r[1]+' بطاقة '+r[2]])],
+ theme:['🖼️ البروفايلات',JB_ROLES.map(r=>['store',JB_THEME[r[0]],r[1]+' بروفايل '+r[2]])],
+ horse:['🐎 الأحصنة',[['item','knight_horse_normal','🐎 حصان الفارس العادي'],['item','knight_horse_special','🦄 حصان الفارس المميز']]],
+ ginger:['🛴 الجنجرات',[['item','guide_ginger_silver','🛴 الجنجر الفضي'],['item','guide_ginger_red','🔥 الجنجر الأحمر']]],
+ cam:['📷 الكاميرات',[['item','photo_camera','📸 كاميرا المصور'],['item','director_camera','🎥 كاميرا المخرج'],['item','press_camera','📷 كاميرا الصحفي'],['item','press_camera_special','💎 كاميرا الصحفي المميز']]],
+ other:['🧰 أدوات تانية',[['item','guide_flag','🚩 علم المرشد'],['item','painter_brush','🖌️ فرشاة الرسام']]]};
+let jbCat='card';
+const jbUid=()=>{const u=$('jbId').value.replace(/\D/g,'');return /^\d{5,12}$/.test(u)?u:null};
+const jbWho=u=>{const r=[...roster.values()].find(x=>x.uid===u);return r?r.name+' ('+u+')':u};
+const jbLed=u=>{try{const a=JSON.parse(localStorage.getItem('jb_led_'+u)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+function jbStatus(){const u=jbUid(),el=$('jbSt');if(!u){el.textContent=$('jbId').value?'❌ الـ ID لازم يكون أرقام (5 لـ 12 رقم).':'اكتب الـ ID أو اختار لاعب متصل.';el.style.color='';jbLogPaint();return}
+ const on=[...roster.values()].some(x=>x.uid===u);el.innerHTML=on?'🟢 اللاعب <b>'+esc(jbWho(u))+'</b> متصل — هيتضاف له فوراً.':'⚪ اللاعب مش متصل دلوقتي — هيتضاف له أول ما يفتح اللعبة.';jbLogPaint()}
+function jbLogPaint(){const u=jbUid(),el=$('jbLog');if(!u){el.innerHTML='<span class="mut">—</span>';return}
+ const l=jbLed(u).slice(-12).reverse();el.innerHTML=l.length?l.map(e=>`<div>${e.act==='give'?'🎁 منح':'🧹 سحب'} — ${esc(e.label||e.id)} <span class="mut">${new Date(e.ets).toLocaleString('ar-EG')}</span></div>`).join(''):'<span class="mut">مفيش عمليات متسجلة لـ ID ده من الجهاز ده.</span>'}
+async function jbSend(act,kind,id,tier,label){
+ const u=jbUid();if(!u){toast('اكتب ID اللاعب (أرقام)');return}
+ if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ let led=jbLed(u);const ets=Math.max(Date.now(),led.length?led[led.length-1].ets+1:0);
+ led=led.filter(e=>!(e.kind===kind&&e.id===id));led.push({ets,act,kind,id,tier,label});if(led.length>40)led=led.slice(-40);
+ const wire=led.map(e=>({ets:e.ets,act:e.act,kind:e.kind,id:e.id,tier:e.tier}));
+ try{localStorage.setItem('jb_led_'+u,JSON.stringify(led))}catch(e){}   /* بيتحفظ الأول عشان ضغطتين ورا بعض ميضيعوش */
+ const ok=await C('jobs','*',{uid:u,list:wire},{ctl:u,fam:'j'});
+ if(ok===false){led=led.filter(e=>e.ets!==ets);try{localStorage.setItem('jb_led_'+u,JSON.stringify(led))}catch(e){}jbLogPaint();return}
+ L((act==='give'?'منح ':'سحب ')+label+' — '+jbWho(u));jbLogPaint()}
+function jbBundle(add){const k=$('jbR').value,r=JB_ROLES.find(x=>x[0]===k);if(!r)return;
+ return jbSend(add?'give':'take','bundle',k,r[4]?$('jbT').value:'normal','حزمة '+r[1]+' '+r[2]+(add&&r[4]?($('jbT').value==='special'?' (مميز)':' (عادي)'):''))}
+function jbPart(add,kind,id,label){return jbSend(add?'give':'take',kind,id,'none',label)}
+function jbPaintInfo(){const r=JB_ROLES.find(x=>x[0]===$('jbR').value)||JB_ROLES[0];
+ $('jbTW').classList.toggle('hide',!r[4]);if(r[4])$('jbTL').textContent='درجة الأدوات — '+r[4];
+ $('jbInfo').textContent='الحزمة بتضم: '+r[3]+(r[4]?'. العادي والمميز مبينزلوش مع بعض — الدرجة اللي تختارها بس.':'.')}
+function jbPaintGrid(){document.querySelectorAll('#jbCh button').forEach(b=>b.classList.toggle('on',b.dataset.c===jbCat));
+ const g=$('jbG');g.innerHTML='';JB_PARTS[jbCat][1].forEach(([kind,id,name])=>{const d=document.createElement('div');d.className='jit';
+  d.innerHTML=`<b>${esc(name)}</b><div class="bt"><button class="ok">🎁 منح</button><button class="dng">🧹 سحب</button></div>`;
+  const [a,b]=d.querySelectorAll('button');a.onclick=()=>jbPart(1,kind,id,name);b.onclick=()=>jbPart(0,kind,id,name);g.append(d)})}
+$('jbR').innerHTML=JB_ROLES.map(r=>`<option value="${r[0]}">${r[1]} ${r[2]}</option>`).join('');
+$('jbCh').innerHTML=Object.entries(JB_PARTS).map(([k,v])=>`<button data-c="${k}">${v[0]}</button>`).join('');
+$('jbCh').onclick=e=>{if(e.target.dataset.c){jbCat=e.target.dataset.c;jbPaintGrid()}};
+$('jbR').onchange=jbPaintInfo;$('jbId').oninput=jbStatus;
+$('jbP').onchange=()=>{if($('jbP').value){$('jbId').value=$('jbP').value;jbSt()}};
+function jbTakeRank(){const u=jbUid();if(!u){toast('اكتب ID اللاعب (أرقام)');return}return jbSend('take','role','any','none','رتبته الحالية')}
+function jbTakeAll(){const u=jbUid();if(!u){toast('اكتب ID اللاعب (أرقام)');return}if(!confirm('تسحب كل الرتب والبطايق والأدوات الوظيفية من '+jbWho(u)+'؟'))return;return jbSend('take','all','all','none','كل الوظايف والأدوات')}
+function jbClear(){const u=jbUid();if(!u)return;try{localStorage.removeItem('jb_led_'+u)}catch(e){}jbLogPaint();toast('اتمسح السجل المحلي')}
+jbPaintInfo();jbPaintGrid();jbStatus();
+
+/* ---------- الموسيقى ---------- */
+let mCur=null,mHb;
+function mParse(raw){const u=String(raw||'').trim();if(!/^https?:\/\//i.test(u)||u.length>500)return null;const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/i);return m?{kind:'yt',id:m[1]}:{kind:'audio',url:u}}
+async function mBeat(o){if(!upN())return;const e=await sign(o);out({type:'music',body:e.body,sig:e.sig})}
+function mPlay(){const t=mParse($('mUrl').value);if(!t){toast('الصق لينك صحيح يبدأ بـ https://');return}
+ mCur=Object.assign(t,{startedAt:Date.now()});const send=()=>mBeat({op:'play',kind:mCur.kind,id:mCur.id||null,url:mCur.url||null,startedAt:mCur.startedAt});
+ send();clearInterval(mHb);mHb=setInterval(send,10000);$('mSt').textContent='🔊 شغّال للكل — سيب الصفحة مفتوحة.';L('شغّلت أغنية')}
+function mStop(){clearInterval(mHb);mCur=null;mBeat({op:'stop'});$('mSt').textContent='⏹️ اتوقفت.';L('وقفت الأغنية')}
+
+/* ---------- الإنجازات ---------- */
+const ACT=[['fish_catch','🎣 صيد سمك','سمكة'],['gems_collect','💎 جمع جواهر','جوهرة'],['coins_collect','🪙 جمع سنيل','سنيل'],['play_minutes','⏱️ وقت اللعب','دقيقة'],['chat_msgs','💬 رسائل شات','رسالة'],['visit_place','📍 زيارة أماكن','زيارة'],['shop_buy','🛍️ شراء من المتجر','عملية شراء'],['funwin_win','🏆 الفوز في فوز ومرح','فوز'],['login_days','📅 أيام دخول','يوم'],['custom','✨ نوع مخصص','']];
+let ACH=[],aEdit=null,aImg='',aBd='';
+try{ACH=JSON.parse(localStorage.getItem('adm_ach')||'[]');if(!Array.isArray(ACH))ACH=[]}catch(e){ACH=[]}
+const aSv=()=>{try{localStorage.setItem('adm_ach',JSON.stringify(ACH))}catch(e){toast('المتصفح مش قادر يحفظ (المساحة) — صدّر نسخة احتياطية')}};
+let ATR=[];try{ATR=JSON.parse(localStorage.getItem('adm_ach_trash')||'[]');if(!Array.isArray(ATR))ATR=[]}catch(e){ATR=[]}
+const aTrSv=()=>{try{localStorage.setItem('adm_ach_trash',JSON.stringify(ATR));return true}catch(e){return false}};
+function aTrUi(){const b=$('aRestB');if(b){b.textContent='♻️ استرجاع المحذوف ('+ATR.length+')';b.disabled=!ATR.length}}
+function aTrash(list){list.forEach(o=>{const c=Object.assign({},o);delete c.pub;const i=ATR.findIndex(x=>x.id===c.id);i<0?ATR.push(c):ATR[i]=c});if(aTrSv())return true;ATR=ATR.filter(x=>!list.some(o=>o.id===x.id));return false}
+function aDelAll(){if(!ACH.length){toast('مفيش إنجازات تتحذف');return}
+ if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ if(!confirm('حذف كل الإنجازات ('+ACH.length+')؟ هتتشال من اللعبة، وتقدر ترجّعها بزرار \"استرجاع المحذوف\".'))return;
+ const old=ACH.slice();
+ if(!aTrash(old)){toast('المساحة مش كفاية أحفظ نسخة للاسترجاع — صدّر نسخة احتياطية الأول');return}
+ old.forEach(o=>C('ach_del','*',{id:o.id},{ctl:'ach',fam:o.id}));
+ ACH=[];aSv();aReset();aRender();L('حذفت كل الإنجازات ('+old.length+') — ممكن استرجاعها')}
+async function aRestore(){if(!ATR.length)return;if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ const b=$('aRestB');b.disabled=true;let n=0;
+ for(const t of ATR.slice()){const o=Object.assign({},t,{v:Date.now()});o.pub=await aPub(o);const i=ACH.findIndex(x=>x.id===o.id);i<0?ACH.push(o):ACH[i]=o;
+  if(o.pub){ATR=ATR.filter(x=>x.id!==o.id);n++}await new Promise(r=>setTimeout(r,200))}
+ aTrSv();aSv();aRender();L('رجّعت '+n+' إنجاز')}
+const isImg=s=>typeof s==='string'&&/^data:image\/(webp|png|jpeg|gif);base64,/.test(s);
+const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+$('aTy').innerHTML=ACT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('aTy').onchange=()=>{const t=ACT.find(x=>x[0]===$('aTy').value)||ACT[9];$('aCkW').classList.toggle('hide',t[0]!=='custom');if(t[2])$('aU').value=t[2]};$('aTy').onchange();
+$('aRk').innerHTML='<option value="">— بدون هدية إضافية —</option>'+Object.entries(CAT).filter(([k])=>k!=='gems'&&k!=='coins').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('aRk').onchange=()=>{const k=$('aRk').value;$('aRi').classList.toggle('hide',!k);$('aRdW').classList.toggle('hide',k!=='shop');$('aRi').innerHTML=k?CAT[k][1].map(([i,n])=>`<option value="${i}">${n}</option>`).join(''):''};
+function shrink(file,max,limit){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>{URL.revokeObjectURL(u);rej()};
+ im.onload=()=>{URL.revokeObjectURL(u);let sz=max,q=.85,d='';
+  for(let i=0;i<12;i++){const k=Math.min(1,sz/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/webp',q);
+   if(d.length<=limit)return res(d);if(q>.45&&d.startsWith('data:image/webp'))q-=.12;else sz=Math.round(sz*.8)}
+  d.length<=limit*1.5?res(d):rej()};im.src=u})}
+function aPick(inp,max,limit,setter,prev){inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const d=await shrink(f,max,limit);setter(d);prev.src=d;prev.classList.remove('hide')}catch(e){toast('الصورة دي مش مقبولة')}inp.value=''}}
+aPick($('aImgF'),360,70000,d=>aImg=d,$('aImgP'));aPick($('aBdF'),128,30000,d=>aBd=d,$('aBdP'));
+function aReset(){aEdit=null;aImg=aBd='';['aT','aD','aCk','aF','aBn'].forEach(i=>$(i).value='');$('aN').value=10;$('aRg').value=0;$('aRc').value=0;$('aRd').value=30;$('aTy').value='fish_catch';$('aTy').onchange();$('aRk').value='';$('aRk').onchange();
+ $('aOn').checked=true;$('aSec').checked=false;['aImgP','aBdP'].forEach(i=>{$(i).classList.add('hide');$(i).removeAttribute('src')});$('aFT').textContent='🏆 إنجاز جديد';$('aSave').textContent='💾 حفظ ونشر للّعبة';$('aCancel').classList.add('hide')}
+async function aPub(o){const{pub,...p}=o;if(JSON.stringify(p).length>200000){toast('الصور كبيرة زيادة');return false}return C('ach_set','*',p,{ctl:'ach',fam:o.id})}
+async function aSave(){
+ const title=$('aT').value.trim(),atype=$('aTy').value,ck=$('aCk').value.trim().replace(/[^a-z0-9_]/gi,'').slice(0,30);
+ if(!title){toast('اكتب اسم الإنجاز');return}
+ if(atype==='custom'&&!ck){toast('اكتب مفتاح النوع المخصص (حروف إنجليزي)');return}
+ if(!aImg||!aBd){toast('ارفع صورة الإنجاز وصورة الشارة');return}
+ const ik=$('aRk').value,item=ik?{kind:ik,id:$('aRi').value,days:ik==='shop'?cl($('aRd').value||30,1,365):0}:null;
+ const o={id:aEdit||'a'+Date.now().toString(36),title:title.slice(0,60),desc:$('aD').value.trim().slice(0,160),atype,ev:atype==='custom'?ck:atype,unit:$('aU').value.trim().slice(0,20),target:cl($('aN').value,1,1e9),filter:$('aF').value.trim().slice(0,40),
+  img:aImg,badge:{name:($('aBn').value.trim()||title).slice(0,40),img:aBd},reward:{gems:cl($('aRg').value,0,100000),coins:cl($('aRc').value,0,1000000),item},secret:$('aSec').checked,on:$('aOn').checked,v:Date.now()};
+ o.pub=await aPub(o);const i=ACH.findIndex(x=>x.id===o.id);i<0?ACH.push(o):ACH[i]=o;aSv();aRender();aReset();L((o.pub?'نشرت إنجاز: ':'حفظت إنجاز (لم يُنشر): ')+o.title)}
+function aRender(){aTrUi();$('aL').innerHTML=ACH.length?ACH.map(o=>{const t=ACT.find(x=>x[0]===o.atype)||ACT[9],r=o.reward||{},it=r.item&&((CAT[r.item.kind]||[0,[]])[1].find(x=>x[0]===r.item.id)||[0,r.item.id])[1];
+ return `<div class="ach${o.on?'':' off'}"><img src="${isImg(o.img)?o.img:''}" alt=""><img class="bd" src="${isImg(o.badge&&o.badge.img)?o.badge.img:''}" alt="">
+ <div class="ai"><b>${esc(o.title)}</b>${o.secret?' 🕶️':''}${o.on?'':' <span class="mut">(موقوف)</span>'}${o.pub?'':' <span style="color:var(--bad)">⚠️ لم يُنشر</span>'}
+ <div class="mut">${esc(t[0]==='custom'?'✨ '+o.ev:t[1])} — ${o.target} ${esc(o.unit||'')}${o.filter?' • '+esc(o.filter):''}</div>
+ <div class="mut">🎁 ${r.gems?'💎'+r.gems+' ':''}${r.coins?'🪙'+r.coins+' ':''}${it?esc(it):''} • 🏅 ${esc(o.badge.name)}</div></div>
+ <div class="bt"><button class="s" title="تعديل" onclick="aEd('${o.id}')">✏️</button><button class="s" title="إعادة نشر" onclick="aRe('${o.id}')">📡</button><button class="s dng" title="حذف" onclick="aDel('${o.id}')">🗑️</button></div></div>`}).join(''):'<p class="mut">مفيش إنجازات لسه.</p>'}
+function aEd(id){const o=ACH.find(x=>x.id===id);if(!o)return;aEdit=id;aImg=o.img;aBd=o.badge.img;
+ $('aT').value=o.title;$('aD').value=o.desc||'';$('aTy').value=o.atype;$('aTy').onchange();$('aU').value=o.unit||'';$('aCk').value=o.atype==='custom'?o.ev:'';$('aN').value=o.target;$('aF').value=o.filter||'';$('aBn').value=o.badge.name;
+ $('aRg').value=o.reward.gems||0;$('aRc').value=o.reward.coins||0;const it=o.reward.item;$('aRk').value=it?it.kind:'';$('aRk').onchange();if(it){$('aRi').value=it.id;$('aRd').value=it.days||30}
+ $('aOn').checked=!!o.on;$('aSec').checked=!!o.secret;$('aImgP').src=aImg;$('aImgP').classList.remove('hide');$('aBdP').src=aBd;$('aBdP').classList.remove('hide');
+ $('aFT').textContent='✏️ تعديل إنجاز';$('aSave').textContent='💾 حفظ التعديل ونشره';$('aCancel').classList.remove('hide');scrollTo({top:0,behavior:'smooth'})}
+async function aRe(id){const o=ACH.find(x=>x.id===id);if(!o)return;o.pub=await aPub(o);aSv();aRender();if(o.pub)L('أعدت نشر: '+o.title)}
+async function aRepub(){if(!ACH.length)return;for(const o of ACH){o.pub=await aPub(o);await new Promise(r=>setTimeout(r,200))}aSv();aRender();L('أعدت نشر كل الإنجازات')}
+function aDel(id){const o=ACH.find(x=>x.id===id);if(!o||!confirm('حذف إنجاز "'+o.title+'"؟ (الشارات اللي اتاخدت فعلاً فبروفايلات اللاعبين مش بتتمسح)'))return;
+ aTrash([o]);C('ach_del','*',{id},{ctl:'ach',fam:id});ACH=ACH.filter(x=>x.id!==id);aSv();aRender();if(aEdit===id)aReset();L('حذفت إنجاز: '+o.title)}
+function aExp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(ACH)],{type:'application/json'}));a.download='achievements-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('aImp').onchange=async()=>{const f=$('aImp').files[0];$('aImp').value='';if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw 0;let n=0;
+ arr.forEach(o=>{if(!o||!/^[a-z0-9_-]{1,24}$/i.test(o.id||'')||!o.title||!isImg(o.img)||!o.badge||!isImg(o.badge.img))return;
+  const c={id:o.id,title:String(o.title).slice(0,60),desc:String(o.desc||'').slice(0,160),atype:ACT.some(x=>x[0]===o.atype)?o.atype:'custom',ev:String(o.ev||o.atype||'custom').replace(/[^a-z0-9_]/gi,'').slice(0,30)||'custom',unit:String(o.unit||'').slice(0,20),target:cl(o.target,1,1e9),filter:String(o.filter||'').slice(0,40),
+   img:o.img,badge:{name:String(o.badge.name||o.title).slice(0,40),img:o.badge.img},reward:{gems:cl(o.reward&&o.reward.gems,0,100000),coins:cl(o.reward&&o.reward.coins,0,1000000),item:o.reward&&o.reward.item&&CAT[o.reward.item.kind]?{kind:String(o.reward.item.kind),id:String(o.reward.item.id||''),days:cl(o.reward.item.days,0,365)}:null},secret:!!o.secret,on:o.on!==false,v:Date.now(),pub:false};
+  const i=ACH.findIndex(x=>x.id===c.id);i<0?ACH.push(c):ACH[i]=c;n++});
+ aSv();aRender();toast('اتستورد '+n+' إنجاز — دوس "إعادة نشر الكل"')}catch(e){toast('الملف مش صالح')}};
+aRender();
+
+/* ---------- البوتات ---------- */
+const BPL=[['plaza','🏛️ ساحة مرحب'],['jada1','🛣️ جادة 1'],['jada2','🌊 جادة 2']];
+const BSK=['#FDE0C8','#F2C29B','#D99B66','#A66A3E','#6E4226'],BHR=['#1E1B18','#4A2E1B','#8C5220','#D9A036','#B91C1C','#E2E8F0'],BSH=['#EF4444','#3B82F6','#10B981','#F59E0B','#8B5CF6','#EC4899','#1E293B','#FFFFFF'],BPN=['#1E3A8A','#334155','#0F172A','#78350F','#475569','#BE185D'];
+let BOTS=[],bEdit=null,bAv=null;
+try{BOTS=JSON.parse(localStorage.getItem('adm_bots')||'[]');if(!Array.isArray(BOTS))BOTS=[]}catch(e){BOTS=[]}
+const bSv=()=>{try{localStorage.setItem('adm_bots',JSON.stringify(BOTS))}catch(e){toast('المتصفح مش قادر يحفظ البوتات')}};
+const bDef=()=>({gender:'boy',skin:BSK[1],hairStyle:1,hairColor:BHR[0],shirt:BSH[1],pants:BPN[0],outfitStyle:'casual',hatStyle:'none'});
+const HEXR=/^#[0-9a-fA-F]{6}$/;
+$('bPl').innerHTML=BPL.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+function bSw(id,list,key){const w=$(id);w.innerHTML='';list.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.dataset.c=c.toLowerCase();b.onclick=()=>bSet(key,c);w.append(b)});
+ const p=document.createElement('input');p.type='color';p.title='لون مخصص';p.oninput=()=>bSet(key,p.value.toUpperCase());w.append(p)}
+function bSync(){const a=bAv;[['bSk','skin'],['bHr','hairColor'],['bSh','shirt'],['bPn','pants']].forEach(([id,k])=>{const w=$(id);w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===String(a[k]).toLowerCase()));const p=w.querySelector('input');if(HEXR.test(a[k]))p.value=a[k].toLowerCase()});
+ $('bGb').classList.toggle('on',a.gender==='boy');$('bGg').classList.toggle('on',a.gender==='girl');$('bHl').textContent='ستايل '+a.hairStyle;$('bOu').value=a.outfitStyle;$('bHt').value=a.hatStyle}
+function bSet(k,v){bAv[k]=v;bSync()}
+function bHair(d){bAv.hairStyle=((bAv.hairStyle-1+d+3)%3)+1;bSync()}
+function bReset(){bEdit=null;bAv=bDef();$('bN').value=$('bB').value=$('bD').value='';$('bPl').value='plaza';$('bLg').checked=false;$('bFT').textContent='🤖 بوت جديد';$('bSave').textContent='💾 حفظ ونشر للّعبة';$('bCancel').classList.add('hide');bSync()}
+const bPhr=()=>$('bD').value.split('\n').map(x=>x.replace(/\s+/g,' ').trim().slice(0,80)).filter(Boolean).slice(0,12);
+const bPayload=o=>({id:o.id,name:o.name,bio:o.bio,place:o.place,phrases:o.phrases,avatar:o.avatar,log:!!o.log});
+async function bPub(o){return C('bot_set','*',{bot:bPayload(o)},{ctl:'bots',fam:o.id})}
+async function bSave(){const name=$('bN').value.replace(/[<>]/g,'').trim().slice(0,18);if(!name){toast('اكتب اسم البوت');return}
+ if(!bEdit&&BOTS.length>=30){toast('الحد الأقصى 30 بوت');return}
+ const o={id:bEdit||'b'+Date.now().toString(36),name,bio:$('bB').value.replace(/[<>]/g,'').trim().slice(0,80),place:$('bPl').value,phrases:bPhr(),avatar:{...bAv},log:$('bLg').checked};
+ o.pub=await bPub(o);const i=BOTS.findIndex(x=>x.id===o.id);i<0?BOTS.push(o):BOTS[i]=o;bSv();bRender();bReset();L((o.pub?'نشرت بوت: ':'حفظت بوت (لم يُنشر — مفيش اتصال): ')+o.name)}
+function bRender(){$('bL').innerHTML=BOTS.length?BOTS.map(o=>{const pl=(BPL.find(x=>x[0]===o.place)||[0,o.place])[1],a=o.avatar||{};
+ return `<div class="bot"><div class="bi"><b>${esc(o.name)}</b>${o.pub?'':' <span style="color:var(--bad)">⚠️ لم يُنشر</span>'}<div class="mut">${pl} • ${o.phrases.length} جملة${o.log?' • يكتب في السجل':''}</div>
+ <div class="dots"><i style="background:${esc(a.skin)}"></i><i style="background:${esc(a.hairColor)}"></i><i style="background:${esc(a.shirt)}"></i><i style="background:${esc(a.pants)}"></i></div></div>
+ <div class="bt"><button class="s" title="تعديل" onclick="bEd('${o.id}')">✏️</button><button class="s" title="إعادة نشر" onclick="bRe('${o.id}')">📡</button><button class="s dng" title="حذف" onclick="bDel('${o.id}')">🗑️</button></div></div>`}).join(''):'<p class="mut">مفيش بوتات. اللعبة فاضية من البوتات — ضيف أول بوت من فوق.</p>'}
+function bEd(id){const o=BOTS.find(x=>x.id===id);if(!o)return;bEdit=id;bAv={...bDef(),...o.avatar};$('bN').value=o.name;$('bB').value=o.bio||'';$('bD').value=(o.phrases||[]).join('\n');$('bPl').value=o.place;$('bLg').checked=!!o.log;
+ $('bFT').textContent='✏️ تعديل بوت';$('bSave').textContent='💾 حفظ التعديل ونشره';$('bCancel').classList.remove('hide');bSync();scrollTo({top:0,behavior:'smooth'})}
+async function bRe(id){const o=BOTS.find(x=>x.id===id);if(!o)return;o.pub=await bPub(o);bSv();bRender();if(o.pub)L('أعدت نشر: '+o.name)}
+async function bRepub(){if(!BOTS.length)return;for(const o of BOTS){o.pub=await bPub(o);await new Promise(r=>setTimeout(r,200))}bSv();bRender();L('أعدت نشر كل البوتات')}
+function bDel(id){const o=BOTS.find(x=>x.id===id);if(!o||!confirm('حذف البوت "'+o.name+'" من اللعبة؟'))return;
+ C('bot_del','*',{id},{ctl:'bots',fam:id});BOTS=BOTS.filter(x=>x.id!==id);bSv();bRender();if(bEdit===id)bReset();L('حذفت بوت: '+o.name)}
+function bDelAll(){if(!confirm('حذف كل البوتات من اللعبة نهائياً؟'))return;
+ BOTS.forEach(o=>C('bot_del','*',{id:o.id},{ctl:'bots',fam:o.id}));C('bot_clear','*',{},{ctl:'bots',fam:'_clear'});BOTS=[];bSv();bRender();bReset();L('حذفت كل البوتات')}
+bSw('bSk',BSK,'skin');bSw('bHr',BHR,'hairColor');bSw('bSh',BSH,'shirt');bSw('bPn',BPN,'pants');bReset();bRender();
+
+
+/* ---------- التبويبات ---------- */
+const TABS=[['world','🌍 العالم'],['players','👥 اللاعبين'],['give','🎁 المنح'],['jobs','💼 الوظايف'],['events','🎉 الفعاليات'],['ach','🏆 الإنجازات'],['bots','🤖 البوتات'],['chat','💬 الشات والسجل']];
+$('tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+function tab(k){if(!TABS.some(t=>t[0]===k))k='world';TABS.forEach(([x])=>$('t_'+x).classList.toggle('hide',x!==k));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(k==='players')rPl();history.replaceState(null,'','#'+k)}
+$('tabs').onclick=e=>{if(e.target.dataset.k)tab(e.target.dataset.k)};
+function start(){$('gate').classList.add('hide');$('app').classList.remove('hide');links.forEach(conn);tab(location.hash.slice(1));paint();fillSel()}
+gateInit();
+</script></body></html>
