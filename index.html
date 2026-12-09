@@ -2911,7 +2911,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     function canWhisper(ent) {
       if (!ent) return false;
       if (ent.id === 'player' && ent.role === 'admin') return true;
-      return Array.isArray(ent.cards) && ent.cards.some(k => WHISPER_CARDS_META[k]);
+      return (Array.isArray(ent.cards) && ent.cards.some(k => WHISPER_CARDS_META[k])) || !!(window.ExtShop && ExtShop.hasCard(ent));
     }
 
     // ---------- لوحة الجنب: بطايق الهمس + الملصقات في مكان واحد ----------
@@ -2921,7 +2921,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     const STICKERS_META = {};
 
     function hasWhisperCard(ent) {
-      return !!ent && Array.isArray(ent.cards) && ent.cards.some(k => WHISPER_CARDS_META[k]);
+      return !!ent && ((Array.isArray(ent.cards) && ent.cards.some(k => WHISPER_CARDS_META[k])) || !!(window.ExtShop && ExtShop.hasCard(ent)));
     }
     // ---- شيل الخلفية السودا (المتصلة بحواف الصورة) + قص الصورة وتكبيرها لتملا المربع ----
     const _fitCache = new Map();
@@ -3103,9 +3103,12 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
 
     function giveCardTo(ent, key) {
       if (!ent || !WHISPER_CARDS_META[key]) return false;
+      const remote = String(ent.id).startsWith('remote_');
       ent.cards = Array.isArray(ent.cards) ? ent.cards : [];
-      if (ent.cards.includes(key)) { showToast(`${ent.name} معاه ${WHISPER_CARDS_META[key].title} بالفعل`); return false; }
-      ent.cards.push(key);
+      if (ent.cards.includes(key) && !remote) { showToast(`${ent.name} معاه ${WHISPER_CARDS_META[key].title} بالفعل`); return false; }
+      if (!ent.cards.includes(key)) ent.cards.push(key);
+      if (remote) { try { acSend('grant', String(ent.id).slice(7), { kind: 'card', id: key }); } catch (e) { } }
+      else if (ent.id === 'player') { try { SaveSys.save(true); } catch (e) { } }
       SoundFX.playWin();
       addChatLog('👑 الأدمن', `🎴 تم منح (${WHISPER_CARDS_META[key].title}) للاعب (${ent.name})!`, true);
       showToast(`🎴 تم منح ${WHISPER_CARDS_META[key].title} لـ ${ent.name}`);
@@ -3113,8 +3116,11 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       return true;
     }
     function revokeCardFrom(ent, key) {
-      if (!ent || !Array.isArray(ent.cards) || !ent.cards.includes(key)) { showToast('اللاعب لا يملك هذه البطاقة'); return false; }
-      ent.cards = ent.cards.filter(k => k !== key);
+      if (!ent || !WHISPER_CARDS_META[key]) return false;
+      const remote = String(ent.id).startsWith('remote_');
+      if (!remote && (!Array.isArray(ent.cards) || !ent.cards.includes(key))) { showToast('اللاعب لا يملك هذه البطاقة'); return false; }
+      if (remote) { try { acSend('take', String(ent.id).slice(7), { kind: 'card', id: key }); } catch (e) { } }
+      try { StoreGrants.takeCard(ent, key); } catch (e) { ent.cards = (Array.isArray(ent.cards) ? ent.cards : []).filter(k => k !== key); }
       SoundFX.playPop();
       showToast(`تم سحب ${WHISPER_CARDS_META[key].title} من ${ent.name}`);
       refreshProfileIfOpen(ent);
@@ -4668,8 +4674,9 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       const box = document.getElementById('targetMenuCards');
       if (!box) return;
       const owned = CARD_ORDER.filter(k => (ent.cards || []).includes(k));
-      box.innerHTML = owned.length
-        ? owned.map(k => `<span class="inline-flex items-center gap-1 bg-slate-800 border border-sky-400/50 rounded-lg px-1 py-0.5 text-slate-100"><img src="${CARD_IMGS[k]}" width="20" height="20" style="width:20px;height:20px">${WHISPER_CARDS_META[k].title}</span>`).join('')
+      const _extC = window.ExtShop ? ExtShop.tiles(ent, ['cards']) : [];
+      box.innerHTML = (owned.length || _extC.length)
+        ? _extC.map(t => `<span class="inline-flex items-center gap-1 bg-slate-800 border border-sky-400/50 rounded-lg px-1 py-0.5 text-slate-100"><img src="${t.img}" width="20" height="20" style="width:20px;height:20px;object-fit:contain">${t.title}</span>`).join('') + owned.map(k => `<span class="inline-flex items-center gap-1 bg-slate-800 border border-sky-400/50 rounded-lg px-1 py-0.5 text-slate-100"><img src="${CARD_IMGS[k]}" width="20" height="20" style="width:20px;height:20px">${WHISPER_CARDS_META[k].title}</span>`).join('')
         : 'لا يملك أي بطاقة حالياً';
     }
     (function setupEntityMenuDrag() {
@@ -9543,7 +9550,19 @@ function drawFountain(time) {
         const pd = packDef(ent.equippedItem); if (pd && pd.store === id) ent.equippedItem = null;
         return true;
       }
-      return { get apply() { return apply; }, get reconcile() { return reconcile; }, badges, stickerKeys, packDef, drawPack, renderBagPacks, toggleThemes, onProfileOpen, give, take };
+      function takeCard(ent, key) {
+        const sids = Object.keys(CARD_OF).filter(k => CARD_OF[k] === key);
+        if (!ent || ent.id === 'player') {
+          player.storeOwned = owned().filter(x => !sids.includes(x));
+          player.cards = (Array.isArray(player.cards) ? player.cards : []).filter(k => k !== key);
+          try { updateHud(); SaveSys.save(true); } catch (e) { }
+        } else {
+          ent.storeOwned = (Array.isArray(ent.storeOwned) ? ent.storeOwned : []).filter(x => !sids.includes(x));
+          ent.cards = (Array.isArray(ent.cards) ? ent.cards : []).filter(k => k !== key);
+        }
+        return true;
+      }
+      return { get apply() { return apply; }, get reconcile() { return reconcile; }, badges, stickerKeys, packDef, drawPack, renderBagPacks, toggleThemes, onProfileOpen, give, take, takeCard };
     })();
 
     // =========================================================================
@@ -9583,7 +9602,7 @@ function drawFountain(time) {
       ];
       const IDS = D.map(a => a.id);
 
-      function fresh() { return { s: {}, done: {}, days: [], places: [], daily: { d: '', sec: 0, done: false }, ra: { p: {}, d: {} } }; }
+      function fresh() { return { s: {}, done: {}, days: [], places: [], daily: { d: '', sec: 0, done: false }, ra: { p: {}, d: {}, x: {} } }; }
       let S = fresh(), started = false, built = false, lastTile = null, lastPlace = null, lastTick = 0;
 
       const num = v => { v = Number(v); return Number.isFinite(v) ? Math.max(0, Math.min(1e9, Math.floor(v))) : 0; };
@@ -9656,6 +9675,7 @@ function drawFountain(time) {
         raStore(); built = false;
         if (isOpen()) refresh();
         try { if (RA.defs[id]) raCheck(RA.defs[id]); } catch (e) { }
+        raJoin();
       }
 
       const raNorm = t => String(t == null ? '' : t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
@@ -9667,7 +9687,7 @@ function drawFountain(time) {
         let hit = false;
         Object.keys(RA.defs).forEach(id => {
           const d = RA.defs[id];
-          if (d.gone || !d.on || d.ev !== ev || S.ra.d[id]) return;
+          if (d.gone || !d.on || d.ev !== ev || S.ra.d[id] || (S.ra.x && S.ra.x[id])) return;
           if (d.filter && al.length && !raMatch(d.filter, al)) return;     // الفلتر بيتطبّق بس لو الحدث باعت تفاصيل (نوع سمكة/مكان/منتج)
           S.ra.p[id] = Math.min(1e9, (S.ra.p[id] || 0) + n); hit = true;
           raCheck(d);
@@ -9675,7 +9695,7 @@ function drawFountain(time) {
         if (hit && isOpen()) refresh();
       }
       function raCheck(d) {
-        if (!d || d.gone || !d.on || S.ra.d[d.id]) return;
+        if (!d || d.gone || !d.on || S.ra.d[d.id] || (S.ra.x && S.ra.x[d.id])) return;
         if ((S.ra.p[d.id] || 0) < d.target) return;
         S.ra.d[d.id] = Date.now();                       // بنسجّل الأول عشان المكافأة متتكررش
         const r = d.reward || {}, parts = [];
@@ -9720,7 +9740,33 @@ function drawFountain(time) {
         const t = today();
         if (S.daily.d !== t) S.daily = { d: t, sec: 0, done: false };
         if (!S.days.includes(t)) { S.days.push(t); if (S.days.length > 400) S.days.shift(); try { raTrack('login_days', 1); } catch (e) { } }
+        raJoin();
       }
+      // إنجاز من نوع 'join': بيتمنح تلقائي لكل لاعب أول ما يدخل (أو أول ما الإنجاز يوصله)
+      function raJoin() {
+        try {
+          Object.keys(RA.defs).forEach(id => {
+            const d = RA.defs[id];
+            if (!d || d.gone || !d.on || d.ev !== 'join' || S.ra.d[id] || (S.ra.x && S.ra.x[id])) return;
+            S.ra.p[id] = Math.max(S.ra.p[id] || 0, d.target || 1);
+            raCheck(d);
+          });
+        } catch (e) { }
+      }
+      function raHas(id) { return !!(RA.defs[id] && !RA.defs[id].gone); }
+      function raTitle(id) { const d = RA.defs[id]; return d ? ((d.badge && d.badge.name) || d.title) : ''; }
+      function raAdminGrant(id) {
+        const d = RA.defs[id]; if (!d) return false;
+        if (S.ra.x) delete S.ra.x[id];
+        if (!S.ra.d[id]) { S.ra.d[id] = Date.now(); S.ra.p[id] = Math.max(S.ra.p[id] || 0, d.target || 1); }
+        built = false; try { SaveSys.save(true); } catch (e) { } try { if (isOpen()) refresh(); } catch (e) { } return true;
+      }
+      function raAdminTake(id) {
+        if (!RA.defs[id]) return false;
+        delete S.ra.d[id]; delete S.ra.p[id]; if (!S.ra.x) S.ra.x = {}; S.ra.x[id] = 1;
+        built = false; try { SaveSys.save(true); } catch (e) { } try { if (isOpen()) refresh(); } catch (e) { } return true;
+      }
+
 
       function pollWorld() {
         try {
@@ -9775,10 +9821,11 @@ function drawFountain(time) {
         return { s, done: Object.assign({}, S.done), days: S.days.slice(-400), places: S.places.slice(), daily: { d: S.daily.d, sec: Math.floor(S.daily.sec), done: !!S.daily.done }, ra: raSnap() };
       }
       function raSnap() {
-        const p = {}, d = {};
+        const p = {}, d = {}, x = {};
+        Object.keys(S.ra.x || {}).slice(0, 200).forEach(k => { if (/^[a-z0-9_-]{1,24}$/i.test(k)) x[k] = 1; });
         Object.keys(S.ra.p).slice(0, 200).forEach(k => { if (/^[a-z0-9_-]{1,24}$/i.test(k)) p[k] = Math.round((S.ra.p[k] || 0) * 100) / 100; });
         Object.keys(S.ra.d).slice(0, 200).forEach(k => { if (/^[a-z0-9_-]{1,24}$/i.test(k)) d[k] = S.ra.d[k]; });
-        return { p, d };
+        return { p, d, x };
       }
       function apply(a) {
         if (!a || typeof a !== 'object') return;
@@ -9794,6 +9841,7 @@ function drawFountain(time) {
           const ok = k => /^[a-z0-9_-]{1,24}$/i.test(k);
           if (a.ra.p && typeof a.ra.p === 'object') Object.keys(a.ra.p).slice(0, 200).forEach(k => { if (ok(k)) n.ra.p[k] = Math.max(0, Math.min(1e9, Number(a.ra.p[k]) || 0)); });
           if (a.ra.d && typeof a.ra.d === 'object') Object.keys(a.ra.d).slice(0, 200).forEach(k => { if (ok(k)) n.ra.d[k] = Number(a.ra.d[k]) || 1; });
+          if (a.ra.x && typeof a.ra.x === 'object') Object.keys(a.ra.x).slice(0, 200).forEach(k => { if (ok(k)) n.ra.x[k] = 1; });
         }
         S = n; dayRoll(); built = false;
       }
@@ -9884,7 +9932,7 @@ function drawFountain(time) {
       }
 
       function init() { ui(); }
-      return { init, start, inc, toggle, snapshot, apply, track, raOp, badges, doneIds: raDoneIds };
+      return { init, start, inc, toggle, snapshot, apply, track, raOp, badges, doneIds: raDoneIds, has: raHas, title: raTitle, adminGrant: raAdminGrant, adminTake: raAdminTake };
     })();
 
     window.achTrack = function (key, n, filter) { try { Achv.track(key, n, filter); } catch (e) { } };
@@ -10158,7 +10206,7 @@ function drawFountain(time) {
         if ((player[cur] || 0) < price) return fail(p, src, 'no_funds');
         inflight.add(p.txId);
         const name = clean(p.name, 40) || 'منتج';
-        shrink(p.imageUrl, cat === 'profiles' ? 340 : 160, img => {
+        shrink(p.imageUrl, cat === 'profiles' ? 340 : 200, img => {
           inflight.delete(p.txId);
           if ((player[cur] || 0) < price) return fail(p, src, 'no_funds');
           player[cur] -= price;
@@ -10198,18 +10246,28 @@ function drawFountain(time) {
           try { if (currentProfileEntity === ent) { renderProfileCards(ent); renderProfileBadgesGrid(ent); } } catch (e) { }
         }).catch(() => { remoteCache[id] = false; });
       }
+      function hasCard(ent) {
+        if (!ent) return false;
+        if (ent.id === 'player') return data.items.some(x => x.cat === 'cards');
+        return (Array.isArray(ent.xo) ? ent.xo : []).some(id => {
+          const c = remoteCache[id];
+          if (c === undefined) { fetchRemote(id, ent); return false; }
+          return !!c && c !== 'loading' && c.cat === 'cards';
+        });
+      }
+      function warm(ent) { (ent && Array.isArray(ent.xo) ? ent.xo : []).forEach(id => { if (remoteCache[id] === undefined) fetchRemote(id, ent); }); }
       function tiles(ent, cats) {
         if (!ent) return [];
         if (ent.id === 'player') {
           return data.items.filter(x => cats.includes(x.cat)).map(x => ({
-            key: 'x_' + x.id, cat: x.cat, img: x.img || PH, raw: true, title: x.name, desc: CATS[x.cat] + ' من متجر مرحب'
+            key: 'x_' + x.id, cat: x.cat, img: x.img || PH, title: x.name, desc: CATS[x.cat] + ' من متجر مرحب'
           }));
         }
         const out = [];
         (Array.isArray(ent.xo) ? ent.xo : []).forEach(id => {
           const c = remoteCache[id];
           if (c === undefined) fetchRemote(id, ent);
-          else if (c && c !== 'loading' && cats.includes(c.cat)) out.push({ key: 'x_' + id, cat: c.cat, img: c.img || PH, raw: true, title: c.name, desc: CATS[c.cat] + ' من متجر مرحب' });
+          else if (c && c !== 'loading' && cats.includes(c.cat)) out.push({ key: 'x_' + id, cat: c.cat, img: c.img || PH, title: c.name, desc: CATS[c.cat] + ' من متجر مرحب' });
         });
         return out;
       }
@@ -10248,7 +10306,7 @@ function drawFountain(time) {
         }
         refreshUI();
       }
-      const api = { init: init, open: open, tiles: tiles, bag: bag, ids: ids, cleanIds: cleanIds, items: () => data.items.slice() };
+      const api = { init: init, open: open, hasCard: hasCard, warm: warm, tiles: tiles, bag: bag, ids: ids, cleanIds: cleanIds, items: () => data.items.slice() };
       window.ExtShop = api;
       return api;
     })();
@@ -10691,6 +10749,7 @@ function drawFountain(time) {
             phrases: []
           };
           remoteEnt.elsewhere = isRemoteElsewhere(remoteEnt);
+          try { if (window.ExtShop) ExtShop.warm(remoteEnt); } catch (e) { }
           mpState.remotePlayers.set(peerId, remoteEnt);
           npcs.push(remoteEnt);
           updateOnlineFriendsBadge();
@@ -10715,6 +10774,7 @@ function drawFountain(time) {
             // اللاعب بيظهر في المكان اللي هو فيه بس — لو في مكان تاني بنخفيه عندنا
             const wasElsewhere = !!remoteEnt.elsewhere;
             remoteEnt.elsewhere = isRemoteElsewhere(remoteEnt);
+          try { if (window.ExtShop) ExtShop.warm(remoteEnt); } catch (e) { }
             if (wasElsewhere && !remoteEnt.elsewhere) {
               remoteEnt.path = [];
               addChatLog('🌍 أونلاين', `✨ دخل (${remoteEnt.name}) معك إلى المكان!`, true);
@@ -10732,7 +10792,7 @@ function drawFountain(time) {
           remoteEnt.scale = Math.max(0.6, Math.min(1.6, Number(packet.scale) || 1));
           if (packet.avatar) remoteEnt.avatar = sanitizeRemoteAvatar(packet.avatar, remoteEnt.avatar);
           if (Array.isArray(packet.cards)) remoteEnt.cards = sanitizeRemoteCards(packet.cards);
-          if (Array.isArray(packet.xo) && window.ExtShop) remoteEnt.xo = ExtShop.cleanIds(packet.xo);
+          if (Array.isArray(packet.xo) && window.ExtShop) { remoteEnt.xo = ExtShop.cleanIds(packet.xo); ExtShop.warm(remoteEnt); }
         }
       } else if (packet.type === 'music') {
         try { MusicSys.onPacket(packet); } catch (e) { }
@@ -14526,7 +14586,7 @@ function drawFountain(time) {
     //   الهدف: أنا / بوت / لاعب حقيقي أونلاين (بيوصله طلب هدية بيقبله من عنده)
     // =========================================================================
     const AdminGive = (function () {
-      const KINDS = new Set(['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'gems', 'coins']);
+      const KINDS = new Set(['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'gems', 'coins', 'card', 'ach']);
       const venueDef = id => (typeof id === 'string') ? RE_LISTINGS.find(x => x.id === id) : null;
       const addJobItem = (e, k) => { e.jobItems = Array.isArray(e.jobItems) ? e.jobItems : []; if (!e.jobItems.includes(k)) e.jobItems.push(k); };
       const addJobCard = (e, k) => { e.jobCards = Array.isArray(e.jobCards) ? e.jobCards : []; if (!e.jobCards.includes(k)) e.jobCards.push(k); };
@@ -14561,6 +14621,8 @@ function drawFountain(time) {
         if (kind === 'role') { const d = roleDef(id); return d ? `رتبة ${d.icon} ${d.title}${tierLabelFor(id, o.tier)}` : id; }
         if (kind === 'jobcard') { const d = roleDef(id); return d ? `بطاقة ${d.icon} ${d.title}` : id; }
         if (kind === 'venue') { const d = venueDef(id); return d ? `☕ ${d.title}` : id; }
+        if (kind === 'card') { const m = WHISPER_CARDS_META[id]; return m ? `بطاقة: ${m.title}` : String(id); }
+        if (kind === 'ach') { try { return '🏆 شارة: ' + (Achv.title(id) || id); } catch (e) { return String(id); } }
         if (kind === 'gems') return `${o.amount} 💎 جوهرة`;
         if (kind === 'coins') return `${o.amount} عملة R`;
         return String(id);
@@ -14573,6 +14635,8 @@ function drawFountain(time) {
         if (kind === 'role') return !!roleDef(id) && id !== 'admin';
         if (kind === 'jobcard') return !!roleDef(id) && id !== 'admin' && id !== 'member';
         if (kind === 'venue') return !!venueDef(id);
+        if (kind === 'card') return !!WHISPER_CARDS_META[id];
+        if (kind === 'ach') { try { return Achv.has(id); } catch (e) { return false; } }
         return (kind === 'gems' || kind === 'coins') && o && o.amount > 0;
       }
 
@@ -14613,6 +14677,8 @@ function drawFountain(time) {
           if (!Array.isArray(player.venues)) player.venues = [];
           if (!player.venues.some(v => v && v.id === id)) player.venues.push({ id: vd.id, kind: vd.tab, name: ('مقهى ' + (player.name || '')).trim().slice(0, 24), likes: 0, fav: false });
         }
+        else if (kind === 'card') { if (!WHISPER_CARDS_META[id]) return false; if (!Array.isArray(player.cards)) player.cards = []; if (!player.cards.includes(id)) player.cards.push(id); }
+        else if (kind === 'ach') { if (!Achv.adminGrant(id)) return false; }
         else if (kind === 'gems') player.gems = Math.max(0, (player.gems || 0) + o.amount);
         else if (kind === 'coins') player.coins = Math.max(0, (player.coins || 0) + o.amount);
         else return false;
@@ -14646,8 +14712,10 @@ function drawFountain(time) {
           player.venues = (Array.isArray(player.venues) ? player.venues : []).filter(v => !(v && v.id === id));
           try { if (PLACE === MYCAFE_PLACE && !ownsVenue('cafe')) loadPlace('jada1'); } catch (e) { }
         }
+        else if (kind === 'card') { StoreGrants.takeCard(player, id); }
+        else if (kind === 'ach') { if (!Achv.adminTake(id)) return false; }
         else return false;
-        after(); refreshOpen(player); return true;
+        after(); refreshOpen(player); try { renderProfileCards(player); } catch (e) { } return true;
       }
       // ---------- تطبيق على بوت ----------
       function applyToNpc(e, kind, id, o) {
@@ -14671,6 +14739,7 @@ function drawFountain(time) {
         else if (kind === 'item') { if (e.equippedItem === id) e.equippedItem = null; }
         else if (kind === 'role') { e.role = 'member'; e.equippedItem = null; try { applyBundleThemeTo(e, 'member'); } catch (x) { } }
         else if (kind === 'jobcard') { e.jobCards = (Array.isArray(e.jobCards) ? e.jobCards : []).filter(k => k !== id); }
+        else if (kind === 'card') { StoreGrants.takeCard(e, id); }
         else return false;
         refreshOpen(e); return true;
       }
@@ -14698,7 +14767,7 @@ function drawFountain(time) {
       }
       function take(kind, id) {
         const t = getTarget();
-        if (isRemote(t)) { if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue'].includes(kind)) return false; acSend('take', String(t.id).slice(7), { kind, id: id || '' }); SoundFX.playPop(); showToast(`🧹 اتبعت أمر سحب ${describe(kind, id, {})} لـ ${t.name}`); return true; }
+        if (isRemote(t)) { if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'card', 'ach'].includes(kind)) return false; acSend('take', String(t.id).slice(7), { kind, id: id || '' }); SoundFX.playPop(); showToast(`🧹 اتبعت أمر سحب ${describe(kind, id, {})} لـ ${t.name}`); return true; }
         const ok = isSelf(t) ? takeFromPlayer(kind, id) : takeFromNpc(t, kind, id);
         if (ok) { SoundFX.playPop(); showToast(`🧹 تم سحب ${describe(kind, id, {})} من ${t.name}`); }
         return ok;
@@ -15555,7 +15624,7 @@ function drawFountain(time) {
           case 'grant': {
             if (!toMe) return;
             const kind = str(o.kind, 8), id = str(o.id, 40);
-            if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'gems', 'coins'].includes(kind) || !/^[a-z0-9_]{0,40}$/.test(id)) return;
+            if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'gems', 'coins', 'card', 'ach'].includes(kind) || !/^[a-z0-9_-]{0,40}$/.test(id)) return;
             const d = AdminGive.grantSelf(kind, id, { amount: o.amount, days: o.days, tier: str(o.tier, 8) });
             if (d) { showToast('🎁 الأدمن منحك: ' + d); SoundFX.playWin(); }
             break;
@@ -15563,7 +15632,7 @@ function drawFountain(time) {
           case 'take': {
             if (!toMe) return;
             const kind = str(o.kind, 8), id = str(o.id, 40);
-            if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue'].includes(kind) || !/^[a-z0-9_]{0,40}$/.test(id)) return;
+            if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'card', 'ach'].includes(kind) || !/^[a-z0-9_-]{0,40}$/.test(id)) return;
             if (AdminGive.takeSelf(kind, id)) showToast('🧹 الأدمن سحب منك حاجة');
             break;
           }
