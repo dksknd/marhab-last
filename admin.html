@@ -75,6 +75,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
     <div class="card"><div class="row"><input id="pq" placeholder="🔎 بحث بالاسم أو الـ ID"><select id="dest" class="s"></select></div>
       <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>اللاعب</th><th>ID</th><th>المكان</th><th>إجراءات</th></tr></thead><tbody id="pl"></tbody></table></div>
       <p class="mut" id="plN"></p></div>
+    <div class="card"><h3>🔎 سجل حظر لاعب بالـ ID</h3>
+      <div class="row"><input id="biId" inputmode="numeric" placeholder="ID اللاعب (أرقام)" onkeydown="if(event.key==='Enter')banInfo()"><button class="pri s" onclick="banInfo()">عرض السجل</button></div>
+      <div id="biOut" class="mut" style="margin-top:8px"></div>
+      <p class="mut">بيعرض سبب الحظر وعدد مرات الحظر وآخر العمليات. أزرار فك الحظر والمسح بتشتغل بمفتاحك إنت بس، ومفيش حد غيرك يقدر يفك أو يمسح.</p></div>
     <div class="card"><h3>🔓 فك حظر/كتم بالـ ID</h3><div class="row"><input id="ubId" inputmode="numeric" placeholder="ID اللاعب (أرقام)"><button class="ok s" onclick="unbanId()">فك الحظر والكتم</button></div>
       <p class="mut">بيوصله أول ما يفتح اللعبة حتى لو كان أوفلاين.</p></div>
   </section>
@@ -274,7 +278,7 @@ $('roomGo').onclick=()=>{const c=($('room').value||'PUBLIC').toUpperCase().repla
 
 /* ---------- استقبال ---------- */
 const roster=new Map(),seen=new Set(),fw={sid:'',join:new Set(),ans:[]};
-function onMsg(tp,pl){let p;try{p=JSON.parse(pl)}catch(e){return}if(!p||tp!==topic()||p.senderId===me)return;
+function onMsg(tp,pl){let p;try{p=JSON.parse(pl)}catch(e){return}if(biUid&&tp===PFX+'_ctl/'+biUid+'/bi'){biShow(p);return}if(!p||tp!==topic()||p.senderId===me)return;
  if(typeof p.m==='string'){if(seen.has(p.m))return;seen.add(p.m);if(seen.size>900)seen.delete(seen.values().next().value)}
  const id=p.senderId;
  if(p.type==='state'||p.type==='join'){const o=roster.get(id)||{};roster.set(id,Object.assign(o,{id,name:String(p.name||'?').slice(0,20),uid:String(p.numericId||''),role:p.role,place:p.place||'',r:p.r,c:p.c,mute:!!p.isMuted,t:Date.now()}));if(!o.id)paint()}
@@ -346,9 +350,30 @@ function act(a,id,f){const p=roster.get(id);if(!p)return;const u=p.uid;
  if(a==='warn'){const m=(prompt('نص التحذير إلى '+p.name+':')||'').replace(/\s+/g,' ').trim().slice(0,120);if(!m)return;C('warn',id,{msg:m,from:'الأدمن'});L('تحذير '+p.name+': '+m);return}
  if(a==='strip'){const lb={name:'الاسم',bio:'البايو',city:'المدينة'}[f];if(!lb||!confirm('إزالة '+lb+' الخاص بـ '+p.name+'؟'))return;C('strip',id,{field:f});L('إزالة '+lb+' — '+p.name);return}
  if(a==='kick'){C('kick',id,{mins:2,reason:'قرار من الأدمن'});L('طرد '+p.name)}
- else if(a==='ban'){if(!confirm('حظر '+p.name+' نهائياً؟'))return;C('ban','*',{uid:u,reason:'قرار من الأدمن'},{ctl:u,fam:'b'});L('حظر '+p.name)}
+ else if(a==='ban'){if(!confirm('حظر '+p.name+' نهائياً؟'))return;const rs=(prompt('سبب الحظر (بيظهر للاعب):','قرار من الأدمن')||'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,60)||'قرار من الأدمن';C('ban','*',{uid:u,reason:rs},{ctl:u,fam:'b'});L('حظر '+p.name+' — '+rs)}
  else if(a==='mute'){const on=!p.mute;C('mute','*',{uid:u,on,type:'forever',reason:'كتم من الأدمن'},{ctl:u,fam:'m'});p.mute=on;rPl();L((on?'كتم ':'فك كتم ')+p.name)}
  else if(a==='tp'){const d=roster.get($('dest').value),pl=d?(PL[d.place]||'plaza'):'plaza',r=d?Math.round(d.r):9,c=d?Math.round(d.c):7;C('tp',id,{place:pl,r,c});L('سحب '+p.name+' إلى '+(d?d.name:'الساحة'))}}
+/* ---------- سجل الحظر بالـ ID ---------- */
+let biUid=null;const biGot={},biKind={'10min':'10 دقائق','55min':'55 دقيقة',month:'30 يوم',forever:'للأبد ∞'};
+function banInfo(){const u=$('biId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return}
+ if(!upN()){toast('مفيش اتصال بالسيرفر لسه');return}
+ if(biUid)links.forEach(l=>{if(l.up)l.c.unsub(PFX+'_ctl/'+biUid+'/bi')});
+ biUid=u;delete biGot[u];$('biOut').textContent='جاري الاستعلام...';
+ links.forEach(l=>{if(l.up)l.c.sub(PFX+'_ctl/'+u+'/bi')});
+ setTimeout(()=>{if(biUid===u&&!biGot[u])$('biOut').textContent='مفيش سجل حظر للاعب '+u+' (يا إما نضيف، يا إما لسه ما فتحش اللعبة بالنسخة الجديدة).'},3000)}
+function biShow(p){if(!p||typeof p!=='object'||String(p.uid)!==biUid)return;biGot[biUid]=1;
+ const d=t=>t?new Date(+t).toLocaleString('ar-EG'):'—',k=x=>biKind[x]||esc(String(x||'')),n=v=>Math.max(0,Math.min(9999,+v||0));
+ const blk=p.blk&&typeof p.blk==='object'?`<div>🚫 <b>محظور من الساحة</b> — السبب: ${esc(String(p.blk.r||'—'))} — ${p.blk.u?'لحد '+d(p.blk.u):'دائم لحد ما تفكه'}</div>`:'<div class="mut">مش محظور من الساحة دلوقتي</div>';
+ const mu=p.mute&&typeof p.mute==='object'?`<div>🤐 <b>مكتوم</b> (${k(p.mute.k)}) — السبب: ${esc(String(p.mute.r||'—'))}${p.mute.u?' — لحد '+d(p.mute.u):' — دائم'}</div>`:'<div class="mut">مش مكتوم دلوقتي</div>';
+ const lg=Array.isArray(p.log)?p.log.slice().reverse().slice(0,10).map(e=>`<tr><td>${esc(String(e.r||'مخالفة'))}${e.w?' — «'+esc(String(e.w))+'»':''}</td><td>${k(e.k)}</td><td>${d(e.t)}</td></tr>`).join(''):'';
+ $('biOut').innerHTML=`<div style="color:var(--tx);margin-bottom:6px"><b>${esc(String(p.name||'—'))}</b> <span dir="ltr">(${esc(biUid)})</span></div>
+ <div>عدد حظر الشات (الكتم): <b style="color:var(--tx)">${n(p.cnt)}</b> · عدد حظر الساحة من الأدمن: <b style="color:var(--tx)">${n(p.abc)}</b></div>${blk}${mu}
+ ${lg?`<div style="overflow:auto;margin-top:6px"><table><thead><tr><th>السبب</th><th>النوع</th><th>التاريخ</th></tr></thead><tbody>${lg}</tbody></table></div>`:''}
+ <div class="mut" style="margin-top:6px">آخر تحديث من اللاعب: ${d(p.ts)} (معلومة للاطلاع بس)</div>
+ <div class="row" style="margin-top:8px"><button class="ok s" onclick="biUnban(false)">🔓 فك الحظر والكتم</button><button class="dng s" onclick="biUnban(true)">🧹 فك + مسح السجل والعدد</button></div>`}
+async function biUnban(clear){const u=biUid;if(!u)return;if(clear&&!confirm('مسح سجل الحظر وعدده نهائياً للاعب '+u+'؟'))return;
+ const a=await C('unban','*',{uid:u,clear:!!clear},{ctl:u,fam:'b'});if(a===false)return;await C('mute','*',{uid:u,on:false},{ctl:u,fam:'m'});
+ L('فك حظر'+(clear?' ومسح السجل':'')+' — '+u+' (بيوصله أول ما يفتح اللعبة)')}
 function unbanId(){const u=$('ubId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return}
  C('unban','*',{uid:u},{ctl:u,fam:'b'});C('mute','*',{uid:u,on:false},{ctl:u,fam:'m'});$('ubId').value='';L('فك حظر/كتم '+u)}
 

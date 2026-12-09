@@ -5621,6 +5621,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       ent.chatTimer = 0;
       ent.banCount = (ent.banCount || 0) + 1;
       ent.lastBanAt = Date.now();
+      if (ent === player) { setTimeout(() => { try { window.__acBanInfo && window.__acBanInfo(); } catch (e) { } }, 300); }
       ent.banType = banType;
       ent.banReason = reason;
       ent.banUntil = banType === 'forever'
@@ -15245,15 +15246,42 @@ function drawFountain(time) {
         el.querySelector('.ac-r').textContent = block.reason ? 'السبب: ' + block.reason : '';
         el.querySelector('.ac-c').textContent = block.until === null ? 'الحظر دائم لحد ما الأدمن يفكه' : 'هترجع بعد ' + fmt(block.until - Date.now());
       }
+      // ---------- لقطة سجل الحظر (retained) — الأدمن بيقراها بالـ ID من البانل حتى لو اللاعب أوفلاين أو محظور ----------
+      const ADMBAN_LS = 'marhab_adm_bans_v1';
+      const adminBanCount = () => { try { return Math.max(0, Math.min(9999, parseInt(localStorage.getItem(ADMBAN_LS) || '0', 10) || 0)); } catch (e) { return 0; } };
+      const BI_LS = 'marhab_bi_pub';
+      function publishBanInfo() {
+        try {
+          const uid = String(player.numericId || ''); if (!/^\d{5,12}$/.test(uid)) return;
+          const c = mpState.client; if (!c || !c.connected) return;
+          const lg = Array.isArray(player.banLog) ? player.banLog : [];
+          const cnt = Math.max(player.banCount || 0, lg.length), abc = adminBanCount();
+          const has = cnt > 0 || abc > 0 || !!block || !!player.isMuted;
+          let was = false; try { was = !!localStorage.getItem(BI_LS); } catch (e) { }
+          if (!has && !was) return;
+          const snap = {
+            v: 1, uid: uid, name: String(player.name || '').slice(0, 20), cnt: cnt, abc: abc,
+            log: lg.slice(-10).map(e => ({ r: String(e.reason || '').slice(0, 60), w: String(e.word || '').slice(0, 30), k: String(e.type || '').slice(0, 10), t: Number(e.ts) || 0 })),
+            blk: block ? { k: block.kind, u: block.until, r: String(block.reason || '').slice(0, 80) } : null,
+            mute: player.isMuted ? { k: String(player.banType || 'forever').slice(0, 10), u: (player.banUntil && isFinite(player.banUntil)) ? player.banUntil : null, r: String(player.banReason || '').slice(0, 60) } : null,
+            ts: Date.now()
+          };
+          c.publishRetained(ONLINE_TOPIC_PREFIX + '_ctl/' + uid + '/bi', JSON.stringify(snap));
+          try { localStorage.setItem(BI_LS, '1'); } catch (e) { }
+        } catch (e) { }
+      }
+      window.__acBanInfo = publishBanInfo;
       function startBlock(kind, ms, reason) {
         try { sendBye(); } catch (e) { }
+        if (kind === 'ban') { try { localStorage.setItem(ADMBAN_LS, String(adminBanCount() + 1)); } catch (e) { } }
         block = { kind, until: ms == null ? null : Date.now() + ms, reason: String(reason || '').slice(0, 80) };
         saveBlock();
         try { clearRemotePlayers(); updateOnlineFriendsBadge(); } catch (e) { }
         paintOverlay();
+        publishBanInfo();
       }
       function endBlock(silent) {
-        block = null; saveBlock(); paintOverlay();
+        block = null; saveBlock(); paintOverlay(); publishBanInfo();
         try { announceJoin(); } catch (e) { }
         if (!silent) { try { showToast('✅ رجعت للساحة'); SoundFX.playWin(); } catch (e) { } }
       }
@@ -15516,7 +15544,8 @@ function drawFountain(time) {
             break;
           case 'unban':
             if (!toMe) return;
-            if (block) endBlock();
+            if (o.clear === true) { player.banLog = []; player.banCount = 0; player.lastBanAt = 0; try { localStorage.removeItem(ADMBAN_LS); } catch (e) { } try { SaveSys.save(true); } catch (e) { } }
+            if (block) endBlock(); else publishBanInfo();
             break;
           case 'mute':
             if (!toMe) return;
@@ -15525,7 +15554,7 @@ function drawFountain(time) {
               player.chatBubble = null; saveChatBan();
               showToast('🤐 الأدمن كتمك — مش هتقدر تتكلم');
             } else {
-              player.isMuted = false; player.banType = null; player.banUntil = 0; player.banReason = ''; saveChatBan();
+              player.isMuted = false; player.banType = null; player.banUntil = 0; player.banReason = ''; saveChatBan(); publishBanInfo();
               showToast('🔊 الأدمن فك الكتم عنك');
             }
             break;
@@ -15663,6 +15692,7 @@ function drawFountain(time) {
 
       // ---------- تشغيل ----------
       loadBlock(); paintOverlay(); restoreChatBan(); paintKeyStatus();
+      { let _biDone = false; const _biT = setInterval(() => { try { if (!_biDone && mpState.client && mpState.client.connected && player.numericId) { _biDone = true; clearInterval(_biT); publishBanInfo(); } } catch (e) { } }, 4000); }
       setInterval(() => {
         if (block) { if (block.until !== null && Date.now() >= block.until) endBlock(); else paintOverlay(); }
         if (!player.isMuted) { try { if (localStorage.getItem(CB_LS)) saveChatBan(); } catch (e) { } }
