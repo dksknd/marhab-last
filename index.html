@@ -18800,4 +18800,64 @@ function makePanelDraggable(box, handle) {
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 </script>
+<script>
+/* تحكم الإشراف */
+const PlazaHooks = (() => {
+  let locked = false, place = null, spawn = null;
+  const halt = () => { player.path = []; player.onArrive = null; player.targetSeat = null; };
+  const block = e => { if (locked) { e.stopImmediatePropagation(); e.preventDefault(); } };
+  ['click', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'keydown'].forEach(t => window.addEventListener(t, block, { capture: true, passive: false }));
+  setInterval(() => { if (PLACE !== place) { place = PLACE; spawn = { r: player.r, c: player.c }; } }, 500);
+  return {
+    setInputEnabled(on) {
+      if (locked === !on) return;
+      locked = !on;
+      if (locked) { halt(); if (document.activeElement) document.activeElement.blur(); }
+    },
+    move(x, y) {   // الأسهم على الشاشة -> اتجاهات الأرض المايلة
+      standUpEntity(player); halt();
+      player.path = findWalkPath(player.r, player.c, gridToCell(player.r + y - x), gridToCell(player.c + y + x));
+    },
+    goSpawn() { if (spawn) { standUpEntity(player); halt(); player.r = spawn.r; player.c = spawn.c; } }
+  };
+})();
+(() => {
+  let stop = null, timer = null, lastCmd = 0;
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#c0392b;color:#fff;text-align:center;padding:8px';
+  bar.hidden = true;
+  document.body.appendChild(bar);
+  const release = () => { bar.hidden = true; PlazaHooks.setInputEnabled(true); };
+  const start = () => {
+  if (typeof firebase === 'undefined' || !firebase.apps.length) return setTimeout(start, 500);
+  firebase.auth().onAuthStateChanged(user => {
+    if (stop) stop();
+    clearTimeout(timer); release(); stop = null;
+    if (!user) return;
+    let first = true;
+    stop = firebase.firestore().collection('admin_control').doc(user.uid).onSnapshot(snap => {
+      const d = snap.data() || {}, c = d.cmd;
+      clearTimeout(timer);
+      const left = (d.until || 0) - Date.now();
+      if (d.mode && d.mode !== 'none' && left > 0) {
+        PlazaHooks.setInputEnabled(false);
+        bar.textContent = d.mode === 'freeze' ? 'الإدارة جمدت شخصيتك مؤقتاً' : 'الإدارة بتتحكم في شخصيتك مؤقتاً';
+        bar.hidden = false;
+        timer = setTimeout(release, Math.min(left, 3e5));
+      } else release();
+      if (c && c.id !== lastCmd) {
+        lastCmd = c.id;
+        if (!first) {
+          if (c.type === 'move' && d.mode === 'control' && left > 0) PlazaHooks.move(c.x, c.y);
+          if (c.type === 'spawn') PlazaHooks.goSpawn();
+          if (c.type === 'kick') firebase.auth().signOut().then(() => location.reload());
+        }
+      }
+      first = false;
+    });
+  });
+  };
+  start();
+})();
+</script>
 </body></html>
