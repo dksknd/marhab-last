@@ -3255,7 +3255,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       const jobs = jobKeys.filter(k => k !== 'member').map(k => { const m = JOB_CARDS_META[k] || JOB_CARDS_META.member; return { key: 'job_' + k, img: jobCardImg(k), title: m.title, desc: m.desc }; });
       const extTiles = window.ExtShop ? ExtShop.tiles(entity, ['cards']) : [];
       const extStickers = window.ExtShop ? ExtShop.tiles(entity, ['stickers']) : [];
-      return jobs.concat(cards, stickers.concat(extStickers).map(s => Object.assign({}, s, { sticker: true })), extTiles);
+      return cards.concat(extTiles, jobs, stickers.concat(extStickers).map(s => Object.assign({}, s, { sticker: true })));
     }
     function renderProfileCards(entity) {
       const grid = document.getElementById('pfGrid');
@@ -10186,9 +10186,9 @@ function drawFountain(time) {
         const price = it.cur === 'gems'
           ? `<span>${fmt(it.price)}</span><span>جوهرة</span>`
           : `<span>${fmt(it.price)}</span><i class="st-r">R</i>`;
-        const art = it.img ? `<img src="${escH(it.img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : ART[it.art]();
+        const art = it.img ? `<img src="${escH(it.img)}" alt="" style="width:100%;height:100%;object-fit:${it.custom ? 'contain;padding:10px;box-sizing:border-box' : 'cover'};display:block">` : ART[it.art]();
         const _isPk = it.custom ? it.cat === 'packs' : (function () { try { return StoreGrants.isPackItem(it.id); } catch (e) { return false; } })();
-        const sub = it.cw ? it.sub : !_isPk ? (q ? `✅ معاك ×${q} — مفعّل على شخصيتك` : 'يتفعّل فوراً على شخصيتك ⚡') : q ? `🎒 عندك ×${q} في الحقيبة` : (it.delivery === 'open' ? 'يتفعّل فوراً على شخصيتك ⚡' : '🔒 بيوصلك مقفول — افتحه من الحقيبة');
+        const sub = it.cw ? it.sub : (it.custom && it.cat === 'cards') ? '🤫 بطاقة همس — بتفتحلك الهمس للاعبين' : !_isPk ? (q ? `✅ معاك ×${q} — مفعّل على شخصيتك` : 'يتفعّل فوراً على شخصيتك ⚡') : q ? `🎒 عندك ×${q} في الحقيبة` : (it.delivery === 'open' ? 'يتفعّل فوراً على شخصيتك ⚡' : '🔒 بيوصلك مقفول — افتحه من الحقيبة');
         return `<div class="st-card" data-id="${escH(it.id)}"><div class="st-img">${art}<b class="st-tag">${escH(it.tag)}</b></div>`
           + `<div class="st-name">${escH(it.name)}</div><div class="st-sub">${sub}</div><div class="st-price">${price}</div>`
           + `<button class="st-buy">${CART + '<span>اشتر الآن</span>'}</button></div>`;
@@ -11161,7 +11161,7 @@ function drawFountain(time) {
       const CHANNEL = 'marhab_plaza_external_shop_v1';    // لازم يطابق CHANNEL_NAME في الشوب
       const KEY = 'marhab_ext_owned_v1';
       const CATS = { cards: 'بطاقة', badges: 'شارة', profiles: 'بروفايل', stickers: 'ملصق', packs: 'باكيت' };
-      const MAX_ITEMS = 30, MAX_PRICE = 10000000, MAX_TX = 80, MAX_BYTES = 450000;
+      const MAX_ITEMS = 30, MAX_PRICE = 10000000, MAX_TX = 80, MAX_BYTES = 650000;
       let data = { v: 1, items: [], tx: [] }, shopWin = null, bc = null;
       const inflight = new Set();
       const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, n);
@@ -11196,7 +11196,9 @@ function drawFountain(time) {
             const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
             const c = document.createElement('canvas'); c.width = w; c.height = h;
             c.getContext('2d').drawImage(im, 0, 0, w, h);
-            cb(c.toDataURL('image/webp', 0.85));
+            let out = c.toDataURL('image/webp', 0.85);
+            if (out.length > 60000) { c.width = Math.max(1, Math.round(w * 0.65)); c.height = Math.max(1, Math.round(h * 0.65)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL('image/webp', 0.85); }
+            cb(out);
           } catch (e) { cb(''); }
         };
         im.onerror = () => cb('');
@@ -11279,18 +11281,19 @@ function drawFountain(time) {
         });
       }
       function warm(ent) { (ent && Array.isArray(ent.xo) ? ent.xo : []).forEach(id => { if (remoteCache[id] === undefined) fetchRemote(id, ent); }); }
+      const tileDesc = cat => cat === 'cards' ? 'بطاقة همس — تتيح لك الهمس للاعبين' : CATS[cat] + ' من متجر مرحب';
       function tiles(ent, cats) {
         if (!ent) return [];
         if (ent.id === 'player') {
           return data.items.filter(x => !x.locked && cats.includes(x.cat)).map(x => ({
-            key: 'x_' + x.id, cat: x.cat, img: x.img || PH, title: x.name, desc: CATS[x.cat] + ' من متجر مرحب'
+            key: 'x_' + x.id, cat: x.cat, img: x.img || PH, raw: true, title: x.name, desc: tileDesc(x.cat)
           }));
         }
         const out = [];
         (Array.isArray(ent.xo) ? ent.xo : []).forEach(id => {
           const c = remoteCache[id];
           if (c === undefined) fetchRemote(id, ent);
-          else if (c && c !== 'loading' && cats.includes(c.cat)) out.push({ key: 'x_' + id, cat: c.cat, img: c.img || PH, title: c.name, desc: CATS[c.cat] + ' من متجر مرحب' });
+          else if (c && c !== 'loading' && cats.includes(c.cat)) out.push({ key: 'x_' + id, cat: c.cat, img: c.img || PH, raw: true, title: c.name, desc: tileDesc(c.cat) });
         });
         return out;
       }
