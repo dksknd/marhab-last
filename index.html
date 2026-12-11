@@ -5915,6 +5915,8 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     function setAvatarProp(key, val) {
       player.avatar[key] = val;
       if (key === 'gender' && val === 'girl' && player.avatar.hairStyle > 3) player.avatar.hairStyle = 1;
+      if (key === 'gender' && val === 'girl' && player.avatar.hairStyle === 1 && player.avatar.hairColor === HAIR_COLORS[0]) player.avatar.hairColor = '#D6AE62';   // 👱‍♀️ البنت الافتراضية شعرها أشقر
+      if (key === 'gender' && val === 'boy' && player.avatar.hairStyle === 1 && player.avatar.hairColor === '#D6AE62') player.avatar.hairColor = HAIR_COLORS[0];
       if (key === 'gender') {
         const boyBtn = document.getElementById('btnGenderBoy');
         const girlBtn = document.getElementById('btnGenderGirl');
@@ -9008,7 +9010,7 @@ function drawFountain(time) {
       const onScooter = ent.equippedItem === 'guide_ginger_silver' || ent.equippedItem === 'guide_ginger_red';
       // wb: نسبة المشي (0 وقوف .. 1 مشي كامل) — wp: طور الخطوة بالراديان
       const wb = (ent.isSitting || onScooter) ? 0 : (ent.walkBlend !== undefined ? ent.walkBlend : (walking ? 1 : 0));
-      const wp = (ent.walkPhase || 0) * 8;
+      const wp = (ent.walkPhase || 0) * 8.9;   // سرعة الخطوة متقاسة من الفيديو: الدورة الكاملة ≈ 0.47 ثانية
       const swing = 0;
       const mvX = ent.mvx !== undefined ? ent.mvx : (dir === 'SE' || dir === 'NE' ? 0.894 : -0.894);
       const mvY = ent.mvy !== undefined ? ent.mvy : (back ? -0.447 : 0.447);
@@ -9035,7 +9037,31 @@ function drawFountain(time) {
       const ph = String(ent.id || 'x').length * 1.7;
 
       // الجسم ثابت تماماً: الرجلين بس هي اللي بتتحرك وقت المشي
-      const hipDrop = 0;
+      // ===== دورة المشي (متقاسة فريم بفريم من الفيديو المرجعي) =====
+      // • كل رجل: مرحلة ارتكاز (القدم على الأرض بتتسحب لورا بسرعة ثابتة) = 62% من الدورة، ومرحلة تأرجح (بتترفع وتتحرك لقدام) = 38%
+      // • يعني فيه لحظة بتبقى فيها القدمين على الأرض مع بعض (خطوة واسعة) وبعدين الرجل اللي ورا بتترفع بركبة مثنية
+      const TAU = Math.PI * 2;
+      const GAIT_D = 0.62;
+      const gaitOf = (k) => {
+        const f = ((((wp + k * Math.PI) % TAU) + TAU) % TAU) / TAU;
+        let rel, lift, pitch;
+        if (f < GAIT_D) {                       // ارتكاز: +1 (قدام) → -1 (ورا)
+          const s = f / GAIT_D;
+          rel = 1 - 2 * s; lift = 0;
+          pitch = -0.28 + 0.78 * s * s;         // كعب الأول ثم مشط (القدم بتنزل على الكعب وتسيب الأرض على المشط)
+        } else {                                // تأرجح: -1 → +1
+          const s = (f - GAIT_D) / (1 - GAIT_D);
+          const e = s * s * (3 - 2 * s);
+          rel = -1 + 2 * e;
+          lift = Math.sin(Math.PI * Math.pow(s, 0.85));
+          pitch = 0.5 - 0.78 * e;
+        }
+        return { rel, lift, pitch, u: f * TAU };
+      };
+      const gA = gaitOf(0), gB = gaitOf(1);
+      // نزول خفيف في الجسم لما القدمين يبقوا واسعين (خطوتين في الدورة) — زي الفيديو، بدون أي تمايل في الراس
+      const HIP_DROP = 1.8;
+      const hipDrop = (wb > 0.001 && !ent.isSitting && !ent.__mounted && !onScooter) ? HIP_DROP * wb * Math.abs(gA.rel - gB.rel) / 2 : 0;
       const bounce = ent.emote === 'dance'
         ? Math.abs(Math.sin(time * 10)) * 6
         : -hipDrop;
@@ -9086,9 +9112,10 @@ function drawFountain(time) {
           c.save(); c.scale(fx, 1);
           const hg0 = lin(0, -64, 0, -26, hair, hairD);
           c.beginPath();
-          if (hStyle === 1) {          // بوب
-            c.moveTo(-3, -64); c.bezierCurveTo(-17, -63, -16.5, -50, -15, -43); c.quadraticCurveTo(-14, -37.4, -7, -39);
-            c.lineTo(8, -40.5); c.quadraticCurveTo(15, -40, 13.6, -46); c.bezierCurveTo(15, -57, 9, -64, -3, -64);
+          if (hStyle === 1) {          // 👱‍♀️ الشخصية الافتراضية: شعر طويل نازل ورا الضهر (تحت الكحكة)
+            c.moveTo(-3, -66); c.bezierCurveTo(-23, -66, -22, -46, -20.5, -34); c.bezierCurveTo(-19.5, -24, -22.5, -18, -17, -12.5);
+            c.quadraticCurveTo(-11, -12, -8.5, -17); c.quadraticCurveTo(-6, -26, -5.5, -36); c.lineTo(9, -39);
+            c.quadraticCurveTo(13.5, -39, 13.8, -45); c.bezierCurveTo(15.8, -58, 9, -66, -3, -66);
           } else if (hStyle === 2) {   // ديل حصان
             c.moveTo(-8, -60); c.bezierCurveTo(-21, -62, -21, -48, -17.5, -40); c.quadraticCurveTo(-15.5, -35, -18.5, -29);
             c.quadraticCurveTo(-10, -32, -10.5, -41); c.quadraticCurveTo(-11.5, -49, -8, -52);
@@ -9118,19 +9145,16 @@ function drawFountain(time) {
             : '#f8fafc';
       const soleCol = _shoeOvB ? shadeColor(_shoeOvB, -0.45) : (outfit === 'suit' || outfit === 'royal' || dressOn) ? '#000000' : (outfit === 'sweater' ? '#6b7280' : '#94a3b8');
       // ===== مشي حقيقي: ساق بمفصلين (ركبة) + قدم تتحرك في اتجاه الحركة الفعلي =====
-      const TAU = Math.PI * 2;
       const LEG_T = 8.2, LEG_S = 6.8, LEG_REACH = LEG_T + LEG_S;
-      const STRIDE = 7.2, FOOT_LIFT = 4.6;
+      const STRIDE = 9.0, FOOT_LIFT = 4.2;   // خطوة أوسع (≈ ربع طول الجسم بين القدمين) ورفعة قدم صغيرة زي الفيديو
       const legPose = (k) => {
         const hx = (k === 0 ? -3.4 : 3.4) * (1 - 0.6 * tn);
         const hy = ent.isSitting ? -17 : -20;
         let rel = 0, lift = 0, pitch = 0, u = 0;
         if (wb > 0.001 && !ent.isSitting) {
-          u = (((wp + k * Math.PI) % TAU) + TAU) % TAU;
-          rel = Math.cos(u);                                   // +1 قدام .. -1 ورا
-          lift = u > Math.PI ? Math.sin(u - Math.PI) : 0;      // القدم بتترفع وهي رايحة لقدام
-          const tt = u <= Math.PI ? u / Math.PI : (u - Math.PI) / Math.PI;
-          pitch = (u <= Math.PI ? (-0.3 + 0.8 * tt) : (0.5 - 0.8 * tt)) * fx * wb; // كعب ثم مشط
+          const g = k === 0 ? gA : gB;
+          u = g.u; rel = g.rel; lift = g.lift;                 // rel: +1 قدام .. -1 ورا
+          pitch = g.pitch * fx * wb;                           // كعب ثم مشط
         }
         let ax = hx + mvX * STRIDE * rel * wb;
         let ay = -5 + ((!ent.isSitting && fxs && (k === 0 ? -1 : 1) === (back ? -fx : fx)) ? -1.1 * (1 - wb) : 0) + mvY * STRIDE * 0.6 * rel * wb - lift * FOOT_LIFT * wb - hipDrop; // hipDrop = تثبيت القدم على الأرض
@@ -9158,20 +9182,6 @@ function drawFountain(time) {
       };
       const poses = [legPose(0), legPose(1)];
       poses.sort((p1, p2) => p1.ay - p2.ay);   // الأبعد (الأعلى على الشاشة) يترسم الأول
-
-      // غبار خفيف لحظة نزول القدم
-      if (wb > 0.55 && !ent.isSitting) {
-        poses.forEach(L => {
-          if (L.u < 1.15) {
-            const t = L.u / 1.15;
-            const pxx = L.ax - mvX * t * 13;
-            const pyy = L.ay + 5 - mvY * t * 13 * 0.6;
-            const r0 = 1.4 + t * 4.2;
-            c.fillStyle = 'rgba(241,245,249,' + ((1 - t) * 0.34 * wb).toFixed(3) + ')';
-            c.beginPath(); c.ellipse(pxx, pyy, r0 * 1.35, r0 * 0.6, 0, 0, TAU); c.fill();
-          }
-        });
-      }
 
       const legCol1 = legsSkin ? skinL : shadeColor(pants, 0.1);
       const legCol2 = legsSkin ? skinD : shadeColor(pants, -0.3);
@@ -9243,14 +9253,18 @@ function drawFountain(time) {
 
       // ---------- ذراع ----------
       const SHX = 7.1 * (BX / 0.69) * (girl ? 0.9 : 1);   // مكان مفصل الكتف
+      let elbowK = 0;   // انحناء الكوع وقت المشي (الإيد اللي رايحة لقدام بتنثني شوية)
       const armDraw = (side, ang) => {
         c.save();
         c.translate(side * SHX * (1 - 0.7 * turn * turn), -37);
         c.rotate(ang);
         const sk = lin(-2.4, 0, 2.4, 0, skinL, skinD);
         limb(side * 0.1, 3, side * 0.35, 9.2, 3.9, 3.2, sk, skinLine);
-        limb(side * 0.35, 9.2, side * 0.15, 14.6, 3.2, 2.5, sk, skinLine);
-        ell(side * 0.15, 15.9, 1.8, 2.2, sk, skinLine, 0.6);
+        const fwdA = Math.max(0, -fx * ang - 0.05), bnd = -fx * fwdA * elbowK;
+        const cb = Math.cos(bnd), sb = Math.sin(bnd), fvx = -side * 0.2, fvy = 5.4;
+        const rx = fvx * cb - fvy * sb, ry = fvx * sb + fvy * cb;
+        limb(side * 0.35, 9.2, side * 0.35 + rx, 9.2 + ry, 3.2, 2.5, sk, skinLine);
+        ell(side * 0.35 + rx * 1.24, 9.2 + ry * 1.24, 1.8, 2.2, sk, skinLine, 0.6);
         // الكم: بيبدأ من جوه الكتف عشان يبقى حتة واحدة مع الجذع
         const sl = longSleeve ? 14 : 6.2;
         c.beginPath();
@@ -9270,6 +9284,13 @@ function drawFountain(time) {
       if (ent.__mounted) { aL = -fx * 0.78; aR = -fx * 0.98; }
       if (onScooter && !ent.isSitting) { aL = 0.04; aR = -0.04; }   // كل إيد على مقبض من مقبضي الجنجر
       if (horseId && hSide && !ent.isSitting) { aL = -fx * 0.8; aR = -fx * 0.8; }   // راكب وضهره للكاميرا لافف: الإيدين لقدّام ناحية الحصان   // الإيدين ماسكين مقود الجنجر
+      // حركة الدراعين وقت المشي (من الفيديو): كل إيد عكس الرجل اللي في ناحيتها — سعة صغيرة من الضهر وأوسع من الجنب/الوش
+      if (wb > 0.001 && !ent.isSitting && !onScooter && !ent.__mounted && !horseId && !ent.emote) {
+        const amp = (back ? 0.12 : 0.30) * wb;
+        aL = 0.05 - fx * amp * gB.rel;      // الشمال مع الرجل اليمين
+        aR = -0.05 - fx * amp * gA.rel;     // اليمين مع الرجل الشمال
+        if (!ent.equippedItem) elbowK = 1.3 * wb;
+      }
       if (ent.emote === 'wave') aL = 2.5 + Math.sin(time * 12) * 0.38;
       if (ent.emote === 'dance') { aL = 2.3 + Math.sin(time * 10) * 0.5; aR = -2.3 - Math.sin(time * 10 + 1.5) * 0.5; }
 
@@ -9521,7 +9542,7 @@ function drawFountain(time) {
       const HX = 0, HY = -50.5;
       const FM = (av.model === 1 || av.model === 2) ? av.model : (ent.id === 'player' ? 1 : 1 + (String(ent.id || 'x').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2));
       const FACE = girl
-        ? (FM === 1 ? { iris: '#4aa3bd', irisD: '#1f6178', lip: '#c9446a', lipH: '#ee6d8a', teeth: true, shadow: 'rgba(196,136,74,0.50)', brow: '#7a4a24', line: '#a8522a' }
+        ? (hStyle === 1 ? { iris: '#7a4a28', irisD: '#3a200e', lip: '#c9446a', lipH: '#ee6d8a', teeth: true, shadow: 'rgba(196,136,74,0.50)', brow: '#7a4a24', line: '#a8522a' } : FM === 1 ? { iris: '#4aa3bd', irisD: '#1f6178', lip: '#c9446a', lipH: '#ee6d8a', teeth: true, shadow: 'rgba(196,136,74,0.50)', brow: '#7a4a24', line: '#a8522a' }
           : { iris: '#6aa044', irisD: '#2f5a1c', lip: '#85413a', lipH: '#a8554c', teeth: false, shadow: 'rgba(224,142,72,0.60)', brow: '#62290f', line: '#a8522a' })
         : (FM === 1 ? { iris: '#62a88c', irisD: '#2f6c57', lip: '#9b5b3d', brow: '#6c452f', line: '#bf7b5d' }
           : { iris: '#52b13f', irisD: '#1f6a1d', lip: '#7a4a2a', brow: '#7a3412', line: '#a03c00' });
@@ -9698,8 +9719,88 @@ function drawFountain(time) {
         c.beginPath(); c.moveTo(-10, -57); c.quadraticCurveTo(-5, -63.5, 4, -62.8); c.moveTo(-11, -51); c.quadraticCurveTo(-8, -57, -3, -59); c.stroke();
         c.restore();
       };
+      // 👦 الشخصية الافتراضية (ولد): شعر أسود كثيف مدوّر (موب) بغرة لحد الحواجب ومغطي الودان
+      const mopHair = () => {
+        c.save(); c.scale(fx, 1);
+        const g = c.createRadialGradient(-1, -63, 2, 0, -54, 19);
+        g.addColorStop(0, shadeColor(hair, 0.22)); g.addColorStop(0.55, hair); g.addColorStop(1, hairD);
+        c.beginPath();
+        if (back) {
+          c.moveTo(-15.4, -45); c.bezierCurveTo(-18.5, -72, 18.5, -72, 15.4, -45);
+          c.lineTo(14.2, -40.6); c.lineTo(11.2, -43.2); c.lineTo(8.2, -39.4); c.lineTo(4.2, -42.4); c.lineTo(0, -38.8);
+          c.lineTo(-4.2, -42.4); c.lineTo(-8.2, -39.4); c.lineTo(-11.2, -43.2); c.lineTo(-14.2, -40.6);
+        } else if (!fxs) {
+          c.moveTo(-16.2, -42.5); c.bezierCurveTo(-20, -76, 20, -76, 16.2, -42.5);
+          c.lineTo(13.4, -45.5); c.lineTo(12.6, -51); c.lineTo(10, -50); c.lineTo(8.2, -52.6); c.lineTo(5.6, -50.4); c.lineTo(3.2, -53);
+          c.lineTo(0.6, -50.6); c.lineTo(-2, -53); c.lineTo(-4.6, -50.6); c.lineTo(-7.2, -52.8); c.lineTo(-9.6, -50.2); c.lineTo(-12.4, -51.2); c.lineTo(-13.4, -45.5);
+        } else {
+          c.moveTo(-15.6, -41); c.bezierCurveTo(-21.5, -54, -18.5, -72, -1, -72.5);
+          c.bezierCurveTo(14, -72.5, 19.6, -62, 16.8, -49.5); c.lineTo(15.6, -45.2); c.lineTo(13.4, -48.8);
+          c.lineTo(11.2, -51.2); c.lineTo(9.2, -49.6); c.lineTo(7.2, -52.4); c.lineTo(4.6, -50.2); c.lineTo(2.2, -52.8);
+          c.lineTo(-0.4, -50.4); c.lineTo(-3, -52.6); c.lineTo(-5.6, -50.6); c.lineTo(-8, -52.8); c.lineTo(-10, -49.8);
+          c.lineTo(-11.4, -45.6); c.lineTo(-12.2, -40.8); c.quadraticCurveTo(-13.6, -42.2, -15, -41);
+        }
+        c.closePath(); fs(g, hairLine, 0.9);
+        c.strokeStyle = shadeColor(hair, 0.22); c.lineWidth = 0.8; c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-10, -60); c.quadraticCurveTo(-4, -66, 5, -65); c.moveTo(-12.5, -54); c.quadraticCurveTo(-8, -61, 0, -62);
+        if (!back) { c.moveTo(2, -60); c.quadraticCurveTo(6, -58, 7, -54.5); c.moveTo(-4, -59); c.quadraticCurveTo(-3, -56, -3.6, -54); }
+        c.stroke();
+        c.restore();
+      };
+      // 👧 الشخصية الافتراضية (بنت): شعر أشقر مرفوع لفوق بكحكة كبيرة + فيونكة سودا + غرة مسحوبة وخصل على الوش
+      const bunHair = () => {
+        c.save(); c.scale(fx, 1);
+        const g = c.createRadialGradient(-1, -64, 2, -2, -52, 24);
+        g.addColorStop(0, shadeColor(hair, 0.25)); g.addColorStop(0.55, hair); g.addColorStop(1, hairD);
+        const bun = () => {
+          const bg = c.createRadialGradient(-2, -75, 1, 0, -71, 12);
+          bg.addColorStop(0, shadeColor(hair, 0.3)); bg.addColorStop(1, hairD);
+          ell(-1.5, -73.5, 13, 10.2, bg, hairLine, 0.9, -0.15);
+          c.strokeStyle = shadeColor(hair, -0.25); c.lineWidth = 0.9;
+          c.beginPath(); c.moveTo(-11, -72); c.quadraticCurveTo(-3, -82, 9, -76); c.moveTo(-10, -68); c.quadraticCurveTo(0, -76, 10, -71); c.moveTo(-6, -79); c.quadraticCurveTo(0, -83, 5, -81); c.stroke();
+          c.strokeStyle = shadeColor(hair, 0.35); c.lineWidth = 1; c.beginPath(); c.moveTo(-8, -77); c.quadraticCurveTo(-3, -81, 3, -80); c.stroke();
+        };
+        const bow = (bx, by) => {
+          c.fillStyle = '#16161c'; c.strokeStyle = '#000'; c.lineWidth = 0.6;
+          c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - 5.2, by - 3.6); c.lineTo(bx - 5.6, by + 2.8); c.closePath(); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 5.2, by - 3.2); c.lineTo(bx + 5, by + 3.2); c.closePath(); c.fill(); c.stroke();
+          circ(bx, by, 1.6, '#2b2b36', '#000', 0.5);
+          c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(bx - 4, by - 1.8); c.lineTo(bx - 2, by - 0.8); c.stroke();
+        };
+        c.beginPath();
+        if (back) {
+          const peek = fxs ? 2 : 0;
+          c.moveTo(-1, -66); c.bezierCurveTo(-19, -65, -17, -48, -16.5, -38); c.bezierCurveTo(-16, -30, -17, -25, -12, -21.5);
+          c.quadraticCurveTo(0, -18.5, 11 - peek, -21.5); c.quadraticCurveTo(15.5 - peek, -26, 14.6 - peek, -36);
+          c.bezierCurveTo(15 - peek, -50, 15.5, -65, -1, -66); c.closePath();
+          fs(g, hairLine, 0.9);
+          c.strokeStyle = shadeColor(hair, -0.2); c.lineWidth = 0.8;
+          c.beginPath(); c.moveTo(-6, -50); c.quadraticCurveTo(-8, -36, -6, -24); c.moveTo(3, -50); c.quadraticCurveTo(4, -36, 2, -23); c.stroke();
+          bun(); bow(-9, -73);
+        } else {
+          bun();
+          c.beginPath();
+          c.moveTo(-13.8, -44);
+          c.bezierCurveTo(-18.5, -60, -12, -70, 0, -70.5);
+          c.bezierCurveTo(12, -70, 15.8, -61, 13.8, -50.5);
+          if (!fxs) { c.quadraticCurveTo(10.5, -57.5, 2, -61); c.quadraticCurveTo(-1, -55.5, -7, -53.6); c.quadraticCurveTo(-10.8, -51, -10.8, -44.5); }
+          else { c.quadraticCurveTo(11.8, -55.5, 8, -56); c.quadraticCurveTo(3, -55.4, 0, -59.4); c.quadraticCurveTo(-2.6, -53.6, -7.4, -52); c.quadraticCurveTo(-9.8, -49, -9, -43); }
+          c.quadraticCurveTo(-10.4, -39.5, -14.6, -40); c.quadraticCurveTo(-12.6, -42.2, -13.8, -44); c.closePath();
+          fs(g, hairLine, 0.9);
+          // خصل نازلة على جنبي الوش
+          c.beginPath(); c.moveTo(12.2, -57.5); c.quadraticCurveTo(16.6, -49, 14.8, -37.5); c.quadraticCurveTo(12.4, -38.4, 12.6, -43); c.quadraticCurveTo(13.8, -49, 12.2, -57.5); c.closePath(); fs(g, hairLine, 0.8);
+          if (!fxs) { c.beginPath(); c.moveTo(-12.2, -57.5); c.quadraticCurveTo(-16.6, -49, -14.8, -37.5); c.quadraticCurveTo(-12.4, -38.4, -12.6, -43); c.quadraticCurveTo(-13.8, -49, -12.2, -57.5); c.closePath(); fs(g, hairLine, 0.8); }
+          bow(9.5, -74);
+        }
+        c.strokeStyle = shadeColor(hair, 0.32); c.lineWidth = 0.9;
+        c.beginPath(); c.moveTo(-10, -58); c.quadraticCurveTo(-5, -65, 4, -64.4); c.moveTo(-11.4, -51); c.quadraticCurveTo(-8, -58, -3, -60); c.stroke();
+        c.restore();
+      };
       if (messy) {
-        messyHair();
+        mopHair();
+      } else if (girl && hStyle === 1) {
+        bunHair();
       } else if (girl) {
         girlHair();
       } else if (back) {
@@ -9750,7 +9851,7 @@ function drawFountain(time) {
         }
       }
       // الودن الظاهرة (ناحية ورا الراس)
-      if (fxs && (messy || girl === false)) earShape(-fx * (back ? 3.4 : 8.6 - 4.6 * side));
+      if (fxs && !messy && girl === false) earShape(-fx * (back ? 3.4 : 8.6 - 4.6 * side));
 
       // ---------- الإكسسوارات ----------
       drawHeadAcc(c, hat, fx, back, ox);
@@ -11544,6 +11645,14 @@ function drawFountain(time) {
       buildPlazaMap();
       AIRPORT_ARRIVAL = true; loadPlace('airport'); AIRPORT_ARRIVAL = false;
       SaveSys.load();
+      try {   // 👦👧 الجنس اللي اتختار في شاشة الحساب الجديد
+        const _ng = localStorage.getItem('marhab_new_gender');
+        if (_ng === 'boy' || _ng === 'girl') {
+          Object.assign(player.avatar, { gender: _ng, hairStyle: 1, hairColor: _ng === 'girl' ? '#D6AE62' : HAIR_COLORS[0] });
+          localStorage.removeItem('marhab_new_gender');
+          setTimeout(() => { try { SaveSys.save(true); } catch (e) { } }, 1500);
+        }
+      } catch (e) { }
       try { refreshBundleUI(); } catch (e) { }
       initCustomizerUI();
       updateHud();
@@ -18221,6 +18330,11 @@ html #authGate .row{display:flex;justify-content:center;gap:6px 18px;flex-wrap:w
 html #authGate .lnk{background:none;border:0;color:var(--mut);font:700 12.5px Cairo,sans-serif;cursor:pointer;padding:6px 4px;transition:color .2s}
 html #authGate .lnk:hover{color:var(--amb)}
 html #authGate #agAdmin{opacity:.7}
+html #authGate .glbl{font:800 13px Cairo,sans-serif;color:var(--mut);margin:0 4px 7px;text-align:right}
+html #authGate .gsel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html #authGate .gsel button{height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cbd5e1;font:900 15px Cairo,sans-serif;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+html #authGate .gsel button:hover{border-color:rgba(255,255,255,.28);color:#fff}
+html #authGate .gsel button.on{background:linear-gradient(180deg,#ffcf6b 0%,#f59e0b 100%);color:#2b1a07;border-color:transparent;box-shadow:0 10px 22px -8px rgba(245,158,11,.75),inset 0 1px 0 rgba(255,255,255,.55)}
 html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
 @keyframes agIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes agShk{20%{transform:translateX(7px)}40%{transform:translateX(-6px)}60%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
@@ -18243,6 +18357,7 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
       + '<div class="tabs" id="agTabs" data-m="in"><i></i><button data-t="in" class="on">دخول</button><button data-t="up">حساب جديد</button></div>'
       + '<label class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></svg><input id="agEmail" type="email" placeholder="الإيميل" autocomplete="email"></label>'
       + '<label class="f" id="fUser" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.6-3.8 3.7-6 7.5-6s6.9 2.2 7.5 6"/></svg><input id="agUser" class="u" type="text" maxlength="16" placeholder="اسم اللاعب (3-16 حرف)" autocomplete="username"></label><div class="hint" id="agHint" style="display:none"></div>'
+      + '<div id="fGender" style="display:none"><div class="glbl">الجنس</div><div class="gsel"><button type="button" data-g="boy" class="on">ولد</button><button type="button" data-g="girl">بنت</button></div></div>'
       + '<label class="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input id="agPass" type="password" placeholder="كلمة السر" autocomplete="current-password"><button type="button" class="eye" tabindex="-1" aria-label="إظهار"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut)"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12 17.9 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button></label>'
       + '<div class="meter" id="fMeter" style="display:none"><b></b></div>'
       + '<label class="f" id="fPass2" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input id="agPass2" type="password" placeholder="أعد كتابة كلمة السر" autocomplete="new-password"><button type="button" class="eye" tabindex="-1" aria-label="إظهار"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mut)"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12 17.9 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button></label>'
@@ -18253,9 +18368,10 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
     const say = (m, ok) => { $('agMsg').textContent = m || ''; $('agMsg').className = 'em' + (ok ? ' ok' : ''); if (m && !ok) { const cd = $('agCard'); cd.classList.remove('shk'); void cd.offsetWidth; cd.classList.add('shk'); } };
     d.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
       mode = b.dataset.t; d.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-      const up = mode === 'up'; $('agTabs').dataset.m = mode; $('fUser').style.display = up ? '' : 'none'; $('agHint').style.display = up ? '' : 'none'; $('fPass2').style.display = up ? '' : 'none'; $('fMeter').style.display = up ? '' : 'none';
+      const up = mode === 'up'; $('agTabs').dataset.m = mode; $('fUser').style.display = up ? '' : 'none'; $('agHint').style.display = up ? '' : 'none'; $('fPass2').style.display = up ? '' : 'none'; $('fMeter').style.display = up ? '' : 'none'; $('fGender').style.display = up ? '' : 'none';
       $('agGo').querySelector('.t').textContent = up ? 'إنشاء الحساب' : 'دخول'; $('agForgot').style.display = up ? 'none' : ''; $('agPass').autocomplete = up ? 'new-password' : 'current-password'; say('');
     });
+    d.querySelectorAll('.gsel button').forEach(b => b.onclick = () => { d.querySelectorAll('.gsel button').forEach(x => x.classList.toggle('on', x === b)); });
     $('agUser').oninput = () => {
       const v = $('agUser').value, h = $('agHint'); nameOk = false; clearTimeout(t);
       if (!v) { h.textContent = ''; return; }
@@ -18272,7 +18388,7 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
         if (pw !== $('agPass2').value) return say('كلمتين السر مش متطابقين');
       }
       $('agGo').disabled = true; say('ثانية واحدة...', true);
-      try { mode === 'up' ? await signup(email, name, pw) : await auth.signInWithEmailAndPassword(email, pw); }
+      try { mode === 'up' ? await signup(email, name, pw, (d.querySelector('.gsel button.on') || {}).dataset ? d.querySelector('.gsel button.on').dataset.g : 'boy') : await auth.signInWithEmailAndPassword(email, pw); }
       catch (e) { say(msg(e)); } finally { $('agGo').disabled = false; }
     };
     $('agForgot').onclick = async () => { const e = $('agEmail').value.trim(); if (!e) return say('اكتب إيميلك الأول'); try { await auth.sendPasswordResetEmail(e); say('📧 لو الإيميل مسجل هيوصلك رابط إعادة التعيين', true); } catch (x) { say(msg(x)); } };
@@ -18290,7 +18406,8 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
     [$('agEmail'), $('agUser'), $('agPass'), $('agPass2')].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') $('agGo').click(); });
     return { d, say, $ };
   }
-  async function signup(email, name, pw) {
+  async function signup(email, name, pw, gender) {
+    gender = gender === 'girl' ? 'girl' : 'boy';
     const key = uKey(name); busy = true;
     try {
       if ((await db.collection('usernames').doc(key).get()).exists) throw { code: 'x/username-taken' };
@@ -18302,10 +18419,11 @@ html #authGate button:focus-visible{outline:2px solid var(--amb);outline-offset:
           const ref = db.collection('usernames').doc(key);
           if ((await tx.get(ref)).exists) throw { code: 'x/username-taken' };
           tx.set(ref, { uid: cred.user.uid, name });
-          tx.set(db.collection('users').doc(cred.user.uid), { uid: cred.user.uid, numericId: _nid, seqId: _seq, username: name, usernameKey: key, email: email, lastLogin: Date.now(), createdAt: Date.now(), saveJson: '', updatedAt: 0 });
+          tx.set(db.collection('users').doc(cred.user.uid), { uid: cred.user.uid, numericId: _nid, seqId: _seq, username: name, usernameKey: key, email: email, gender: gender, lastLogin: Date.now(), createdAt: Date.now(), saveJson: '', updatedAt: 0 });
         });
       } catch (e) { try { await cred.user.delete(); } catch (_) { } throw e; }
-      try { L.set('u_' + cred.user.uid + ':marhab_gen1', '1'); } catch (_) { }   // شارة الجيل الأول لكل حساب جديد
+      try { L.set('u_' + cred.user.uid + ':marhab_gen1', '1'); } catch (_) { }
+      try { L.set('marhab_new_gender', gender); } catch (_) { }   // 👦👧 الجنس اللي اختاره في التسجيل بيتطبق على الشخصية أول ما يدخل   // شارة الجيل الأول لكل حساب جديد
       try { cred.user.sendEmailVerification(); } catch (_) { }
     } finally { busy = false; }
     await enter(auth.currentUser);
