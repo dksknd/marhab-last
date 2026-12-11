@@ -257,7 +257,7 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
     .pf-tile { aspect-ratio:1/1; background:#fff; border:2px solid #cbd5e1; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 -3px 0 rgba(148,163,184,.28); }
     .pf-tile button { width:100%; height:100%; display:flex; align-items:center; justify-content:center; border-radius:10px; transition:transform .12s; }
     .pf-tile button:hover { transform:scale(1.12); background:#fef3c7; }
-    .pf-tile img { width:94%; height:94%; object-fit:contain; }
+    .pf-tile img { width:100%; height:100%; object-fit:contain; }
     .pf-tile.pf-sticker img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 2px 2px rgba(15,23,42,.35)); }
     .pf-foot { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:8px; font-size:12px; font-weight:900; color:#64748b; }
     .pf-foot button { width:28px; height:28px; border-radius:50%; background:#fbbf24; color:#451a03; font-weight:900; border:2px solid #f59e0b; }
@@ -3194,6 +3194,57 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       im.onerror = () => { _fitCache.set(srcUrl, srcUrl); cb(srcUrl); };
       im.src = srcUrl;
     }
+    // ---- قص الفراغ (الشفاف أو الخلفية بلون واحد) حوالين صور منتجات المتجر وتكبيرها لتملا المربع ----
+    const _trimCache = new Map();
+    function trimTile(srcUrl, cb) {
+      if (!srcUrl) { cb(srcUrl); return; }
+      if (_trimCache.has(srcUrl)) { cb(_trimCache.get(srcUrl)); return; }
+      const im = new Image();
+      im.onload = () => {
+        let out = srcUrl;
+        try {
+          const W = im.naturalWidth || 192, H = im.naturalHeight || 192;
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H);
+          const id = x.getImageData(0, 0, W, H), a = id.data;
+          const at = (px, py) => (py * W + px) * 4;
+          const cs = [at(0, 0), at(W - 1, 0), at(0, H - 1), at(W - 1, H - 1)];
+          let bg = null;
+          if (cs.every(i => a[i + 3] > 200)) {
+            const c = cs.map(i => [a[i], a[i + 1], a[i + 2]]);
+            const near = (u, v) => Math.abs(u[0] - v[0]) + Math.abs(u[1] - v[1]) + Math.abs(u[2] - v[2]) < 45;
+            if (c.every(k => near(k, c[0]))) bg = c[0];
+          }
+          const isBg = q => { const i = q * 4; if (a[i + 3] < 16) return true; return !!bg && Math.abs(a[i] - bg[0]) + Math.abs(a[i + 1] - bg[1]) + Math.abs(a[i + 2] - bg[2]) < 45; };
+          const seen = new Uint8Array(W * H), st = [];
+          const push = q => { if (!seen[q] && isBg(q)) { seen[q] = 1; st.push(q); } };
+          for (let xx = 0; xx < W; xx++) { push(xx); push((H - 1) * W + xx); }
+          for (let yy = 0; yy < H; yy++) { push(yy * W); push(yy * W + W - 1); }
+          while (st.length) {
+            const q = st.pop(), px = q % W, py = (q / W) | 0;
+            if (px > 0) push(q - 1); if (px < W - 1) push(q + 1); if (py > 0) push(q - W); if (py < H - 1) push(q + W);
+          }
+          let x0 = W, y0 = H, x1 = -1, y1 = -1;
+          for (let q = 0; q < W * H; q++) {
+            if (seen[q]) { if (bg) a[q * 4 + 3] = 0; continue; }
+            const px = q % W, py = (q / W) | 0;
+            if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+          }
+          if (x1 >= x0 && y1 >= y0) {
+            if (bg) x.putImageData(id, 0, 0);
+            const bw = x1 - x0 + 1, bh = y1 - y0 + 1, N = 192, k = (N - 8) / Math.max(bw, bh);
+            const o = document.createElement('canvas'); o.width = N; o.height = N;
+            const ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high';
+            ox.drawImage(cv, x0, y0, bw, bh, (N - bw * k) / 2, (N - bh * k) / 2, bw * k, bh * k);
+            out = o.toDataURL('image/png');
+          }
+        } catch (e) { }
+        _trimCache.set(srcUrl, out); cb(out);
+      };
+      im.onerror = () => { _trimCache.set(srcUrl, srcUrl); cb(srcUrl); };
+      im.src = srcUrl;
+    }
+    function setTrimSrc(img, srcUrl) { img.removeAttribute('src'); trimTile(srcUrl, u => { img.src = u; }); }
     function setFitSrc(img, srcUrl) { img.removeAttribute('src'); fitTile(srcUrl, u => { img.src = u; }); }
     const _jobImgCache = {};
     function jobCardImg(roleKey) {
@@ -3277,12 +3328,17 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
           btn.onclick = () => { SoundFX.playStep(); };
           gtAttach(btn, () => ({ title: it.title, desc: it.desc }));
           const img = document.createElement('img');
-          if (it.raw) img.src = it.img; else setFitSrc(img, it.img); img.alt = it.title;
-          if (it.sticker) {   // الملصق بشكله العادي ومالي المربع
+          img.alt = it.title;
+          // 🖼️ كل البطايق والملصقات (القديمة والجديدة) بتتقص من الفراغ حواليها وتملا المربع بنفس الشكل
+          let src = it.img;
+          if (it.sticker) {
             tile.classList.add('pf-sticker');
-            img.src = it.key === 'summer' ? STICKER_CUT.summer() : (it.key === 'heart' ? STICKER_CUT.heart() : it.img);
-            btn.appendChild(img);
-          } else btn.appendChild(img);
+            try { if (it.key === 'summer') src = STICKER_CUT.summer(); else if (it.key === 'heart') src = STICKER_CUT.heart(); } catch (e) { }
+          }
+          img.removeAttribute('src');
+          if (it.raw || it.sticker) trimTile(src, u => { img.src = u; });
+          else fitTile(src, u => trimTile(u, v => { img.src = v; }));
+          btn.appendChild(img);
           tile.appendChild(btn);
         }
         grid.appendChild(tile);
@@ -3862,7 +3918,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         btn.onclick = () => { SoundFX.playStep(); };
         gtAttach(btn, () => ({ title: b.title, desc: b.desc }));
         const im = document.createElement('img');
-        if (b.raw) im.src = b.img; else setFitSrc(im, b.img); im.alt = b.title; im.style.cssText = 'width:48px;height:48px;object-fit:contain';
+        if (b.raw && /^x_/.test(b.key)) setTrimSrc(im, b.img); else if (b.raw) im.src = b.img; else setFitSrc(im, b.img); im.alt = b.title; im.style.cssText = 'width:48px;height:48px;object-fit:contain';
         btn.appendChild(im);
         grid.appendChild(btn);
       });
@@ -10228,6 +10284,7 @@ function drawFountain(time) {
       function toggle(on) {
         const m = document.getElementById('storeModal'); if (!m) return;
         const show = on === undefined ? !m.classList.contains('on') : on;
+        if (show) { m.classList.remove('on'); if (window.ExtShop) ExtShop.open(); return; }   // 🛒 المتجر الداخلي اتلغى — بيفتح متجر الموقع
         if (show) { render(); try { if (window.ExtShop) ExtShop.loadCatalog(render); } catch (e) { } try { cwLoad(render); } catch (e) { } }
         m.classList.toggle('on', show);
       }
@@ -11157,7 +11214,7 @@ function drawFountain(time) {
     // بطايق/ملصقات/باكيتات → لوحة الجنب | شارات → لوحة الشارات | بروفايلات → ثيمات البروفايل
     // =========================================================================
     const ExtShop = (function () {
-      const SHOP_URL = 'shop.html';                       // ⬅️ غيّره لرابط الشوب الحقيقي
+      const SHOP_URL = 'https://dksknd.github.io/marhab-last/shop.html';   // 🛒 رابط المتجر الحقيقي
       const CHANNEL = 'marhab_plaza_external_shop_v1';    // لازم يطابق CHANNEL_NAME في الشوب
       const KEY = 'marhab_ext_owned_v1';
       const CATS = { cards: 'بطاقة', badges: 'شارة', profiles: 'بروفايل', stickers: 'ملصق', packs: 'باكيت' };
