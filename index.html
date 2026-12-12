@@ -3703,25 +3703,43 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       const validN = n => /^\d{5,12}$/.test(String(n || '')) && String(n) !== '100999888';
       const cl = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) || 'لاعب';
       const pubR = (t, obj) => { try { const c = mpState.client; if (c && c.connected) c.publishRetained(ONLINE_TOPIC_PREFIX + t, obj == null ? '' : JSON.stringify(obj)); } catch (e) { } };
-      const free = () => { try { return isAdminUser(); } catch (e) { return false; } };
+      const free = () => false;   // الأدمن بيدفع زيه زي أي لاعب — ورسومه بترجعله من admin_gems
       const gemsOk = n => free() || (player.gems || 0) >= n;
       const gemsUI = () => { try { refreshGemsUI(false); } catch (e) { } try { updateHud(); } catch (e) { } };
       const pay = n => { if (!free()) player.gems = Math.max(0, (player.gems || 0) - n); gemsUI(); };
       const refund = n => { if (n > 0) player.gems = (player.gems || 0) + n; gemsUI(); };
       const note = m => { try { gameNote(m, 'green'); } catch (e) { } };
+      const mid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      // نفس الرسالة ممكن توصل أكتر من مرة (أكتر من سيرفر / إعادة اتصال) — بنعالجها مرة واحدة بس
+      const SEEN = 'marhab_bf_seen', seenMem = {};
+      function seenMsg(other, o) {
+        const id = String(o.id || (o.t + '_' + (o.ts || 0))) + '_' + other;
+        if (seenMem[id]) return true; seenMem[id] = 1;
+        let s = {}; try { s = JSON.parse(localStorage.getItem(SEEN) || '{}') || {}; } catch (e) { }
+        if (s[id]) return true; s[id] = Date.now();
+        const ks = Object.keys(s); if (ks.length > 80) ks.sort((x, y) => s[x] - s[y]).slice(0, ks.length - 80).forEach(k => delete s[k]);
+        try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch (e) { }
+        return false;
+      }
       // ----- رسوم الثنائي: بتتسجل للإدارة (admin_gems) والأدمن بيستلمها تلقائي -----
       const FQ = 'marhab_bf_feeq'; let flushing = false, claiming = false;
-      function fee(kind, amt, other) {
-        if (free() || !(amt > 0)) return;
-        try { const q = JSON.parse(localStorage.getItem(FQ) || '[]'); q.push({ k: kind, a: amt, o: String(other || ''), ts: Date.now(), u: likeUid(), id: Math.random().toString(36).slice(2, 10) }); localStorage.setItem(FQ, JSON.stringify(q.slice(-40))); } catch (e) { }
-        flush();
+      function fee(kind, amt, other, holdMs) {
+        if (!(amt > 0)) return null;
+        const id = Math.random().toString(36).slice(2, 10);
+        try { const q = JSON.parse(localStorage.getItem(FQ) || '[]'); q.push({ k: kind, a: amt, o: String(other || ''), ts: Date.now(), u: likeUid(), id, h: holdMs ? Date.now() + holdMs : 0 }); localStorage.setItem(FQ, JSON.stringify(q.slice(-40))); } catch (e) { }
+        if (holdMs) setTimeout(() => { try { flush(); } catch (e) { } }, holdMs + 800); else flush();
+        return id;
+      }
+      // لو الثنائي فشل بعد ما الرسوم اتسجلت (لسه ماتبعتتش للإدارة) — بنلغيها
+      function unfee(other, kind) {
+        try { const q = JSON.parse(localStorage.getItem(FQ) || '[]'); const i = q.map(f => f.k === kind && f.o === String(other) && f.h && f.h > Date.now()).lastIndexOf(true); if (i < 0) return false; q.splice(i, 1); localStorage.setItem(FQ, JSON.stringify(q)); return true; } catch (e) { return false; }
       }
       async function flush() {
         const db = likeDb(), uid = likeUid(); if (!db || !uid || flushing) return; flushing = true;
         try {
           for (let round = 0; round < 3; round++) {
             const q = JSON.parse(localStorage.getItem(FQ) || '[]'), sent = new Set();
-            const mineQ = q.filter(f => f.u === uid); if (!mineQ.length) break;
+            const mineQ = q.filter(f => (f.u || uid) === uid && (!f.h || f.h <= Date.now())); if (!mineQ.length) break;
             for (const f of mineQ) {
               try { await db.collection('admin_gems').doc(uid + '_' + f.id).set({ from: uid, nid: myNid(), name: cl(player.name), other: f.o, kind: f.k, amt: f.a, ts: f.ts, claimed: false }); sent.add(f.id); } catch (e) { }
             }
@@ -3729,7 +3747,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
             localStorage.setItem(FQ, JSON.stringify(cur.filter(f => !sent.has(f.id))));
             if (!sent.size) break;
           }
-        } catch (e) { } finally { flushing = false; }
+        } catch (e) { } finally { flushing = false; if (player.isTrueAdmin) setTimeout(() => { try { claim(); } catch (e) { } }, 1500); }
       }
       async function claim() {
         if (!player.isTrueAdmin || claiming) return; const db = likeDb(); if (!db || !likeUid()) return; claiming = true;
@@ -3806,22 +3824,22 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         const r = inn()[nid]; if (!r) return true;
         if (me_()) { note('💞 إنت عندك ثنائي بالفعل'); reject(nid, true); return true; }
         if (!gemsOk(COST)) { note('💎 محتاج ' + COST + ' جوهرة عشان توافق على الثنائي'); return false; }
-        pay(COST); fee('bf', COST, nid); delete inn()[nid]; pfStoreSave(KIN);
+        pay(COST); fee('bf', COST, nid, 20000); delete inn()[nid]; pfStoreSave(KIN);
         setMe({ nid, n: r.n, av: r.av || null, ts: Date.now() });
-        pubR('_fo/' + nid + '/' + myNid(), { t: 'bok', fn: cl(player.name), av: snapAv(player), ts: Date.now() });
+        pubR('_fo/' + nid + '/' + myNid(), { id: mid(), t: 'bok', fn: cl(player.name), av: snapAv(player), ts: Date.now() });
         try { SoundFX.playWin(); } catch (e) { }
         note('💞 بقيت ثنائي مع ' + r.n);
         return true;
       }
       function reject(nid, quiet) {
         const r = inn()[nid]; delete inn()[nid]; pfStoreSave(KIN);
-        pubR('_fo/' + nid + '/' + myNid(), { t: 'bno', fn: cl(player.name), ts: Date.now() });
+        pubR('_fo/' + nid + '/' + myNid(), { id: mid(), t: 'bno', fn: cl(player.name), ts: Date.now() });
         if (!quiet && r) note('🚫 رفضت طلب الثنائي من ' + r.n);
       }
       function sendReq(ent) {
         const nid = String(ent.numericId), name = cl(ent.name);
         pay(COST); out()[nid] = { n: name, nid, ts: Date.now(), paid: free() ? 0 : COST }; pfStoreSave(KOUT);
-        pubR('_fo/' + nid + '/' + myNid(), { t: 'bq', fn: cl(player.name), av: snapAv(player), ts: Date.now() });
+        pubR('_fo/' + nid + '/' + myNid(), { id: mid(), t: 'bq', fn: cl(player.name), av: snapAv(player), ts: Date.now() });
         try { SoundFX.playPop(); } catch (e) { }
         note('💞 اتبعت طلب الثنائي لـ ' + name + (free() ? '' : ' — اتخصم ' + COST + ' 💎 (بترجعلك لو رفض)'));
         repaint();
@@ -3829,14 +3847,14 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       function cancelOut(nid) {
         const q = out()[nid]; if (!q) return;
         refund(q.paid || 0); delete out()[nid]; pfStoreSave(KOUT);
-        pubR('_fo/' + nid + '/' + myNid(), { t: 'bcx', ts: Date.now() });
+        pubR('_fo/' + nid + '/' + myNid(), { id: mid(), t: 'bcx', ts: Date.now() });
         note('↩️ اتلغى طلب الثنائي' + (q.paid ? ' ورجعتلك ' + q.paid + ' 💎' : '')); repaint();
       }
       function askBreak(ent) {
         dlg('فك الثنائي 💔', `تفك الثنائي مع ${cl(ent.name)}؟\nهيتخصم ${BREAK} 💎 منك ومنه`, 'موافق', 'إلغاء', () => {
           if (!gemsOk(BREAK)) { note('💎 محتاج ' + BREAK + ' جوهرة عشان تفك الثنائي'); return false; }
           const m = me_(); if (!m) return true;
-          pay(BREAK); fee('bfbrk', BREAK, m.nid); pubR('_fo/' + m.nid + '/' + myNid(), { t: 'brm', ts: Date.now() });
+          pay(BREAK); fee('bfbrk', BREAK, m.nid); pubR('_fo/' + m.nid + '/' + myNid(), { id: mid(), t: 'brm', ts: Date.now() });
           setMe(null); note('💔 فكّيت الثنائي مع ' + m.n + ' — اتخصم منك ' + BREAK + ' 💎');
           return true;
         }, null);
@@ -3856,8 +3874,9 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       }
       function onMsg(other, o) {
         if (!validN(other)) return;
+        if (seenMsg(other, o)) return;
         if (o.t === 'bq') {
-          if (me_()) { pubR('_fo/' + other + '/' + myNid(), { t: 'bno', fn: cl(player.name), ts: Date.now() }); return; }
+          if (me_()) { pubR('_fo/' + other + '/' + myNid(), { id: mid(), t: 'bno', fn: cl(player.name), ts: Date.now() }); return; }
           inn()[other] = { n: cl(o.fn), nid: other, av: cleanAv(o.av), ts: Number(o.ts) || Date.now() }; pfStoreSave(KIN);
           showNext();
         } else if (o.t === 'bcx') {
@@ -3870,18 +3889,18 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
             fee('bf', q.paid || 0, other); setMe({ nid: other, n: cl(o.fn || q.n), av: cleanAv(o.av), ts: Date.now() });
             try { SoundFX.playWin(); } catch (e) { }
             note('💞 ' + cl(o.fn || q.n) + ' وافق — بقيتوا ثنائي!');
-          } else { pubR('_fo/' + other + '/' + myNid(), { t: 'bfail', ts: Date.now() }); }
+          } else if (me_() && me_().nid === other) { /* وصلت مرتين واتعالجت قبل كده */ } else { pubR('_fo/' + other + '/' + myNid(), { id: mid(), t: 'bfail', ts: Date.now() }); }
         } else if (o.t === 'bno') {
           const q = out()[other];
           if (q) { refund(q.paid || 0); delete out()[other]; pfStoreSave(KOUT); note('💔 ' + q.n + ' رفض طلب الثنائي' + (q.paid ? ' — رجعتلك ' + q.paid + ' 💎' : '')); repaint(); }
         } else if (o.t === 'bfail') {
           const m = me_();
-          if (m && m.nid === other) { refund(COST); setMe(null); note('↩️ الثنائي معاد ما اتمش — رجعتلك ' + COST + ' 💎'); }
+          if (m && m.nid === other) { unfee(other, 'bf'); refund(COST); setMe(null); note('↩️ الثنائي معاد ما اتمش — رجعتلك ' + COST + ' 💎'); }
         } else if (o.t === 'brm') {
           const m = me_();
           if (m && m.nid === other) {
-            if (!free()) player.gems = Math.max(0, (player.gems || 0) - BREAK); gemsUI(); fee('bfbrk', BREAK, other);
-            setMe(null); note('💔 ' + m.n + ' فكّ الثنائي — اتخصم منك ' + BREAK + ' 💎');
+            const take = Math.min(BREAK, player.gems || 0); player.gems = (player.gems || 0) - take; gemsUI(); fee('bfbrk', take, other);
+            setMe(null); note('💔 ' + m.n + ' فكّ الثنائي — اتخصم منك ' + take + ' 💎');
           }
         }
       }
@@ -3895,7 +3914,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     function pfPaintAvatar(entity) {
       const cv = document.getElementById('profileAvatarCanvas'); if (!cv || !entity) return;
       const col = cv.closest('.pfx-avcol');
-      let p = null, av = null; try { p = BF.partnerOf(entity); av = p ? BF.partnerAvatar(p) : null; } catch (e) { }
+      let p = null, av = null; try { p = BF.partnerOf(entity); av = p ? (BF.partnerAvatar(p) || { gender: 'boy', skin: '#F2C29B', hairStyle: 1, hairColor: '#1E1B18', shirt: '#3B82F6', pants: '#1E3A8A', outfitStyle: 'casual', hatStyle: 'none' }) : null; } catch (e) { }
       const couple = !!(p && av);
       if (col) col.classList.toggle('pf-couple', couple);
       const W = couple ? 150 : 96; cv.width = W; cv.height = 112;
