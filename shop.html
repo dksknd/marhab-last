@@ -1134,7 +1134,7 @@
         const acc = await loadAccount(user.uid);
         if (!acc) { await fbAuth.signOut(); showToast(AUTH_ERRORS['x/noprofile'], true); return; }
         wallet.coins = acc.coins; wallet.gems = acc.gems; cloudOwned = acc.owned;
-        try { isCloudAdmin = (await fbDb.collection('admins').doc(user.uid).get()).exists; } catch (e) { isCloudAdmin = false; }
+        isCloudAdmin = ['yif2Phu5dgW1R22y3ttbblDDuyB2', 'nA0Q7kIGrzSw1ytca7XjrneD9z93'].indexOf(user.uid) >= 0;   // تعديل المتجر للمالك بس (زي القواعد)
         subscribeCatalog();
         if (isCloudAdmin) migrateLocalItems();
         openShopForUser({ email: user.email, uid: user.uid, username: acc.username, loggedAt: Date.now() });
