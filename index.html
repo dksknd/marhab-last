@@ -18448,6 +18448,57 @@ const MYCAFE_PLACE = (() => {
         else return false;
         after(); refreshOpen(player); try { renderProfileCards(player); } catch (e) { } return true;
       }
+      // ---------- 🧼 تنضيف مجموعة كاملة من بروفايل اللاعب (أمر من الأدمن) ----------
+      function clearSelf(group) {
+        group = String(group || '');
+        const GROUPS = ['badges', 'stickers', 'profiles', 'cards', 'packs', 'ach', 'wear', 'jobs', 'theme', 'all'];
+        if (!GROUPS.includes(group)) return false;
+        const TAG = { badges: 'شارة', stickers: 'ملصق', profiles: 'بروفايل', cards: 'بطاقة', packs: 'باكيت' };
+        let n = 0;
+        const extList = () => { try { return (window.ExtShop && ExtShop.items) ? ExtShop.items().filter(x => x && x.id) : []; } catch (e) { return []; } };
+        // منتجات المتجر (شارات/ملصقات/بروفايلات/بطايق/باكيتات) + المنتجات المخصصة اللي الأدمن رفعها
+        const dropStore = g => {
+          const have = new Set([].concat(Array.isArray(player.storeOwned) ? player.storeOwned : [], Object.keys((player.storeQty && typeof player.storeQty === 'object') ? player.storeQty : {})));
+          have.forEach(id => { const it = storeItem(id); if (it && (g === '*' || it.tag === TAG[g])) { try { StoreGrants.take(player, id); n++; } catch (e) { } } });
+          extList().filter(x => g === '*' || x.cat === g).forEach(x => { try { if (ExtShop.adminTake(x.id)) n++; } catch (e) { } });
+        };
+        const dropCards = () => { (Array.isArray(player.cards) ? player.cards.slice() : []).forEach(k => { try { StoreGrants.takeCard(player, k); n++; } catch (e) { } }); };
+        const dropAch = () => {
+          let ids = []; try { ids = Object.keys(S.ra.d); } catch (e) { try { ids = Achv.doneIds(); } catch (x) { } }
+          ids.forEach(id => { try { if (Achv.adminTake(id)) n++; } catch (e) { } });
+        };
+        const dropWear = () => {
+          (Array.isArray(player.inventory) ? player.inventory.slice() : []).forEach(x => {
+            if (!x || !x.id) return;
+            try { wearRemove(x.id); } catch (e) { } if (player.equippedItem === x.id) player.equippedItem = null; n++;
+          });
+          player.inventory = []; try { invSave(); } catch (e) { }
+          extList().filter(x => x.cat === 'wear').forEach(x => { try { if (ExtShop.adminTake(x.id)) n++; } catch (e) { } });
+        };
+        const dropJobs = () => {
+          const L = k => Array.isArray(player[k]) ? player[k].length : 0;
+          n += L('jobCards') + L('jobBadges') + L('jobItems');
+          player.jobCards = []; player.jobBadges = []; player.jobItems = []; player.jobTiers = {};
+          if (player.role && player.role !== 'member') { player.role = 'member'; n++; try { applyRoleBundle('member'); } catch (e) { } }
+          player.equippedItem = null;
+          try { Object.keys(JOB_THEME_STORE).forEach(r => { try { StoreGrants.take(player, JOB_THEME_STORE[r]); } catch (e) { } }); } catch (e) { }
+          try { refreshBundleUI(); } catch (e) { } try { renderAvatarPreview(); } catch (e) { }
+        };
+        const dropTheme = () => { if (player.profileTheme) { player.profileTheme = null; n++; } };
+        if (group === 'all') {
+          dropStore('*'); dropCards(); dropAch(); dropWear(); dropJobs(); dropTheme();
+          if (Array.isArray(player.venues) && player.venues.length) { n += player.venues.length; player.venues = []; try { if (PLACE === MYCAFE_PLACE) loadPlace('jada1'); } catch (e) { } }
+        }
+        else if (TAG[group]) { dropStore(group); if (group === 'cards') dropCards(); }
+        else if (group === 'ach') dropAch();
+        else if (group === 'wear') dropWear();
+        else if (group === 'jobs') dropJobs();
+        else if (group === 'theme') dropTheme();
+        after(); refreshOpen(player);
+        try { renderProfileCards(player); } catch (e) { } try { renderProfileBadgesGrid(player); } catch (e) { }
+        try { if (typeof applyTheme === 'function') applyTheme(true); } catch (e) { }
+        return n > 0;
+      }
       // ---------- تطبيق على بوت ----------
       function applyToNpc(e, kind, id, o) {
         o = o || {};
@@ -18668,7 +18719,7 @@ const MYCAFE_PLACE = (() => {
         if (m && !m.classList.contains('hidden')) switchAdminTab('give');
       }
       function openFor() { const t = selectedTargetEntity; closeEntityActionMenu(); open(t); }
-      return { init, open, openFor, onGiftPacket, give, take, takeSelf: takeFromPlayer, grantSelf, giftRemote };
+      return { init, open, openFor, onGiftPacket, give, take, takeSelf: takeFromPlayer, clearSelf, grantSelf, giftRemote };
     })();
   
     // =========================================================================
@@ -19367,6 +19418,7 @@ const MYCAFE_PLACE = (() => {
           try { refreshGemsUI(true); } catch (e) { } try { updateHud(); } catch (e) { }
           return true;
         }
+        if (kind === 'clr') return /^[a-z_]{1,16}$/.test(id) && !!AdminGive.clearSelf(id);   // 🧼 تنضيف مجموعة كاملة من البروفايل
         if (!['store', 'shop', 'item', 'role', 'jobcard', 'venue', 'card', 'ach'].includes(kind) || !/^[a-z0-9_-]{0,40}$/.test(id)) return false;
         return !!AdminGive.takeSelf(kind, id);
       }

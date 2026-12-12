@@ -113,6 +113,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
       <div class="row" style="margin-top:8px"><select id="tkK"></select><select id="tkI"></select><label class="fl hide" id="tkAW"><span class="mut">الكمية</span><input id="tkA" type="number" min="1" value="100"></label></div>
       <div class="row" style="margin-top:8px"><button class="dng" onclick="tkGo()">🧹 سحب</button></div>
       <p class="mut">بيتسحب منه فوراً لو أونلاين، ولو أوفلاين أو قافل اللعبة بيتسحب أول ما يفتحها. بيشتغل على أي لاعب حتى الأدمنز (وبيشمل الجواهر والسنيل والرتب والشارات والإنجازات).</p></div>
+    <div class="card"><h3>🧼 تنضيف بروفايل لاعب (سحب أي حاجة منه)</h3>
+      <div class="row"><input id="cpId" inputmode="numeric" maxlength="12" placeholder="ID اللاعب (أرقام)"></div>
+      <div class="chips" id="cpBtns" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><button class="ok" onclick="cpUnban()">🔓 فك الحظر والكتم عن اللاعب ده</button></div>
+      <h3 style="margin-top:12px">🎯 سحب عنصر معيّن بالـ ID بتاعه</h3>
+      <div class="row"><select id="cpK"><option value="store">🏅 شارة / ملصق / بروفايل / بطاقة / باكيت / منتج مخصص</option><option value="shop">👕 لبس أو سنارة</option><option value="item">🎒 أداة وظيفة</option><option value="jobcard">🪪 بطاقة وظيفة</option><option value="card">🎴 بطاقة همس</option><option value="ach">🏆 شارة إنجاز</option></select><input id="cpI" dir="ltr" placeholder="ID العنصر (مثال: st_bf_2025)"><button class="dng s" onclick="cpOne()">🧹 سحب</button></div>
+      <p class="mut">كل زرار بيسحب المجموعة كلها من بروفايل اللاعب، أونلاين فوراً أو أوفلاين أول ما يفتح اللعبة، وبيشمل المنتجات المخصصة اللي رفعتها بنفسك. بيشتغل على أي لاعب حتى الأدمنز. الجواهر والسنيل بتتسحب من كارت «سحب بالـ ID» اللي فوق.</p></div>
     <div class="card"><h3>🌍 هدية لكل المتواجدين</h3><div class="row"><select id="gaK" class="s"><option value="gems">💎 جواهر (حتى 1000)</option><option value="coins">🪙 سنيل (حتى 50000)</option></select><input id="gaA" type="number" value="25" min="1"><button class="pri s" onclick="gall()">إرسال للكل</button></div></div>
 
   </section>
@@ -933,6 +940,19 @@ async function tkGo(){const u=$('tkId').value.replace(/\D/g,'');if(!/^\d{5,12}$/
   if(k==='store'&&stRows.some(r=>r.id===id)){await stGiveTake(u,id,false);return}
  if(await takeLed(u,{kind:k,id,amount:a})!==false)L('سحب '+nm+(m?' × '+a:'')+' — '+u+' (بيتطبق حتى لو أوفلاين)')}
 tkInit();
+
+/* ---------- 🧼 تنضيف بروفايل لاعب ---------- */
+const CP_GROUPS=[['badges','🏅 كل الشارات'],['stickers','💟 كل الملصقات'],['profiles','🖼️ كل البروفايلات'],['cards','🎴 كل البطايق'],['packs','📦 كل الباكيتات'],['ach','🏆 كل شارات الإنجازات'],['wear','👕 كل اللبس والمقتنيات'],['jobs','🧰 كل حاجات الوظايف (رتبة/بطايق/شارات/أدوات)'],['theme','🎨 ثيم البروفايل المتطبق'],['all','🧹 كل حاجة في البروفايل']];
+$('cpBtns').innerHTML=CP_GROUPS.map(([k,n])=>`<button class="dng" onclick="cpGo('${k}')">${n}</button>`).join('');
+const cpUid=()=>{const u=$('cpId').value.replace(/\D/g,'');if(!/^\d{5,12}$/.test(u)){toast('اكتب ID صحيح (أرقام)');return null}return u};
+async function cpGo(g){const u=cpUid();if(!u)return;const nm=(CP_GROUPS.find(x=>x[0]===g)||[0,g])[1];
+ if(!confirm('سحب «'+nm+'» من اللاعب '+u+'؟'+(g==='all'?'\n(هيشيل كل حاجة في بروفايله ماعدا الجواهر والسنيل)':'')))return;
+ if(await takeLed(u,{kind:'clr',id:g,amount:0})!==false)L('تنضيف '+nm+' — '+u+' (بيتطبق حتى لو أوفلاين)')}
+async function cpOne(){const u=cpUid();if(!u)return;const k=$('cpK').value,id=$('cpI').value.trim();
+ if(!/^[a-z0-9_-]{1,40}$/.test(id)){toast('الـ ID لازم حروف إنجليزي صغيرة وأرقام و _ و - بس');return}
+ if(!confirm('سحب العنصر '+id+' من اللاعب '+u+'؟'))return;
+ if(await takeLed(u,{kind:k,id,amount:0})!==false){$('cpI').value='';L('سحب '+id+' — '+u+' (بيتطبق حتى لو أوفلاين)')}}
+function cpUnban(){const u=cpUid();if(!u)return;$('ubId').value=u;unbanId()}
 
 /* ---------- التبويبات ---------- */
 /* ---------- 🛍️ منتجات المتجر بتصميمي ---------- */
