@@ -3242,6 +3242,43 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         c.ellipse(0, -17, 7, 3.5, 0, 0, Math.PI * 2);
         c.fill();
         c.stroke();
+        // ⚡ كهربا بتطلع من المطرقة: هالة + صواعق متقطعة حوالين الراس والعصاية
+        try {
+          const tt = time || 0, slot = Math.floor(tt * 14);   // الصواعق بتتغير ~14 مرة في الثانية
+          const rnd = (n) => { const s = Math.sin((slot * 12.9898 + n * 78.233)) * 43758.5453; return s - Math.floor(s); };
+          c.save();
+          c.lineCap = 'round'; c.lineJoin = 'round';
+          // هالة زرقاء نابضة حوالين راس المطرقة
+          const pulse = 0.55 + 0.25 * Math.sin(tt * 18);
+          const gl = c.createRadialGradient(0, -8, 3, 0, -8, 30);
+          gl.addColorStop(0, 'rgba(125,211,252,' + (0.45 * pulse) + ')');
+          gl.addColorStop(1, 'rgba(56,189,248,0)');
+          c.fillStyle = gl; c.beginPath(); c.arc(0, -8, 30, 0, Math.PI * 2); c.fill();
+          // صواعق متعرجة من الراس لبرّه
+          const bolts = 5;
+          for (let b = 0; b < bolts; b++) {
+            if (rnd(b + 40) < 0.25) continue;   // بعض الصواعق بتختفي لحظة عشان تبان متقطعة
+            const ang = (b / bolts) * Math.PI * 2 + rnd(b) * 1.2 + tt * 0.6;
+            const len = 14 + rnd(b + 10) * 16;
+            let x = Math.cos(ang) * 14, y = -8 + Math.sin(ang) * 9;
+            const pts = [[x, y]];
+            const segs = 4;
+            for (let s = 1; s <= segs; s++) {
+              const k = s / segs;
+              x = Math.cos(ang) * (14 + len * k) + (rnd(b * 7 + s) - 0.5) * 9;
+              y = -8 + Math.sin(ang) * (9 + len * k * 0.8) + (rnd(b * 11 + s) - 0.5) * 9;
+              pts.push([x, y]);
+            }
+            const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let p = 1; p < pts.length; p++) c.lineTo(pts[p][0], pts[p][1]); };
+            c.strokeStyle = 'rgba(56,189,248,.55)'; c.lineWidth = 3.4; path(); c.stroke();    // توهج
+            c.strokeStyle = '#FDE047'; c.lineWidth = 1.5; path(); c.stroke();               // قلب أصفر
+            c.strokeStyle = '#FFFFFF'; c.lineWidth = 0.7; path(); c.stroke();               // خيط أبيض
+          }
+          // شرارة صغيرة بتتحرك على العصاية
+          const sy = 4 + ((tt * 40) % 22);
+          c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc((rnd(77) - 0.5) * 5, sy, 1.4, 0, Math.PI * 2); c.fill();
+          c.restore();
+        } catch (e) { }
 
       } else if (itemId === 'painter_brush') {
         c.rotate(window.__heldEnt ? 0.5 : 0.4);
@@ -7701,6 +7738,14 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       if (!pth.length) { action(); return; }
       clickIndicator = { r: pth[pth.length - 1].r, c: pth[pth.length - 1].c, alpha: 1.0 };
       const _end = pth[pth.length - 1];
+      // ماسك أداة تليبورت (مطرقة الأدمن / حصان الفارس): انتقل للباب فوراً بدل ما تمشي ليه
+      if (player.equippedItem && INSTANT_TELEPORT_ITEMS.has(player.equippedItem)) {
+        faceFromDelta(player, _end.r - player.r, _end.c - player.c);
+        player.r = _end.r; player.c = _end.c; player.path = []; player.onArrive = null;
+        SoundFX.playTeleport();
+        action();
+        return;
+      }
       player.path = pth; player.onArrive = () => { if (Math.hypot(_end.r - player.r, _end.c - player.c) < 0.5) action(); }; SoundFX.playStep();
     }
     // امشي لحد الباب اللي ضغطت عليه (wy تحت الضغطة شوية = الأرض) وبعدين نفّذ
@@ -13359,7 +13404,7 @@ function drawFountain(time) {
             numericId: String(packet.numericId || '100999888').replace(/\D/g, '').slice(0, 12) || '100999888',
             name: sanitizeRemoteName(packet.name),
             role: sanitizeRemoteRole(packet.role),
-            equippedItem: sanitizeRemoteItem(packet.equippedItem, packet.jc),
+            equippedItem: sanitizeRemoteItem(packet.equippedItem, packet.jc, packet.role, packet.pt),
             city: 'أونلاين',
             level: 25,
             likes: 0,
@@ -13403,7 +13448,7 @@ function drawFountain(time) {
           { const _nid = String(packet.numericId || '').replace(/\D/g, '').slice(0, 12); if (/^\d{5,12}$/.test(_nid) && _nid !== '100999888' && _nid !== remoteEnt.numericId) remoteEnt.numericId = _nid; }
           if (packet.name) remoteEnt.name = sanitizeRemoteName(packet.name);
           if (packet.role) remoteEnt.role = sanitizeRemoteRole(packet.role);
-          remoteEnt.equippedItem = sanitizeRemoteItem(packet.equippedItem, packet.jc);
+          remoteEnt.equippedItem = sanitizeRemoteItem(packet.equippedItem, packet.jc, packet.role, packet.pt);
           remoteEnt.r = sanitizeRemoteCoord(packet.r, remoteEnt.r);
           remoteEnt.c = sanitizeRemoteCoord(packet.c, remoteEnt.c);
           if (packet.place) remoteEnt.place = sanitizeRemoteShort(packet.place, 20);
@@ -13540,8 +13585,8 @@ function drawFountain(time) {
     function sanitizeRemoteRole(role) {
       return (typeof role === 'string' && role !== 'admin' && Object.prototype.hasOwnProperty.call(ROLES_CONFIG, role)) ? role : 'member';
     }
-    function sanitizeRemoteItem(item, jc) {
-      if (item === 'admin_hammer') return (Array.isArray(jc) && jc.includes('admin')) ? 'admin_hammer' : null;   // مطرقة الأدمن بتظهر للكل (شكل بس) لو صاحبها أدمن
+    function sanitizeRemoteItem(item, jc, rawRole, rawTheme) {
+      if (item === 'admin_hammer') return ((Array.isArray(jc) && jc.includes('admin')) || rawRole === 'admin' || rawTheme === 'adm_admin') ? 'admin_hammer' : null;   // مطرقة الأدمن بتظهر للكل (شكل بس) لو صاحبها أدمن
       return (typeof item === 'string' && item !== 'admin_hammer' && (Object.prototype.hasOwnProperty.call(JOB_ITEMS_CATALOG, item) || (typeof SHOP_ITEM_DEFS !== 'undefined' && Object.prototype.hasOwnProperty.call(SHOP_ITEM_DEFS, item) && SHOP_ITEM_DEFS[item].kind === 'rod') || StoreGrants.packDef(item) || /^xpk_[\w-]{1,40}$/.test(item))) ? item : null;
     }
     function sanitizeRemoteCoord(v, fallback) {
@@ -13596,7 +13641,7 @@ function drawFountain(time) {
         pj: (Array.isArray(player.prevJobs) ? player.prevJobs.slice(0, 6) : []),
         mb: (Array.isArray(player.monthBadges) ? player.monthBadges.slice(0, 6) : []),
         jb: (function () { try { return ownedJobBadges().filter(k => Object.prototype.hasOwnProperty.call(JOB_BADGE_IMG, k)); } catch (e) { return []; } })(),
-        jc: (function () { try { const l = ownedJobCards(); if (player.isTrueAdmin || player.role === 'admin') l.unshift('admin'); return l.slice(0, 10); } catch (e) { return []; } })(),
+        jc: (function () { try { const l = ownedJobCards(); if ((player.isTrueAdmin || player.role === 'admin' || player.equippedItem === 'admin_hammer') && !l.includes('admin')) l.unshift('admin'); return l.slice(0, 10); } catch (e) { return []; } })(),
         pt: player.profileTheme || null,
         nc: (function () { try { return NameStyle.mineColorKey(); } catch (e) { return null; } })(),
         nf: (function () { try { return NameStyle.mineFontKey(); } catch (e) { return null; } })(),
