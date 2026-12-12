@@ -1622,6 +1622,33 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
     #phoneMessengerModal .xo-ch .t small{font-size:9px;color:#a5b4fc}
     #phoneMessengerModal .xo-ch .t span{background:#ef4444;border-radius:8px;padding:0 7px;font-size:11px;font-weight:900}
     #phoneMessengerModal .xo-ch .w{font-size:10px;font-weight:700;color:#fecaca;margin-top:2px}
+
+    .xo-cup{position:relative}
+    .xr-dot{position:absolute;top:-3px;left:-3px;width:11px;height:11px;border-radius:50%;background:#e57373;box-shadow:0 0 0 2px #0b1330}
+    .xr-hd{text-align:center;margin-bottom:10px;padding:8px 6px;border-radius:14px;background:rgba(148,163,184,.10);color:#e2e8f0}
+    .xr-hd b{display:block;font-size:14px;font-weight:900;color:#cdd9e5}
+    .xr-hd span{font-size:10.5px;font-weight:700;color:#8fa3b8}
+    .xr-podium{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0 10px}
+    .xr-pd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px 12px 4px 4px;padding:7px 3px;background:rgba(148,163,184,.10);color:#e2e8f0}
+    .xr-pd.p1{min-height:96px;background:linear-gradient(180deg,rgba(217,196,143,.26),rgba(217,196,143,.07));border:1px solid rgba(217,196,143,.35)}
+    .xr-pd.p2{min-height:80px;background:linear-gradient(180deg,rgba(184,194,204,.24),rgba(184,194,204,.06))}
+    .xr-pd.p3{min-height:70px;background:linear-gradient(180deg,rgba(199,154,123,.24),rgba(199,154,123,.06))}
+    .xr-pd b{max-width:100%;font-size:10.5px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .xr-pd span{font-size:10px;font-weight:800;color:#a9c4d4}
+    .xr-cols,.xr-r{display:grid;grid-template-columns:24px 1fr 34px 40px 36px;align-items:center;gap:6px}
+    .xr-cols{padding:0 8px 3px;font-size:9.5px;font-weight:800;color:#7f93a8;text-align:center}
+    .xr-list{display:flex;flex-direction:column;gap:4px}
+    .xr-r{background:rgba(148,163,184,.09);border-radius:10px;padding:6px 8px;color:#dbe4ee;font-weight:800;font-size:11.5px}
+    .xr-r em{font-style:normal;width:22px;height:22px;border-radius:50%;background:rgba(148,163,184,.18);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900}
+    .xr-r b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900}
+    .xr-r span{text-align:center;color:#a9c4d4;font-weight:900}
+    .xr-r u{text-decoration:none;text-align:center;color:#c9b98a;font-weight:800}
+    .xr-r.me{background:rgba(125,170,190,.20);box-shadow:inset 0 0 0 1.5px #8fb8c9}
+    .xr-mv{font-style:normal;font-size:9.5px;font-weight:900;text-align:center;color:#7f93a8}
+    .xr-mv.up{color:#86c5a4}
+    .xr-mv.dn{color:#d99a9a}
+    .xr-fl{font-style:normal;margin-right:4px;font-size:11px}
+    .xr-note{margin:10px 2px 4px;text-align:center;font-size:9.5px;font-weight:700;line-height:1.6;color:#8fa3b8}
     #phoneMessengerModal .fw-scr{position:absolute;inset:0;background:#2b1b8c;color:#fff;overflow-y:auto;overflow-x:hidden;direction:rtl;font-family:Cairo,system-ui,sans-serif}
     #phoneMessengerModal .fw-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;direction:ltr}
     #phoneMessengerModal .fw-lg{font:900 21px Cairo,system-ui,sans-serif;letter-spacing:-1px;direction:ltr;display:inline-block;line-height:1}
@@ -3682,6 +3709,43 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       const pay = n => { if (!free()) player.gems = Math.max(0, (player.gems || 0) - n); gemsUI(); };
       const refund = n => { if (n > 0) player.gems = (player.gems || 0) + n; gemsUI(); };
       const note = m => { try { gameNote(m, 'green'); } catch (e) { } };
+      // ----- رسوم الثنائي: بتتسجل للإدارة (admin_gems) والأدمن بيستلمها تلقائي -----
+      const FQ = 'marhab_bf_feeq'; let flushing = false, claiming = false;
+      function fee(kind, amt, other) {
+        if (free() || !(amt > 0)) return;
+        try { const q = JSON.parse(localStorage.getItem(FQ) || '[]'); q.push({ k: kind, a: amt, o: String(other || ''), ts: Date.now(), u: likeUid(), id: Math.random().toString(36).slice(2, 10) }); localStorage.setItem(FQ, JSON.stringify(q.slice(-40))); } catch (e) { }
+        flush();
+      }
+      async function flush() {
+        const db = likeDb(), uid = likeUid(); if (!db || !uid || flushing) return; flushing = true;
+        try {
+          for (let round = 0; round < 3; round++) {
+            const q = JSON.parse(localStorage.getItem(FQ) || '[]'), sent = new Set();
+            const mineQ = q.filter(f => f.u === uid); if (!mineQ.length) break;
+            for (const f of mineQ) {
+              try { await db.collection('admin_gems').doc(uid + '_' + f.id).set({ from: uid, nid: myNid(), name: cl(player.name), other: f.o, kind: f.k, amt: f.a, ts: f.ts, claimed: false }); sent.add(f.id); } catch (e) { }
+            }
+            const cur = JSON.parse(localStorage.getItem(FQ) || '[]');   // أي رسوم اتضافت أثناء الإرسال متضيعش
+            localStorage.setItem(FQ, JSON.stringify(cur.filter(f => !sent.has(f.id))));
+            if (!sent.size) break;
+          }
+        } catch (e) { } finally { flushing = false; }
+      }
+      async function claim() {
+        if (!player.isTrueAdmin || claiming) return; const db = likeDb(); if (!db || !likeUid()) return; claiming = true;
+        try {
+          const sn = await db.collection('admin_gems').where('claimed', '==', false).limit(40).get();
+          let tot = 0, n = 0;
+          for (const d of sn.docs) {
+            try {
+              const amt = await db.runTransaction(async tx => { const s = await tx.get(d.ref); if (!s.exists || s.data().claimed) return 0; tx.update(d.ref, { claimed: true, by: likeUid(), cts: Date.now() }); return Math.max(0, Math.min(1000, Number(s.data().amt) || 0)); });
+              if (amt > 0) { tot += amt; n++; }
+            } catch (e) { }
+          }
+          if (tot > 0) { player.gems = (player.gems || 0) + tot; gemsUI(); try { SaveSys.save(true); } catch (e) { } note('💎 دخلك ' + tot + ' جوهرة رسوم ثنائي (' + n + ' عملية)'); }
+        } catch (e) { } finally { claiming = false; }
+      }
+      setInterval(() => { try { flush(); claim(); } catch (e) { } }, 45000); setTimeout(() => { try { flush(); claim(); } catch (e) { } }, 8000);
       const me_ = () => { const o = pfStore(KEY); return (o && o.nid) ? o : null; };
       const inn = () => pfStore(KIN), out = () => pfStore(KOUT);
       const snapAv = e => { try { return JSON.parse(JSON.stringify(e.avatar || null)); } catch (x) { return null; } };
@@ -3742,7 +3806,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         const r = inn()[nid]; if (!r) return true;
         if (me_()) { note('💞 إنت عندك ثنائي بالفعل'); reject(nid, true); return true; }
         if (!gemsOk(COST)) { note('💎 محتاج ' + COST + ' جوهرة عشان توافق على الثنائي'); return false; }
-        pay(COST); delete inn()[nid]; pfStoreSave(KIN);
+        pay(COST); fee('bf', COST, nid); delete inn()[nid]; pfStoreSave(KIN);
         setMe({ nid, n: r.n, av: r.av || null, ts: Date.now() });
         pubR('_fo/' + nid + '/' + myNid(), { t: 'bok', fn: cl(player.name), av: snapAv(player), ts: Date.now() });
         try { SoundFX.playWin(); } catch (e) { }
@@ -3772,7 +3836,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         dlg('فك الثنائي 💔', `تفك الثنائي مع ${cl(ent.name)}؟\nهيتخصم ${BREAK} 💎 منك ومنه`, 'موافق', 'إلغاء', () => {
           if (!gemsOk(BREAK)) { note('💎 محتاج ' + BREAK + ' جوهرة عشان تفك الثنائي'); return false; }
           const m = me_(); if (!m) return true;
-          pay(BREAK); pubR('_fo/' + m.nid + '/' + myNid(), { t: 'brm', ts: Date.now() });
+          pay(BREAK); fee('bfbrk', BREAK, m.nid); pubR('_fo/' + m.nid + '/' + myNid(), { t: 'brm', ts: Date.now() });
           setMe(null); note('💔 فكّيت الثنائي مع ' + m.n + ' — اتخصم منك ' + BREAK + ' 💎');
           return true;
         }, null);
@@ -3803,7 +3867,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
           const q = out()[other];
           if (q && !me_()) {
             delete out()[other]; pfStoreSave(KOUT);
-            setMe({ nid: other, n: cl(o.fn || q.n), av: cleanAv(o.av), ts: Date.now() });
+            fee('bf', q.paid || 0, other); setMe({ nid: other, n: cl(o.fn || q.n), av: cleanAv(o.av), ts: Date.now() });
             try { SoundFX.playWin(); } catch (e) { }
             note('💞 ' + cl(o.fn || q.n) + ' وافق — بقيتوا ثنائي!');
           } else { pubR('_fo/' + other + '/' + myNid(), { t: 'bfail', ts: Date.now() }); }
@@ -3816,13 +3880,13 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         } else if (o.t === 'brm') {
           const m = me_();
           if (m && m.nid === other) {
-            if (!free()) player.gems = Math.max(0, (player.gems || 0) - BREAK); gemsUI();
+            if (!free()) player.gems = Math.max(0, (player.gems || 0) - BREAK); gemsUI(); fee('bfbrk', BREAK, other);
             setMe(null); note('💔 ' + m.n + ' فكّ الثنائي — اتخصم منك ' + BREAK + ' 💎');
           }
         }
       }
       setInterval(() => { try { showNext(); } catch (e) { } }, 5000);
-      return { tap, state, partnerOf, partnerAvatar, findEnt, mine, onMsg, showNext };
+      return { tap, state, partnerOf, partnerAvatar, findEnt, mine, onMsg, showNext, _fee: fee, _flush: flush, _claim: claim };
     })();
     window.BF = BF;
     function pfActBf() { SoundFX.playPop(); BF.tap(currentProfileEntity); }
@@ -7804,7 +7868,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     //   - مدة الدور 20 ثانية، ومن ينسحب/يفصل/يتأخر بيخسر
     //   - الرسايل بتتبعت على نفس قناة الأونلاين (MQTT) كأحداث xo*
     // =========================================================================
-    const XO_STAKE = 2500, XO_WIN = 5000, XO_TURN_SEC = 20, XO_PAIR_CAP = 5, XO_RANK_TOP = 50;
+    const XO_STAKE = 2500, XO_WIN = 5000, XO_TURN_SEC = 20, XO_PAIR_CAP = 5, XO_RANK_TOP = 100;
     const xo = { games: new Map(), my: null, view: 'lobby', ann: null, tick: null, hb: null, rt: null, joinT: null, waitT: null, rank: null, top3: {}, cheat: null, devSeen: false };
     const xoFmt = n => Number(n || 0).toLocaleString('en-US');
     const XO_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -8007,7 +8071,8 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       try { await db.collection('xo_matches_' + mk).doc(m.gid).set(doc, { merge: true }); } catch (e) { }
       const ref = db.collection('xo_rank_' + mk).doc(uid);
       const base = { uid, nid: myNid, name: side.n, ts: Date.now() };
-      if (m.res !== 'win') { try { await ref.set(Object.assign({}, base, { wins: FV.increment(0), losses: FV.increment(1), games: FV.increment(1) }), { merge: true }); } catch (e) { } return; }
+      const gInc = (m.oppDv && m.oppDv === xoDev()) ? 0 : 1;   // ماتش ضد حساب من نفس الجهاز مش بيتحسب في التصنيف
+      if (m.res !== 'win') { try { await ref.set(Object.assign({}, base, { wins: FV.increment(0), losses: FV.increment(1), games: FV.increment(gInc) }), { merge: true }); } catch (e) { } return; }
       let counted = true, why = '';
       if (m.oppDv && m.oppDv === xoDev()) { counted = false; why = 'نفس الجهاز'; }
       else if (m.why && m.why !== 'normal' && m.totalMoves < 4) { counted = false; why = 'انسحاب سريع'; }
@@ -8023,7 +8088,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         } catch (e) { counted = true; }
       }
       m.rank = { counted, why };
-      try { await ref.set(Object.assign({}, base, { wins: FV.increment(counted ? 1 : 0), losses: FV.increment(0), games: FV.increment(1) }), { merge: true }); } catch (e) { }
+      try { await ref.set(Object.assign({}, base, { wins: FV.increment(counted ? 1 : 0), losses: FV.increment(0), games: FV.increment(gInc) }), { merge: true }); } catch (e) { }
       xo.rank = null; xoRefresh(true);
     }
     async function xoSeenDevice() {
@@ -8038,9 +8103,14 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       if (xo.rank && xo.rank.loading) return;
       xo.rank = { loading: true, t: Date.now(), rows: [] }; xoRefresh(true);
       try {
-        const sn = await db.collection('xo_rank_' + xoMonth()).orderBy('wins', 'desc').limit(XO_RANK_TOP).get();
-        const rows = sn.docs.map(d => d.data()).filter(r => (r.wins || 0) > 0)
-          .sort((a, b) => (b.wins || 0) - (a.wins || 0) || (a.games || 0) - (b.games || 0));
+        const sn = await db.collection('xo_rank_' + xoMonth()).orderBy('games', 'desc').limit(XO_RANK_TOP).get();
+        // التصنيف بعدد مرات اللعب: كل اللي لعبوا بيظهروا، واللي بيلعب أكتر بيطلع مراكز
+        const rows = sn.docs.map(d => d.data()).filter(r => (r.games || 0) > 0)
+          .sort((a, b) => (b.games || 0) - (a.games || 0) || (b.wins || 0) - (a.wins || 0) || (a.ts || 0) - (b.ts || 0));
+        const PK = 'marhab_xo_pos_' + xoMonth(); let prev = {}, cur = {};
+        try { prev = JSON.parse(localStorage.getItem(PK) || '{}') || {}; } catch (e) { }
+        rows.forEach((r, i) => { cur[r.uid] = i + 1; r.mv = prev[r.uid] ? prev[r.uid] - (i + 1) : 0; });
+        if (force) { try { localStorage.setItem(PK, JSON.stringify(cur)); } catch (e) { } }
         const top3 = {}; rows.slice(0, 3).forEach((r, i) => { if (r.nid) top3[r.nid] = i + 1; });
         let mine = null; const uid = likeUid();
         const inList = rows.findIndex(r => r.uid === uid);
@@ -8051,16 +8121,23 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     }
     function xoOpenRank() { xo.view = 'rank'; xoLoadRank(true); xoRender(); }
     function xoBack() { xo.view = 'lobby'; xoRender(); }
-    // 🛡️ كشف الغش (للأدمن): تبادل فوز، نفس الجهاز، حسابات متعددة، انسحابات سريعة، تضارب النتايج
-    async function xoCheatScan() {
-      const db = likeDb(); if (!db) { xo.cheat = { err: 1 }; xoRefresh(true); return; }
-      xo.cheat = { loading: true }; xoRefresh(true);
+    // 🛡️ كشف الغش (للأدمن): بيشتغل لوحده كل شوية — بيقرأ الماتشات الجديدة بس من الـ API ويراجع اللعب والحسابات باستمرار
+    const XO_CHEAT_HI = 40;
+    async function xoCheatScan(silent) {
+      const db = likeDb();
+      if (!db) { if (!silent) { xo.cheat = { err: 1 }; xoRefresh(true); } return; }
+      if (xo.cheatBusy) return; xo.cheatBusy = true;
+      if (!silent) { xo.cheat = { loading: true }; xoRefresh(true); }
       const mk = xoMonth(), who = {}, pairs = {};
       const P = (nid, name, uid) => (who[nid || uid] = who[nid || uid] || { nid, name, uid, score: 0, why: [] });
       const flag = (o, pts, txt) => { o.score += pts; if (o.why.length < 6 && !o.why.includes(txt)) o.why.push(txt); };
       try {
-        const ms = (await db.collection('xo_matches_' + mk).limit(600).get()).docs.map(d => d.data());
-        const quick = {};
+        const C = (xo.cm && xo.cm.mk === mk) ? xo.cm : (xo.cm = { mk, map: new Map(), last: 0, devT: 0, dev: [] });
+        const col = db.collection('xo_matches_' + mk);
+        const q = C.last ? col.where('ts', '>', C.last).orderBy('ts').limit(400) : col.orderBy('ts', 'desc').limit(600);
+        (await q.get()).docs.forEach(d => { const x = d.data(); C.map.set(d.id, x); if ((x.ts || 0) > C.last) C.last = x.ts; });
+        if (Date.now() - C.devT > 900000) { C.devT = Date.now(); try { C.dev = (await db.collection('xo_dev').limit(300).get()).docs.map(d => d.data()); } catch (e) { } }
+        const ms = Array.from(C.map.values()), quick = {};
         ms.forEach(g => {
           const a = g.a, b = g.b; if (!a && !b) return;
           const A = a && P(a.nid, a.n, a.uid), B = b && P(b.nid, b.n, b.uid);
@@ -8078,15 +8155,27 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
           if (pr.n > XO_PAIR_CAP) { flag(pr.A, 12, 'لعب ' + pr.n + ' ماتشات ضد نفس اللاعب'); flag(pr.B, 12, 'لعب ' + pr.n + ' ماتشات ضد نفس اللاعب'); }
           if (pr.n >= 4 && top >= pr.n - 1) { const wk = Object.keys(pr.w).find(k => pr.w[k] === top), win = (pr.A.nid || pr.A.uid) === wk ? pr.A : pr.B; flag(win, 30, 'فاز ' + top + ' من ' + pr.n + ' على نفس اللاعب (تبادل فوز؟)'); }
         });
-        try {
-          (await db.collection('xo_dev').limit(400).get()).docs.forEach(d => {
-            const x = d.data(); if ((x.uids || []).length >= 2) (x.uids || []).forEach((u, i) => { const o = P((x.nids || [])[i], (x.names || [])[i], u); flag(o, 35, 'حسابات متعددة على نفس الجهاز (' + x.uids.length + ')'); });
-          });
-        } catch (e) { }
-        xo.cheat = { rows: Object.values(who).filter(o => o.score >= 12).sort((a, b) => b.score - a.score).slice(0, 40), n: ms.length };
+        (C.dev || []).forEach(x => { if ((x.uids || []).length >= 2) (x.uids || []).forEach((u, i) => { const o = P((x.nids || [])[i], (x.names || [])[i], u); flag(o, 35, 'حسابات متعددة على نفس الجهاز (' + x.uids.length + ')'); }); });
+        const rows = Object.values(who).filter(o => o.score >= 12).sort((a, b) => b.score - a.score).slice(0, 40);
+        xo.cheat = { rows, n: ms.length };
+        // علامة 🚩 قدام اسم المشتبه في التصنيف + نقطة حمرا على الكأس + إشعار أول ما حد يتمسك
+        const fl = {}, hi = rows.filter(o => o.score >= XO_CHEAT_HI);
+        hi.forEach(o => { if (o.nid) fl[o.nid] = 1; if (o.uid) fl[o.uid] = 1; });
+        xo.flags = fl; xo.flagCount = hi.length;
+        let seen = {}; try { seen = JSON.parse(localStorage.getItem('marhab_xo_cheat_seen') || '{}') || {}; } catch (e) { }
+        const fresh = hi.filter(o => !seen[mk + ':' + (o.nid || o.uid)]);
+        fresh.forEach(o => { seen[mk + ':' + (o.nid || o.uid)] = 1; });
+        if (fresh.length) {
+          try { localStorage.setItem('marhab_xo_cheat_seen', JSON.stringify(seen)); } catch (e) { }
+          if (fresh.length <= 2) fresh.forEach(o => gameNote('🚨 اتمسك لاعب بيغش في XO: ' + String(o.name || '؟') + (o.nid ? ' #' + o.nid : '') + ' — ' + (o.why[0] || ''), 'green'));
+          else gameNote('🚨 اتمسك ' + fresh.length + ' لاعبين بيغشوا في XO — افتح تصنيف XO وشوف 🚩', 'green');
+          try { SoundFX.playPop(); } catch (e) { }
+        }
       } catch (e) { xo.cheat = { err: 1 }; }
+      xo.cheatBusy = false;
       xoRefresh(true);
     }
+    setInterval(() => { try { if (player.isTrueAdmin && likeUid() && !xo.cheatBusy && Date.now() - (xo.cheatLast || 0) > 90000) { xo.cheatLast = Date.now(); xoCheatScan(true); } } catch (e) { } }, 20000);
     function xoOpenCheat() { if (!player.isTrueAdmin) return; xo.view = 'cheat'; xoCheatScan(); xoRender(); }
 
     // ---------------- الواجهة ----------------
@@ -8112,7 +8201,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       if (xo.view === 'cheat' && !busy && player.isTrueAdmin) { xoHead('cheat'); return xoRenderCheat(body); }
       xoHead('lobby'); xoSeenDevice();
       if (!xo.rank) xoLoadRank();
-      const wallet = `<div class="xo-top"><div class="xo-wal"><span>رصيدك</span><b>🪙 ${xoFmt(player.coins)}</b></div>${busy ? '' : '<button type="button" class="xo-cup" onclick="xoOpenRank()" aria-label="التصنيف" title="التصنيف"><svg viewBox="0 0 40 40"><path d="M11 6h18v10c0 6-4 10-9 10s-9-4-9-10z" fill="#fde047" stroke="#b45309" stroke-width="2"/><path d="M11 9H5c0 6 2 9 6 10M29 9h6c0 6-2 9-6 10" fill="none" stroke="#f59e0b" stroke-width="2.4"/><rect x="17" y="26" width="6" height="5" fill="#f59e0b"/><rect x="12" y="31" width="16" height="4" rx="1.5" fill="#b45309"/><path d="M20 10l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff7cc"/></svg></button>'}</div>`;
+      const wallet = `<div class="xo-top"><div class="xo-wal"><span>رصيدك</span><b>🪙 ${xoFmt(player.coins)}</b></div>${busy ? '' : '<button type="button" class="xo-cup" onclick="xoOpenRank()" aria-label="التصنيف" title="التصنيف"><svg viewBox="0 0 40 40"><path d="M11 6h18v10c0 6-4 10-9 10s-9-4-9-10z" fill="#fde047" stroke="#b45309" stroke-width="2"/><path d="M11 9H5c0 6 2 9 6 10M29 9h6c0 6-2 9-6 10" fill="none" stroke="#f59e0b" stroke-width="2.4"/><rect x="17" y="26" width="6" height="5" fill="#f59e0b"/><rect x="12" y="31" width="16" height="4" rx="1.5" fill="#b45309"/><path d="M20 10l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff7cc"/></svg>' + (player.isTrueAdmin && xo.flagCount ? '<i class="xr-dot"></i>' : '') + '</button>'}</div>`;
       if (m && (m.phase === 'playing' || m.phase === 'over')) return xoRenderGame(body, m);
       if (m && m.phase === 'joining') {
         body.innerHTML = wallet + `<div class="xo-wait"><div class="xo-spin"></div><div class="xo-t">بندخل لعبة ${escapeHtml(m.name)}…</div><div class="xo-s">في انتظار تأكيد صاحب اللعبة</div></div>`;
@@ -8135,22 +8224,25 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       xoAvatarPaint(body);
     }
     function xoRenderRank(body) {
-      const R = xo.rank || { loading: true, rows: [] }, uid = likeUid();
-      const mk = xoMonth(), mn = XO_MONTHS[new Date().getMonth()] + ' ' + new Date().getFullYear();
-      let h = `<div class="xo-mon"><b>${mn}</b><span>باقي ${xoDaysLeft()} يوم على نهاية الموسم</span></div>`;
+      const R = xo.rank || { loading: true, rows: [] }, uid = likeUid(), adm = !!player.isTrueAdmin, fl = xo.flags || {};
+      const mn = XO_MONTHS[new Date().getMonth()] + ' ' + new Date().getFullYear();
+      const nm = (r, n) => escapeHtml(String(r.name || 'لاعب').slice(0, n));
+      const flag = r => (adm && (fl[r.nid] || fl[r.uid])) ? '<i class="xr-fl" title="مشتبه فيه بالغش">🚩</i>' : '';
+      let h = `<div class="xr-hd"><b>${mn}</b><span>باقي ${xoDaysLeft()} يوم على نهاية الموسم</span></div>`;
       if (R.loading) h += '<div class="xo-wait" style="padding:30px 6px"><div class="xo-spin"></div><div class="xo-s" style="margin-top:10px">بنحمّل التصنيف…</div></div>';
       else if (R.err) h += '<div class="xo-empty">التصنيف مش متاح دلوقتي 😕<br><small>اتأكد من النت وجرّب تاني</small></div>';
-      else if (!R.rows.length) h += '<div class="xo-empty">لسه مفيش حد كسب الشهر ده 🏁<br><small>اكسب ماتش وكن أول اسم في التصنيف!</small></div>';
+      else if (!R.rows.length) h += '<div class="xo-empty">لسه مفيش حد لعب الشهر ده 🏁<br><small>العب ماتش وكن أول اسم في التصنيف!</small></div>';
       else {
         const t = R.rows.slice(0, 3);
-        const pod = [t[1], t[0], t[2]].map((r, i) => { const rk = [2, 1, 3][i]; return r ? `<div class="xo-pd p${rk}">${xoBadge(rk, rk === 1 ? 34 : 28)}<b>${escapeHtml(String(r.name || '').slice(0, 12))}</b><span>${r.wins || 0} فوز</span></div>` : '<div class="xo-pd"></div>'; }).join('');
-        h += `<div class="xo-podium">${pod}</div><div class="xo-rl">` +
-          R.rows.map((r, i) => `<div class="xo-rr ${r.uid === uid ? 'me' : ''}"><em>${i + 1}</em><b>${escapeHtml(String(r.name || '').slice(0, 14))}${i < 3 ? xoBadge(i + 1, 15) : ''}</b><span>${r.wins || 0} 🏆</span></div>`).join('') + '</div>';
+        const pod = [t[1], t[0], t[2]].map((r, i) => { const rk = [2, 1, 3][i]; return r ? `<div class="xr-pd p${rk}">${xoBadge(rk, rk === 1 ? 34 : 28)}<b>${nm(r, 12)}${flag(r)}</b><span>${r.games || 0} لعبة</span></div>` : '<div class="xr-pd"></div>'; }).join('');
+        const mv = r => r.mv > 0 ? `<i class="xr-mv up">▲${r.mv}</i>` : r.mv < 0 ? `<i class="xr-mv dn">▼${-r.mv}</i>` : '<i class="xr-mv"></i>';
+        h += `<div class="xr-podium">${pod}</div><div class="xr-cols"><span></span><span>اللاعب</span><span></span><span>ألعاب</span><span>فوز</span></div><div class="xr-list">` +
+          R.rows.map((r, i) => `<div class="xr-r ${r.uid === uid ? 'me' : ''}"><em>${i + 1}</em><b>${nm(r, 14)}${flag(r)}</b>${mv(r)}<span>${r.games || 0}</span><u>${r.wins || 0}</u></div>`).join('') + '</div>';
       }
-      if (R.mine) h += `<div class="xo-rr me" style="margin-top:6px"><em>—</em><b>${escapeHtml(String(R.mine.name || '').slice(0, 14))} (إنت)</b><span>${R.mine.wins || 0} 🏆</span></div>`;
-      h += '<div class="xo-note">التصنيف بعدد مرات الفوز خلال الشهر • أول 3 مراكز ليهم شارة • بيتصفّر أول كل شهر<br>الفوز على نفس اللاعب أو من نفس الجهاز مش بيتحسب بلا حدود</div>';
-      h += `<button type="button" class="xo-btn" onclick="xoBack()">⬅️ رجوع للعبة</button>`;
-      if (player.isTrueAdmin) h += '<button type="button" class="xo-btn ghost sm" onclick="xoOpenCheat()">🛡️ كشف الغش (أدمن)</button>';
+      if (R.mine) h += `<div class="xr-r me" style="margin-top:6px"><em>—</em><b>${nm(R.mine, 14)} (إنت)</b><i class="xr-mv"></i><span>${R.mine.games || 0}</span><u>${R.mine.wins || 0}</u></div>`;
+      h += '<div class="xr-note">التصنيف بعدد الألعاب اللي لعبتها خلال الشهر • كل ما تلعب أكتر بتطلع مراكز • الأسهم بتوريك التغيير من آخر مرة فتحت فيها • بيتصفّر أول كل شهر</div>';
+      h += `<button type="button" class="xo-btn ghost" onclick="xoBack()">⬅️ رجوع للعبة</button>`;
+      if (adm) h += `<button type="button" class="xo-btn ghost sm" onclick="xoOpenCheat()">🛡️ كشف الغش${xo.flagCount ? ' (' + xo.flagCount + ' مشتبه 🚩)' : ''}</button>`;
       body.innerHTML = h;
     }
     function xoRenderCheat(body) {
