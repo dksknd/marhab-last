@@ -210,6 +210,11 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
     .marhab-chat-well.whisper-on #whisperChip { display:flex; }
     .marhab-chat-well.whisper-on #chatInput { color:#fff !important; }
     .marhab-chat-well.whisper-on #chatInput::placeholder { color:#f1f5f9; }
+    /* 🎨 لون الكلام: خانة الكتابة بتاخد لون البطاقة + علامة النجمة (X) ع اليمين */
+    .marhab-chat-well.cw-col:not(.whisper-on):not(.banned){background:var(--cw-fill);border-color:var(--cw-border);box-shadow:inset 0 3px 6px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06)}
+    .marhab-chat-well.cw-col.cw-star:not(.whisper-on):not(.banned)::after{content:"";position:absolute;right:10px;bottom:3px;width:26px;height:26px;pointer-events:none;background:var(--cw-star);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path d='M20 1 L24 16 L39 20 L24 24 L20 39 L16 24 L1 20 L16 16 Z' fill='black'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path d='M20 1 L24 16 L39 20 L24 24 L20 39 L16 24 L1 20 L16 16 Z' fill='black'/></svg>") center/contain no-repeat;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+    .marhab-chat-well.cw-col.cw-star:not(.whisper-on):not(.banned) #chatInput{padding-right:26px}
+    .marhab-chat-well.cw-col:not(.whisper-on):not(.banned) #chatInput::placeholder{color:var(--cw-text);opacity:.7}
     .dock-icon-btn {
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
     }
@@ -7357,7 +7362,17 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     }
     function applyChatInputColor() {
       const inp = document.getElementById('chatInput');
-      if (inp) inp.style.color = chatColorKey ? CHAT_COLORS[chatColorKey].text : '';
+      const well = document.getElementById('chatWell');
+      const c = chatColorKey ? CHAT_COLORS[chatColorKey] : null;
+      const STAR = { green: '#f97316', gold: '#4d9a1e', slate: '#22d3ee', black: '#f59e0b', red: '#fde68a', pink: '#7e22ce', dark: '#a1a1aa', orange: '#111111' };
+      if (inp) inp.style.color = c ? c.textC : '';
+      if (well) {
+        well.classList.toggle('cw-col', !!c); well.classList.toggle('cw-star', chatColorKey === 'orange');
+        if (c) {
+          well.style.setProperty('--cw-fill', c.fill); well.style.setProperty('--cw-border', c.border);
+          well.style.setProperty('--cw-text', c.textC); well.style.setProperty('--cw-star', STAR[chatColorKey] || c.decoC || '#f59e0b');
+        }
+      }
     }
     function setChatColor(key) {
       if (key && !canUseChatColor(key)) { SoundFX.playPop(); const cn = CARD_NOTE[CHAT_COLOR_CARD[key]]; gameNote('يجب الحصول على ' + cn.t + ' أولاً', cn.k); return; }
