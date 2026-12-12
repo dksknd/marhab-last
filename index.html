@@ -7365,12 +7365,13 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       const well = document.getElementById('chatWell');
       const c = chatColorKey ? CHAT_COLORS[chatColorKey] : null;
       const STAR = { green: '#f97316', gold: '#4d9a1e', slate: '#22d3ee', black: '#f59e0b', red: '#fde68a', pink: '#7e22ce', dark: '#a1a1aa', orange: '#111111' };
-      if (inp) inp.style.color = c ? c.text : '';
+      const DARKBAR = ['slate', 'black', 'dark'].indexOf(chatColorKey) >= 0;   // الشريط بيتلون والخط بيفضل زي ما هو (أبيض بس على الألوان الغامقة عشان يبان)
+      if (inp) inp.style.color = DARKBAR ? '#ffffff' : '';
       if (well) {
         well.classList.toggle('cw-col', !!c); well.classList.toggle('cw-star', chatColorKey === 'orange');
         if (c) {
           well.style.setProperty('--cw-fill', c.fill); well.style.setProperty('--cw-border', c.border);
-          well.style.setProperty('--cw-text', c.text); well.style.setProperty('--cw-star', STAR[chatColorKey] || c.decoC || '#f59e0b');
+          well.style.setProperty('--cw-text', DARKBAR ? '#ffffff' : '#64748b'); well.style.setProperty('--cw-star', STAR[chatColorKey] || c.decoC || '#f59e0b');
         }
       }
     }
