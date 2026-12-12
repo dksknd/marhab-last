@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار اللعبة</title>
+<style>
+body{margin:0;background:#fff;color:#111;font:14px/1.7 sans-serif}
+#log{padding:10px;white-space:pre-wrap;word-break:break-all;direction:ltr;text-align:left;font:12px/1.6 monospace;max-height:42vh;overflow:auto;background:#f3f3f3}
+iframe{width:100%;height:55vh;border:2px solid #888;background:#fff}
+.ok{color:#087f23}.bad{color:#c62828;font-weight:bold}
+</style></head><body>
+<div id="log"></div>
+<iframe id="f"></iframe>
+<script>
+var L=document.getElementById('log');
+function log(t,c){var d=document.createElement('div');if(c)d.className=c;d.textContent=t;L.appendChild(d);L.scrollTop=L.scrollHeight}
+window.__dbg=function(t){log(t,'bad')};
+log('test page loaded OK','ok');
+fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(async function(r){
+  log('index.html status: '+r.status+'  type: '+r.headers.get('content-type'),r.ok?'ok':'bad');
+  var t=await r.text();
+  log('length: '+t.length+' chars');
+  log('starts: '+JSON.stringify(t.slice(0,40)));
+  log('ends: '+JSON.stringify(t.slice(-30)));
+  log(/<\/html>\s*$/i.test(t)?'file complete (ends with </html>)':'FILE TRUNCATED / NOT COMPLETE','bad'===''?'':(/<\/html>\s*$/i.test(t)?'ok':'bad'));
+  var hook='<script>window.addEventListener("error",function(e){parent.__dbg(e.message?("JS ERROR: "+e.message+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno):("FILE NOT LOADED: "+(e.target&&(e.target.src||e.target.href)||"?")))},true);window.addEventListener("unhandledrejection",function(e){parent.__dbg("REJECT: "+(e.reason&&e.reason.message||e.reason))});<\/script>';
+  t=t.replace(/<head>/i,'<head><base href="'+location.href.replace(/[^\/]*$/,'')+'">'+hook);
+  document.getElementById('f').srcdoc=t;
+  setTimeout(function(){
+    try{var d=document.getElementById('f').contentDocument;
+      log('after 12s: html class="'+d.documentElement.className+'" body children='+d.body.children.length+' mtState='+document.getElementById('f').contentWindow.__mtState);
+    }catch(e){log('cannot inspect: '+e.message,'bad')}
+  },12000);
+}).catch(function(e){log('FETCH FAILED: '+e.message,'bad')});
+</script></body></html>
