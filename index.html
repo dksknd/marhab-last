@@ -3558,7 +3558,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       const owned = (entity.cards || []).filter(k => WHISPER_CARDS_META[k]);
       const cards = CARD_ORDER.filter(k => owned.includes(k)).map(k => ({ key: k, img: CARD_IMGS[k], title: WHISPER_CARDS_META[k].title, desc: WHISPER_CARDS_META[k].desc }));
       const stickers = Array.from(new Set([].concat(entity.stickers || [], StoreGrants.stickerKeys(entity), (typeof mpState !== 'undefined' && mpState._sk && mpState._sk[entity.id]) || []))).filter(k => STICKERS_META[k]).map(k => ({ key: k, img: STICKERS_META[k].img, title: STICKERS_META[k].title, desc: STICKERS_META[k].desc }));
-      const jobKeys = Array.from(new Set(entity.id === 'player' ? (player.isTrueAdmin ? ['admin', 'mod', 'press', 'photo', 'guide', 'director', 'painter', 'actor'] : ownedJobCards().concat(['member'])) : [entity.role || 'member'].concat(Array.isArray(entity.jobCards) ? entity.jobCards : [], (typeof mpState !== 'undefined' && mpState._jc && mpState._jc[entity.id]) || [], ['member']))).filter(k => JOB_CARDS_META[k]);
+      const jobKeys = Array.from(new Set(entity.id === 'player' ? (player.isTrueAdmin ? ['admin', 'mod', 'press', 'photo', 'guide', 'director', 'painter', 'actor'] : ownedJobCards().concat(['member'])) : [entity.role || 'member'].concat(Array.isArray(entity.jobCards) ? entity.jobCards : [], (typeof mpState !== 'undefined' && mpState._jc && mpState._jc[entity.id]) || [], ['member']))).filter(k => JOB_CARDS_META[k] && !(k === 'guide' && entity.id !== 'player' && !String(entity.id).startsWith('remote_')));
       const jobs = jobKeys.filter(k => k !== 'member').map(k => { const m = JOB_CARDS_META[k] || JOB_CARDS_META.member; return { key: 'job_' + k, img: jobCardImg(k), title: m.title, desc: m.desc }; });
       const extTiles = window.ExtShop ? ExtShop.tiles(entity, ['cards']) : [];
       const extStickers = window.ExtShop ? ExtShop.tiles(entity, ['stickers']) : [];
@@ -4066,6 +4066,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     }
 
     function openProfileModal(entity) {
+      if (entity && entity !== player && npcs.includes(entity) && !String(entity.id).startsWith('remote_')) return;   // البوتات ملهاش بروفايل
       if (!entity) return;
       currentProfileEntity = entity;
       SoundFX.playPop();
@@ -4616,7 +4617,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       else if (typeof ent.id === 'string' && ent.id.indexOf('remote_') === 0) {
         const jb = (typeof mpState !== 'undefined' && mpState._jb) ? mpState._jb[ent.id] : null;
         keys = Array.isArray(jb) ? jb.slice() : [];
-              } else keys = [ent.role].concat(Array.isArray(ent.jobCards) ? ent.jobCards : []);
+              } else keys = [ent.role].concat(Array.isArray(ent.jobCards) ? ent.jobCards : []).filter(k => k !== 'guide');
       return Array.from(new Set(keys)).filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(JOB_BADGE_IMG, k)).map(k => {
         const rc = (typeof ROLES_CONFIG !== 'undefined' && ROLES_CONFIG[k]) || null;
         const t = rc ? rc.title : k;
@@ -6790,7 +6791,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     // MODERATOR REPORTS SYSTEM & CHAT LOG ACTIONS (PROFILE / REPORT)
     // =========================================================================
     const modReportsQueue = [];
-    const RP_PLACES = { airport: 'مطار مرحب', burhan: 'دكان برهان', mycafe: 'المقهى', marhabx: 'مرحب إكس', jada1: 'جادة رقم 1', jada2: 'جادة رقم 2', jada3: 'جادة رقم 3', morchedy_office: 'مكتب المرشدين', plaza: 'ساحة مرحب' };
+    const RP_PLACES = { hotel: 'فندق مرحب', salon: 'كوافير مرحب', mall: 'مركز مرحب للتسوق', airport: 'مطار مرحب', burhan: 'دكان برهان', mycafe: 'المقهى', marhabx: 'مرحب إكس', jada1: 'جادة رقم 1', jada2: 'جادة رقم 2', jada3: 'جادة رقم 3', morchedy_office: 'مكتب المرشدين', plaza: 'ساحة مرحب' };
     const rpPlaceLabel = id => RP_PLACES[id] || 'مكان غير معروف';
 
     function updateReportsBadgeCount() {
@@ -7695,14 +7696,15 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     // امشي لحد النقطة وبعدين نفّذ الإجراء (دخول جادة تانية مثلاً)
     function walkThen(tr, tc, action) {
       standUpEntity(player); player.targetSeat = null; player.onArrive = null;
-      if (player.equippedItem && INSTANT_TELEPORT_ITEMS.has(player.equippedItem)) { action(); return; }
-      const pth = pathNearPoint(tr, tc);
-      if (pth === null) { action(); return; }
+            const pth = pathNearPoint(tr, tc);
+      if (pth === null) { showToast('🚶 مش قادر أوصل للمكان ده، قرّب شوية'); return; }
       if (!pth.length) { action(); return; }
       clickIndicator = { r: pth[pth.length - 1].r, c: pth[pth.length - 1].c, alpha: 1.0 };
       const _end = pth[pth.length - 1];
       player.path = pth; player.onArrive = () => { if (Math.hypot(_end.r - player.r, _end.c - player.c) < 0.5) action(); }; SoundFX.playStep();
     }
+    // امشي لحد الباب اللي ضغطت عليه (wy تحت الضغطة شوية = الأرض) وبعدين نفّذ
+    function walkToClick(wx, wy, action) { const g = isoToGrid(wx, wy + 45); walkThen(g.exactR, g.exactC, action); }
     // امشي لحد الكرسي وبعدين اقعد عليه
     function walkToSeat(seat) {
       standUpEntity(player); player.targetSeat = null; player.onArrive = null;
@@ -7713,8 +7715,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         try { Achv.inc('sits'); } catch (e) { }
         SoundFX.playSit();
       };
-      if (player.equippedItem && INSTANT_TELEPORT_ITEMS.has(player.equippedItem)) { sit(); return; }
-      let pth = findWalkPath(player.r, player.c, gridToCell(seat.r), gridToCell(seat.c));
+            let pth = findWalkPath(player.r, player.c, gridToCell(seat.r), gridToCell(seat.c));
       if (!pth.length) {
         if (Math.hypot(seat.r - player.r, seat.c - player.c) < 0.7) { sit(); return; }
         pth = pathNearPoint(seat.r, seat.c);
@@ -9178,6 +9179,8 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
           if (npc.requestBot) { SoundFX.playPop(); openGuideRequestDialog(); return; }
           if (npc.giftBot) { claimXGift(); return; }
           if (PLACE === MORCHEDY_OFFICE_PLACE && String(npc.id).startsWith('office_staff_') && npc.id !== 'office_staff_xgift') { SoundFX.playPop(); openRealEstate(npc); return; }
+          if (npc.id === 'office_staff_barber') { openFishermanShop('barber'); return; }
+          if (!String(npc.id).startsWith('remote_')) continue;   // البوتات ملهاش بروفايل
           openProfileModal(npc);
           return;
         }
@@ -9188,12 +9191,12 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         if (Math.abs(worldX - iso.x) < 14 && worldY > iso.y - 74 && worldY < iso.y + 4) { openProfileModal(player); return; } }
 
       // مطار مرحب: الضغط على لافتة MARHAB في جادة 1 + البوابات جوه المطار
-      if (PLACE === PLACES && PLACES.xBoothAt(worldX, worldY)) { tryEnterMarhabX(); return; }
+      if (PLACE === PLACES && PLACES.xBoothAt(worldX, worldY)) { walkToClick(worldX, worldY, tryEnterMarhabX); return; }
       if (PLACE === MARHABX_PLACE && MARHABX_PLACE.labelAt(worldX, worldY)) { claimXGift(); return; }
-      if (PLACE === MARHABX_PLACE && MARHABX_PLACE.exitAt(worldX, worldY)) { exitMarhabX(); return; }
-      if (PLACE === BURHAN_PLACE && BURHAN_PLACE.exitAt(worldX, worldY)) { exitBurhan(); return; }
-      if (PLACE === MYCAFE_PLACE && MYCAFE_PLACE.exitAt(worldX, worldY)) { exitMyCafe(); return; }
-      if (PLACE === PLACES && PLACES.signAt(worldX, worldY)) { tryEnterAirport(); return; }
+      if (PLACE === MARHABX_PLACE && MARHABX_PLACE.exitAt(worldX, worldY)) { walkToClick(worldX, worldY, exitMarhabX); return; }
+      if (PLACE === BURHAN_PLACE && BURHAN_PLACE.exitAt(worldX, worldY)) { walkToClick(worldX, worldY, exitBurhan); return; }
+      if (PLACE === MYCAFE_PLACE && MYCAFE_PLACE.exitAt(worldX, worldY)) { walkToClick(worldX, worldY, exitMyCafe); return; }
+      if (PLACE === PLACES && PLACES.signAt(worldX, worldY)) { walkToClick(worldX, worldY, tryEnterAirport); return; }
       if (PLACE === AIRPORT_PLACE) {
         const gateHit = AIRPORT_PLACE.gateAt(worldX, worldY);
         if (gateHit) { SoundFX.playPop(); showToast('✈️ ' + gateHit.label + ' — الرحلات قريباً!'); return; }
@@ -9214,38 +9217,50 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         }
       }
 
-      // باب/مبنى المقهى في جادة 1 → قايمة المقاهي (أمكنتي)
+      if (PLACE === SALON_PLACE && SALON_PLACE.exitAt(worldX, worldY)) { walkThen(5.7, 12.6, exitSalon); return; }
+      if (PLACE === MALL_PLACE && MALL_PLACE.exitAt(worldX, worldY)) { walkThen(5.7, 12.6, exitMall); return; }
+      if (PLACE === MALL_PLACE && MALL_PLACE.counterAt(worldX, worldY)) { walkThen(9.6, 8, () => { SoundFX.playPop(); if (window.ExtShop) ExtShop.open(); }); return; }
+    // باب فندق مرحب → ندخل اللوبي
+    if (PLACE === PLACES && hotelDoorAt(worldX, worldY)) { walkThen(5.3, 1.6, () => { loadPlace('hotel'); SoundFX.playTeleport(); showToast('🏨 أهلاً بيك في فندق مرحب!'); }); return; }
+    if (PLACE === HOTEL_PLACE && HOTEL_PLACE.exitAt(worldX, worldY)) { walkThen(4.7, 13.3, exitHotel); return; }
+    // باب/مبنى المقهى في جادة 1 → قايمة المقاهي (أمكنتي)
       const cafeCheckGrid = isoToGrid(worldX, worldY);
       if (PLACE === PLACES && ((cafeCheckGrid.r >= 1 && cafeCheckGrid.r <= 4 && cafeCheckGrid.c >= 6 && cafeCheckGrid.c <= 11) || (cafeCheckGrid.r === 5 && cafeCheckGrid.c >= 8 && cafeCheckGrid.c <= 9))) {
-        SoundFX.playPop(); openVenuesMenu(); return;
+        walkThen(5.5, 8.5, () => { SoundFX.playPop(); openVenuesMenu(); }); return;
       }
       // الدخول لمكاتب معمار المرشدي عند الضغط على المبنى أو بابه في جادا 1
       const officeCheckGrid = isoToGrid(worldX, worldY);
       if (PLACE === PLACES && ((officeCheckGrid.r >= 1 && officeCheckGrid.r <= 4 && officeCheckGrid.c >= 12 && officeCheckGrid.c <= 18) || (officeCheckGrid.r === 5 && officeCheckGrid.c === 15))) {
+      walkThen(5.5, 15, () => {
         loadPlace('morchedy_office');
         SoundFX.playTeleport();
         showToast('🏢 أهلاً بك في مكاتب معمار المرشدي للعقارات!');
-        return;
+        });
+      return;
       }
       // الخروج من مكتب العقارات إلى جادا 1 عند الضغط على منطقة الباب السفلية
       if (PLACE === MORCHEDY_OFFICE_PLACE && officeCheckGrid.r >= 15 && officeCheckGrid.c >= 10 && officeCheckGrid.c <= 13) {
+      walkThen(officeCheckGrid.exactR, officeCheckGrid.exactC, () => {
         loadPlace('jada1');
         player.r = 5;
         player.c = 15;
         centerCameraOnPlayer(true);
         SoundFX.playTeleport();
         showToast('🏙️ خرجت إلى جادا 1!');
-        return;
+        });
+      return;
       }
 
       // الخروج من المطار إلى جادة 1 عند الضغط على منطقة الباب السفلية
       if (PLACE === AIRPORT_PLACE && officeCheckGrid.c >= 13 && officeCheckGrid.r >= 5 && officeCheckGrid.r <= 8) {
+      walkThen(officeCheckGrid.exactR, officeCheckGrid.exactC, () => {
         loadPlace('jada1');
         player.r = 17; player.c = 5;
         centerCameraOnPlayer(true);
         SoundFX.playTeleport();
         showToast('🏙️ أهلاً بيك في جادة 1 — استمتع بالساحة! ✨');
-        return;
+        });
+      return;
       }
 
       // Otherwise walk or instant-teleport to tile
@@ -9698,6 +9713,7 @@ function drawFountain(time) {
         c.restore();
       };
       const wig = (c, st, ox, back, av) => {
+      if (back && (st === 'br_orange' || st === 'br_spike')) E(c, 0, -55, 14.5, 14.5, st === 'br_orange' ? '#ea580c' : '#f8fafc', INK, 1);
         const tint = (col) => { if (!back) { c.save(); c.translate(ox, 0); E(c, 0, -50, 11.5, 12.5, col, null); c.restore(); } };
         if (st === 'br_orange') {
           S(c, 'M-15 -50 Q-19 -74 -5 -73 Q-2 -80 7 -74 Q21 -72 15 -50 Q10 -61 0 -59 Q-10 -61 -15 -50 Z', G(c, -15, -78, 15, -52, '#fb923c', '#ea580c'), INK, 1.1);
@@ -9961,8 +9977,8 @@ function drawFountain(time) {
             drawHeadAcc(c, hat, fx, back, fx * 1.3);
             const brOx = fx * 1.3;
             if (hat.indexOf('br_') === 0) BRX.hat(c, hat, brOx, back, fx);
-            if (av.wigStyle) BRX.wig(c, av.wigStyle, brOx, back, av);
-            if (av.maskStyle && !back) BRX.mask(c, av.maskStyle, brOx, fx);
+            if (av.wigStyle) (av.wigStyle.startsWith('br_h_') ? drawCutHair(c, av.wigStyle, brOx, back) : BRX.wig(c, av.wigStyle, brOx, back, av));
+            if (av.maskStyle && !back) (av.maskStyle.startsWith('br_bd_') ? drawBeard(c, av.maskStyle, brOx) : BRX.mask(c, av.maskStyle, brOx, fx));
             cwHead(c, av, back, brOx);
             c.restore();
           }
@@ -10062,8 +10078,19 @@ function drawFountain(time) {
     }
     function drawCartoonCharacterNS(...a) { CharSkin.skip = true; try { return drawCartoonCharacter(...a); } finally { CharSkin.skip = false; } }
 
+    // 🪑 القعدة: دايماً بوش ظاهر للكاميرا (3/4 قدّام) زي لعبة الأصل — الضهر مبيظهرش أبداً وهو قاعد
+    function sitFrontView(ent) {
+      const d = String(ent.dir || 'SE');
+      const east = d[1] !== 'W';
+      const v = Object.create(ent);
+      v.dir = east ? 'SE' : 'SW';
+      v.mvx = east ? 0.894 : -0.894; v.mvy = 0.447;
+      v.straightFace = false; v.sideTurn = 0;
+      return v;
+    }
     function drawCartoonCharacter(c, x, y, ent, scaleOverride = 1, time = 0) {
       if (ent.isGhost && ent.id !== 'player') return;
+      if (ent.isSitting && !ent.__mounted) ent = sitFrontView(ent);
       c.save();
       if (ent.isGhost) c.globalAlpha = 0.52;
 
@@ -10140,6 +10167,8 @@ function drawFountain(time) {
       const outfit = av.outfitStyle || 'casual';
       const hat = av.hatStyle || 'none';
       const hStyle = av.hairStyle || 1;
+      // الشعر المشترى أو الطاقية بيحلّوا مكان الشعر القديم
+      const noHair = !!(av.wigStyle || av.cwWig || av.cwHat || /^(cap$|br_)/.test(av.hatStyle || ''));
       const dir = ent.dir || 'SE';
       const back = dir[0] === 'N';
       const fx = (dir === 'SE' || dir === 'NE') ? 1 : -1;
@@ -10256,7 +10285,7 @@ function drawFountain(time) {
       // ---------- الشعر الخلفي ----------
       const sway = 0;
       c.save(); upperXform(); c.translate(0, -2.8);
-      if (girl) {
+      if (girl && !noHair) {
         if (!back) {   // من الضهر الشعر كله بيترسم فوق الجسم مع الراس
           c.save(); c.scale(fx, 1);
           const hg0 = lin(0, -64, 0, -26, hair, hairD);
@@ -10307,7 +10336,7 @@ function drawFountain(time) {
         let ay = -5 + ((!ent.isSitting && fxs && (k === 0 ? -1 : 1) === (back ? -fx : fx)) ? -1.1 * (1 - wb) : 0) + mvY * STRIDE * 0.6 * rel * wb - lift * FOOT_LIFT * wb - hipDrop; // hipDrop = تثبيت القدم على الأرض
         if (ent.__mounted) { ax = hx + fx * 3.5; ay = -2.5; }
         if (horseId && !ent.isSitting && !ent.__mounted) ax += (k === 0 ? -1 : 1) * 1.8 * (1 - 0.5 * tn);   // راكب: الرجلين مفتوحين حوالين العصاية
-        const sitK = (ent.isSitting && !ent.__mounted) ? [hx + mvX * 7.4, hy + mvY * 7.4 + 0.8] : null;
+        const sitK = (ent.isSitting && !ent.__mounted) ? [hx + mvX * 7.4 + (k === 0 ? -0.9 : 0.9), hy + mvY * 7.4 + 0.8] : null;   // ركبتين مفتوحين شوية زي القعدة الطبيعية
         if (sitK) { ax = sitK[0] + mvX * 1.4; ay = sitK[1] + LEG_S - 0.4; }
         const dx = ax - hx, dy = ay - hy;
         const d = Math.hypot(dx, dy) || 0.001;
@@ -10961,7 +10990,7 @@ function drawFountain(time) {
         c.beginPath(); c.moveTo(-9, -63); c.quadraticCurveTo(-4, -68, 4, -67); c.moveTo(-11, -57); c.quadraticCurveTo(-8, -62, -4, -64); c.stroke();
         c.restore();
       };
-      if (messy) {
+      if (noHair) { /* من غير الشعر القديم */ } else if (messy) {
         mopHair();
       } else if (girl && hStyle === 1) {
         bunHair();
@@ -11023,8 +11052,8 @@ function drawFountain(time) {
       // ---------- أغراض دكان برهان (باروكات/أقنعة/قبعات داخل تكبير الراس) ----------
       { const brOx = fxs * 1.3;
         if (hat.indexOf('br_') === 0) BRX.hat(c, hat, brOx, back, fx);
-        if (av.wigStyle) BRX.wig(c, av.wigStyle, brOx, back, av);
-        if (av.maskStyle && !back) BRX.mask(c, av.maskStyle, brOx, fx);
+        if (av.wigStyle) (av.wigStyle.startsWith('br_h_') ? drawCutHair(c, av.wigStyle, brOx, back) : BRX.wig(c, av.wigStyle, brOx, back, av));
+        if (av.maskStyle && !back) (av.maskStyle.startsWith('br_bd_') ? drawBeard(c, av.maskStyle, brOx) : BRX.mask(c, av.maskStyle, brOx, fx));
         cwHead(c, av, back, brOx); }
       c.restore(); // نهاية تكبير الراس
       // أغراض اليد (القلة/الغليون) برا تكبير الراس
@@ -11147,7 +11176,7 @@ function drawFountain(time) {
     function updateEntities(dt) {
       const nowMs = Date.now();
       const allChars = [player, ...npcs].filter(ent => {
-        if ((PLACE === MORCHEDY_OFFICE_PLACE || PLACE === AIRPORT_PLACE || PLACE === MARHABX_PLACE) && ent.id !== 'player' && !String(ent.id).startsWith('office_staff_') && !String(ent.id).startsWith('airport_guide_') && !String(ent.id).startsWith('remote_')) return false;
+        if ((PLACE === MORCHEDY_OFFICE_PLACE || PLACE === AIRPORT_PLACE || PLACE === MARHABX_PLACE || PLACE === HOTEL_PLACE || PLACE === SALON_PLACE || PLACE === MALL_PLACE) && ent.id !== 'player' && !String(ent.id).startsWith('office_staff_') && !String(ent.id).startsWith('airport_guide_') && !String(ent.id).startsWith('remote_')) return false;
         return true;
       });
       allChars.forEach(ent => {
@@ -11306,12 +11335,18 @@ function drawFountain(time) {
         else if (!ci.walked && _now - ci.t0 < 450) nearTile = true;                                  // أداة انتقال فوري: يظهر لحظة وقت الضغط
         else clickIndicator = null;                                                                  // وقف: يختفي على طول
         if (nearTile) {
-          const pos = gridToIso(ci.r, ci.c), hw = CELL_W / 2, hh = CELL_H / 2;
+          const pos = gridToIso(ci.r, ci.c), pr = 1 + Math.sin(time * 5) * 0.08;
           ctx.save();
+          // مربع الأرض (معين أيزومتري بحجم مربع المشي بالظبط) بدل الدايرة
+          const hw = CELL_W / 2 * 0.94 * pr, hh = CELL_H / 2 * 0.94 * pr, rd = 3;
           ctx.beginPath();
-          ctx.moveTo(pos.x, pos.y - hh); ctx.lineTo(pos.x + hw, pos.y); ctx.lineTo(pos.x, pos.y + hh); ctx.lineTo(pos.x - hw, pos.y); ctx.closePath();
-          ctx.fillStyle = 'rgba(218, 224, 218, ' + (0.5 + Math.sin(time * 4) * 0.05).toFixed(3) + ')'; ctx.fill();
-          ctx.strokeStyle = 'rgba(244, 247, 244, 0.85)'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+          ctx.moveTo(pos.x, pos.y - hh + rd * 0.5);
+          ctx.lineTo(pos.x + hw - rd, pos.y - rd * 0.25); ctx.quadraticCurveTo(pos.x + hw, pos.y, pos.x + hw - rd, pos.y + rd * 0.25);
+          ctx.lineTo(pos.x, pos.y + hh - rd * 0.5);
+          ctx.lineTo(pos.x - hw + rd, pos.y + rd * 0.25); ctx.quadraticCurveTo(pos.x - hw, pos.y, pos.x - hw + rd, pos.y - rd * 0.25);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.26 + Math.sin(time * 4) * 0.05).toFixed(3) + ')'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
           ctx.restore();
         }
       }
@@ -11327,7 +11362,7 @@ function drawFountain(time) {
         renderList.push({ depth: p.r + p.c - 0.05, draw: () => drawProp(p, time) });
       });
 
-      const allChars = [player, ...npcs].filter(e => !e.elsewhere && !((PLACE === BURHAN_PLACE || PLACE === MYCAFE_PLACE) && e.id !== 'player' && !String(e.id).startsWith('remote_')) && !(PLACE === AIRPORT_PLACE && e.id !== 'player' && !String(e.id).startsWith('remote_') && !String(e.id).startsWith('airport_guide_')) && !(PLACE === MARHABX_PLACE && e.id !== 'player' && !String(e.id).startsWith('remote_') && !String(e.id).startsWith('office_staff_')));
+      const allChars = [player, ...npcs].filter(e => !e.elsewhere && !((PLACE === HOTEL_PLACE || PLACE === SALON_PLACE || PLACE === MALL_PLACE) && e.id !== 'player' && !/^(remote_|office_staff_)/.test(String(e.id))) && !((PLACE === BURHAN_PLACE || PLACE === MYCAFE_PLACE) && e.id !== 'player' && !String(e.id).startsWith('remote_')) && !(PLACE === AIRPORT_PLACE && e.id !== 'player' && !String(e.id).startsWith('remote_') && !String(e.id).startsWith('airport_guide_')) && !(PLACE === MARHABX_PLACE && e.id !== 'player' && !String(e.id).startsWith('remote_') && !String(e.id).startsWith('office_staff_')));
       allChars.forEach(ent => {
         if (ent !== player && window.SETT && SETT.get('hidePeople')) return;
         const iso = gridToIso(ent.r, ent.c);
@@ -11958,7 +11993,7 @@ function drawFountain(time) {
       // =====================================================================
       const RA_KEY = 'marhab_ra_defs_v1', RA_MAX = 60;
       const RA_IMG = /^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+\/=]+$/;
-      const RA_PLACES = { airport: 'مطار مرحب', marhabx: 'مرحب إكس', jada1: 'جادة 1', jada2: 'جادة 2', jada3: 'جادة 3', morchedy_office: 'مكتب المرشدين', plaza: 'ساحة مرحب' };
+      const RA_PLACES = { hotel: 'فندق مرحب', salon: 'كوافير مرحب', mall: 'مركز مرحب للتسوق', airport: 'مطار مرحب', marhabx: 'مرحب إكس', jada1: 'جادة 1', jada2: 'جادة 2', jada3: 'جادة 3', morchedy_office: 'مكتب المرشدين', plaza: 'ساحة مرحب' };
       const raCl = (v, mx) => Math.max(0, Math.min(mx, Math.round(Number(v) || 0)));
       let RA = { defs: {}, del: {} };
 
@@ -12116,7 +12151,7 @@ function drawFountain(time) {
       }
       function curPlace() {
         try {
-          if (PLACE === AIRPORT_PLACE) return 'airport';
+          if (PLACE === AIRPORT_PLACE) return 'airport'; if (PLACE === MALL_PLACE) return 'mall';
           if (PLACE === MARHABX_PLACE) return 'marhabx';
           if (PLACE === PLACES) return 'jada1';
           if (PLACE === JADA2) return 'jada2';
@@ -12312,8 +12347,8 @@ function drawFountain(time) {
       // اسم المكان الحالي (نفس ids بتاعت loadPlace)
       function placeId() {
         try {
-          if (PLACE === AIRPORT_PLACE) return 'airport';
-          if (PLACE === BURHAN_PLACE) return 'burhan';
+          if (PLACE === AIRPORT_PLACE) return 'airport'; if (PLACE === MALL_PLACE) return 'mall';
+          if (PLACE === SALON_PLACE) return 'salon'; if (PLACE === HOTEL_PLACE) return 'hotel'; if (PLACE === BURHAN_PLACE) return 'burhan';
           if (PLACE === MYCAFE_PLACE) return 'mycafe';
           if (PLACE === MARHABX_PLACE) return 'marhabx';
           if (PLACE === PLACES) return 'jada1';
@@ -12324,7 +12359,7 @@ function drawFountain(time) {
         } catch (e) { }
         return null;
       }
-      const PLACE_IDS = ['airport', 'jada1', 'jada2', 'jada3', 'morchedy_office', 'plaza', 'marhabx', 'burhan', 'mycafe'];
+      const PLACE_IDS = ['airport', 'jada1', 'jada2', 'jada3', 'morchedy_office', 'plaza', 'marhabx', 'burhan', 'hotel', 'salon', 'mall', 'mycafe'];
 
       // تنضيف أي داتا جاية من التخزين أو من ملف مستورد قبل ما تتطبق
       function apply(d, withPlace) {
@@ -13625,11 +13660,25 @@ function drawFountain(time) {
       const pt = (r, c, z = 0) => [(c - r) * W / 2, (c + r) * H / 2 - z];
       const lerp = (a, b, t) => a + (b - a) * t;
       let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-      const poly = (a, f, s, lw = 1) => { g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.stroke(); } };
-      const ell = (x, y, rx, ry, f, s) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.stroke(); } };
+      const INK = '#140f1e';
+      const poly = (a, f, s, lw = 1) => { g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); } };
+      const ell = (x, y, rx, ry, f, s, lw = 1) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.stroke(); } };
+      const lgr = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
       const fp = (f, u, z) => [lerp(f[0][0], f[1][0], u), lerp(f[0][1], f[1][1], u) - z];
-      const fq = (f, u0, u1, z0, z1, fill, st) => poly([fp(f, u0, z0), fp(f, u1, z0), fp(f, u1, z1), fp(f, u0, z1)], fill, st);
-      const ftext = (f, u, z, txt, size, col) => { const [x, y] = fp(f, u, z); g.save(); g.translate(x, y); g.transform(1, (f[1][1] - f[0][1]) / (f[1][0] - f[0][0]), 0, 1, 0, 0); g.fillStyle = col; g.font = `900 ${size}px Cairo`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 0); g.restore(); };
+      const fq = (f, u0, u1, z0, z1, fill, st, lw = 1.4) => poly([fp(f, u0, z0), fp(f, u1, z0), fp(f, u1, z1), fp(f, u0, z1)], fill, st, lw);
+      const ftext = (f, u, z, txt, size, col) => { const [x, y] = fp(f, u, z); g.save(); g.translate(x, y); g.transform(1, (f[1][1] - f[0][1]) / (f[1][0] - f[0][0]), 0, 1, 0, 0); g.fillStyle = col; g.font = `900 ${size}px Cairo, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 0); g.restore(); };
+      // مستطيل على الأرض بإحداثيات الشبكة (من غير بلاط ولا خطوط)
+      const rectP = (ra, rb, ca, cb) => [pt(ra, ca), pt(ra, cb), pt(rb, cb), pt(rb, ca)];
+      const rect = (ra, rb, ca, cb, f, s, lw) => poly(rectP(ra, rb, ca, cb), f, s, lw);
+      // بلوك مبنى: أوجه بتدرّج + حدود حبر
+      function blk(r0, c0, r1, c1, h, cl) {
+        const R0 = r0 - .5, R1 = r1 + .5, C0 = c0 - .5, C1 = c1 + .5;
+        const swf = [pt(R1, C0), pt(R1, C1)], sef = [pt(R1, C1), pt(R0, C1)];
+        poly([pt(R1, C0), pt(R1, C1), pt(R1, C1, h), pt(R1, C0, h)], lgr(swf[0][0], 0, swf[1][0], 0, [[0, cl.sw[0]], [1, cl.sw[1]]]), cl.ink || INK, 2.4);
+        poly([pt(R1, C1), pt(R0, C1), pt(R0, C1, h), pt(R1, C1, h)], lgr(sef[0][0], 0, sef[1][0], 0, [[0, cl.se[0]], [1, cl.se[1]]]), cl.ink || INK, 2.4);
+        poly([pt(R0, C0, h), pt(R0, C1, h), pt(R1, C1, h), pt(R1, C0, h)], cl.top, cl.ink || INK, 2.4);
+        return { sw: swf, se: sef };
+      }
       function box(r0, c0, r1, c1, h, col) {
         const R0 = r0 - .5, R1 = r1 + .5, C0 = c0 - .5, C1 = c1 + .5;
         poly([pt(R1, C0), pt(R1, C1), pt(R1, C1, h), pt(R1, C0, h)], col[0], col[3]);
@@ -13637,25 +13686,24 @@ function drawFountain(time) {
         poly([pt(R0, C0, h), pt(R0, C1, h), pt(R1, C1, h), pt(R1, C0, h)], col[2], col[3]);
         return { sw: [pt(R1, C0), pt(R1, C1)], se: [pt(R1, C1), pt(R0, C1)] };
       }
-      const TC = { 6: ['#1f232c', '#1b1f27'], 7: ['#6b5848', '#63513f'], 8: ['#a98a62', '#a0825b'], 9: ['#2db4ea', '#26a5dc'], 10: ['#2e3340', '#2a2f3b'], 11: ['#25502f', '#204629'], 12: ['#7a8087', '#70767d'], 13: ['#2a7aa6', '#2670a0'], 14: ['#2a303c', '#262b36'] };
-      const diamond = (r, c) => [pt(r - .5, c - .5), pt(r - .5, c + .5), pt(r + .5, c + .5), pt(r + .5, c - .5)];
-      const stripeLine = (r0, c0, r1, c1, n) => { for (let i = 0; i < n; i++) { const a = pt(lerp(r0, r1, i / n), lerp(c0, c1, i / n)), b = pt(lerp(r0, r1, (i + 1) / n), lerp(c0, c1, (i + 1) / n)); g.globalAlpha = 1 - fadeF(outDist(lerp(r0, r1, (i + .5) / n), lerp(c0, c1, (i + .5) / n))); poly([a, b, [b[0], b[1] + 6], [a[0], a[1] + 6]], i % 2 ? '#1c1c1c' : '#f2c200'); } g.globalAlpha = 1; };
-      const zebra = (rA, rB, cA, cB, alongC) => { for (let k = 0; k < 7; k++) { if (alongC) { const r = rA + k * (rB - rA) / 7; poly([pt(r, cA), pt(r, cB), pt(r + .13, cB), pt(r + .13, cA)], 'rgba(255,255,255,.92)'); } else { const c = cA + k * (cB - cA) / 7; poly([pt(rA, c), pt(rB, c), pt(rB, c + .13), pt(rA, c + .13)], 'rgba(255,255,255,.92)'); } } };
 
-      // ---------- محيط الجادة: بيكمل بره الخريطة وبيدوب تدريجياً في ضباب النهار (مفيش حافة ولا سما فاضية) ----------
+      // ---------- محيط الجادة: بيكمل بره الخريطة وبيدوب تدريجياً في ضباب الليل ----------
       const BG = '#0f1424', EXT = 14;
       const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
       const mixc = (h, f) => { if (f <= 0) return h; const a = hex2rgb(h), b = hex2rgb(BG); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`; };
       const outDist = (r, c) => Math.max(0, -r, r - 19, -c, c - 19);
       const fadeF = d => Math.max(0, Math.min(.93, (d - 3) / 10));
-      // نوع البلاطة اللي بيكمل بره الخريطة: عمارات فوق، الشارع والرصيف يمين وشمال، الحديقة والبحر تحت
+      // خط الشاطئ (منحني زي الجادة الأصلية): البحر على يمين الخط ومن صف 12 لتحت
+      const SHORE = [[12.0, 21.5], [12.6, 19.4], [13.2, 17.7], [14.0, 16.95], [15, 16.4], [16, 15.8], [17, 15.25], [18, 14.85], [19.5, 14.45], [60, 14.2]];
+      const shoreC = r => { if (r < 12) return 99; for (let i = 1; i < SHORE.length; i++) if (r <= SHORE[i][0]) { const a = SHORE[i - 1], b = SHORE[i]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); } return 14.2; };
+      const isSea = (r, c) => r >= 12 && c > shoreC(r);
       function cont(r, c) {
         if (r <= 4) return 10;
         if (c < 1 || c > 18) {
           if (r <= 6) return 7; if (r <= 9) return 6; if (r === 10) return 7;
-          return c < 1 ? 11 : ((r + c >= 31) ? 9 : 8);
+          return c < 1 ? 11 : (isSea(r, c) ? 9 : 8);
         }
-        return c <= 8 ? 11 : c === 9 ? 7 : c <= 12 ? 6 : c === 13 ? 7 : ((r + c >= 31) ? 9 : 8);
+        return c <= 8 ? 11 : c === 9 ? 7 : c <= 12 ? 6 : c === 13 ? 7 : (isSea(r, c) ? 9 : 8);
       }
       function vtype(r, c) {
         if (r >= 0 && r <= 19 && c >= 0 && c <= 19) { const t = worldGrid[r][c]; if (t !== 14) return t; }
@@ -13673,147 +13721,326 @@ function drawFountain(time) {
             else if (c >= 10 && c <= 12) t = 6;
             else if (r === 10 || c === 9 || c === 13) t = 7;
             else if (c <= 8) t = (r >= 13 && r <= 15 && c >= 2 && c <= 4) ? 13 : 11;
-            else t = (r >= 12 && r + c >= 31) ? 9 : 8;
+            else t = isSea(r, c) ? 9 : 8;
             if ((r === 13 || r === 14) && c >= 16 && c <= 18) t = 12;
             worldGrid[r][c] = t;
           }
         }
       }
 
-      // ---------- المباني (ثابتة) — منظر الليل ----------
-      const farch = (f, u0, u1, z0, z1, fill, st) => {
-        const [x, y] = fp(f, (u0 + u1) / 2, z0), dx = f[1][0] - f[0][0], sl = (f[1][1] - f[0][1]) / dx, w = (u1 - u0) * dx / 2, h = z1 - z0;
+      // ---------- المباني (ثابتة) — رسم فيكتور بخطوط حبر وتدرّجات (منظر الليل) ----------
+      const farch = (f, u0, u1, z0, z1, fill, st, lw = 2) => {
+        const [x, y] = fp(f, (u0 + u1) / 2, z0), dx = f[1][0] - f[0][0], sl = (f[1][1] - f[0][1]) / dx, w = Math.abs((u1 - u0) * dx / 2), h = z1 - z0;
         g.save(); g.translate(x, y); g.transform(1, sl, 0, 1, 0, 0); g.beginPath(); g.moveTo(-w, 0); g.lineTo(-w, -(h - w)); g.arc(0, -(h - w), w, Math.PI, 0); g.lineTo(w, 0); g.closePath();
-        if (fill) { g.fillStyle = fill; g.fill(); } if (st) { g.strokeStyle = st; g.lineWidth = 2; g.stroke(); } g.restore();
+        if (fill) { g.fillStyle = fill; g.fill(); } if (st) { g.strokeStyle = st; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); } g.restore();
       };
-      const winLit = (row, k) => ((row * 7 + k * 3) % 5 === 0) ? '#f3d98e' : '#22384a';
+      const winLit = (row, k) => (((row * 7 + k * 3) % 5 === 0) || ((row + k * 2) % 3 === 0));
+      // طوب خفيف على الواجهة
+      function bricks(f, z0, z1, u0, u1, step, a) {
+        g.save(); g.strokeStyle = `rgba(0,0,0,${a})`; g.lineWidth = 1; g.lineCap = 'butt';
+        const len = Math.abs(f[1][0] - f[0][0]) * (u1 - u0), n = Math.max(2, Math.floor(len / 24)); let row = 0;
+        for (let z = z0 + step; z < z1; z += step, row++) {
+          const A = fp(f, u0, z), B = fp(f, u1, z); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]);
+          for (let i = 0; i < n; i++) { const u = u0 + (u1 - u0) * (i + (row % 2 ? .5 : .0)) / n; if (u > u1) continue; const P = fp(f, u, z), Q = fp(f, u, z - step); g.moveTo(P[0], P[1]); g.lineTo(Q[0], Q[1]); }
+          g.stroke();
+        }
+        g.restore();
+      }
+      // شباك: برواز + زجاج مضيء/مطفي + سن + نبتة
+      function win(f, u0, u1, z0, z1, lit, plant, frame = '#eadfc6') {
+        fq(f, u0 - .012, u1 + .012, z0 - 3, z1 + 3, frame, INK, 1.6);
+        const m = (u0 + u1) / 2, a = fp(f, m, z1), b = fp(f, m, z0), gr = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+        if (lit) { gr.addColorStop(0, '#fff0b8'); gr.addColorStop(1, '#f3b64c'); } else { gr.addColorStop(0, '#2d4a6b'); gr.addColorStop(1, '#16273b'); }
+        fq(f, u0, u1, z0, z1, gr, INK, 1.2);
+        fq(f, m - .004, m + .004, z0, z1, frame); fq(f, u0, u1, (z0 + z1) / 2 - 1, (z0 + z1) / 2 + 1, frame);
+        if (lit) fq(f, u0 + .01, u0 + .025, z0 + 3, z1 - 3, 'rgba(255,255,255,.35)');
+        fq(f, u0 - .02, u1 + .02, z0 - 8, z0 - 3, '#b8ae98', INK, 1.2);
+        if (plant) { const [px, py] = fp(f, m, z0 - 3); ell(px - 5, py - 3, 6, 5, '#3f9250', '#1d5a2b'); ell(px + 4, py - 5, 7, 6, '#4ba85b', '#1d5a2b'); ell(px - 1, py - 8, 5, 4, '#5cc06c'); }
+      }
+      function balcony(f, u0, u1, z) {
+        fq(f, u0, u1, z - 6, z, '#d8d0bf', INK, 1.4);
+        const n = 10; for (let i = 0; i <= n; i++) { const u = u0 + .006 + (u1 - u0 - .012) * i / n; fq(f, u - .003, u + .003, z, z + 17, '#26303a'); }
+        fq(f, u0, u1, z + 16, z + 20, '#2f3b47', INK, 1.2);
+      }
+      function giftBox(x, y, w, h, col, rib) {
+        g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.rect(x - w / 2, y - h, w, h); g.fill(); g.stroke();
+        g.fillStyle = rib; g.fillRect(x - 2, y - h, 4, h); g.fillRect(x - w / 2, y - h / 2 - 2, w, 4);
+        g.beginPath(); g.ellipse(x - 5, y - h - 3, 6, 4, -.5, 0, 7); g.ellipse(x + 5, y - h - 3, 6, 4, .5, 0, 7); g.fillStyle = rib; g.fill(); g.stroke();
+      }
+      function balloon(x, y, rx, ry, col) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + ry); g.quadraticCurveTo(x - 8, y + ry + 30, x + 3, y + ry + 56); g.stroke(); ell(x, y, rx, ry, col, INK, 1.4); ell(x - rx * .35, y - ry * .35, rx * .22, ry * .3, 'rgba(255,255,255,.55)'); }
+      function parkBench(r, c) {   // دكة خشب صفرا ملزوقة في الحيطة
+        const q = (dr, dc, z) => pt(r + dr, c + dc, z);
+        poly([q(-.2, -.5, 0), q(-.2, .5, 0), q(-.2, .5, 12), q(-.2, -.5, 12)], '#8a6a1a', INK, 1.2);
+        poly([q(-.2, -.5, 26), q(-.2, .5, 26), q(-.2, .5, 12), q(-.2, -.5, 12)], '#f2c038', INK, 1.4);
+        for (let i = 1; i < 4; i++) { const a = q(-.2, -.5 + i * .25, 12), b = q(-.2, -.5 + i * .25, 26); g.strokeStyle = 'rgba(120,80,0,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+        poly([q(-.2, -.5, 12), q(-.2, .5, 12), q(.28, .5, 12), q(.28, -.5, 12)], '#f7cf55', INK, 1.4);
+        for (let i = 1; i < 3; i++) { const a = q(-.2 + i * .16, -.5, 12), b = q(-.2 + i * .16, .5, 12); g.strokeStyle = 'rgba(120,80,0,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+        poly([q(.28, -.5, 12), q(.28, .5, 12), q(.28, .5, 8), q(.28, -.5, 8)], '#c8981c', INK, 1.2);
+        [-.44, .44].forEach(dc => { const a = q(.2, dc, 8), b = q(.2, dc, 0); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+      }
       function buildings() {
+        let b, f;
         // ===== مبنى دينيكا (على يسار الفندق) =====
-        let b = box(1, -6, 4, 0, 172, ['#3d2f5f', '#2a2044', '#4c3b76', '#150f27']);
-        for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const u0 = .08 + k * .23, z0 = 84 + row * 30; fq(b.sw, u0, u0 + .13, z0, z0 + 22, (row + k) % 3 ? '#f1d27e' : '#27304a', '#150f27'); }
-        farch(b.sw, .33, .67, 0, 70, '#7db4d4', '#d7dee8'); fq(b.sw, .49, .51, 0, 62, '#d7dee8');
-        fq(b.sw, .1, .9, 134, 164, '#120c24', '#c084fc'); ftext(b.sw, .5, 142, 'DYUNIKA', 18, '#f5b8ff');
-        fq(b.sw, .02, .1, 146, 170, '#f59e0b'); fq(b.sw, .9, .98, 146, 170, '#22d3ee');
-        for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const u0 = .1 + k * .22, z0 = 84 + row * 30; fq(b.se, u0, u0 + .13, z0, z0 + 22, (row * 3 + k) % 4 ? '#27304a' : '#f1d27e', '#150f27'); }
+        b = blk(1, -6, 4, 0, 172, { sw: ['#41306b', '#2f2354'], se: ['#241a40', '#171030'], top: '#503f84' }); f = b.sw;
+        bricks(f, 0, 172, 0, 1, 12, .12);
+        fq(f, 0, 1, 0, 20, '#1e1636', INK); fq(f, 0, 1, 18, 22, '#6d5aa6');
+        [.05, .78].forEach(u0 => win(f, u0, u0 + .16, 26, 62, true, false, '#cfc6e8'));
+        for (let k = 0; k < 5; k++) { const u0 = .05 + k * .185; win(f, u0, u0 + .12, 80, 106, winLit(1, k), false, '#cfc6e8'); }
+        { const gr = g.createLinearGradient(...fp(f, .33, 70), ...fp(f, .33, 0)); gr.addColorStop(0, '#9fd6f2'); gr.addColorStop(1, '#4f86b4'); farch(f, .32, .68, 0, 74, '#dfe6f0', INK, 2); farch(f, .345, .655, 0, 70, gr, INK, 1.4); fq(f, .495, .505, 0, 62, '#e8eef6'); fq(f, .345, .655, 22, 24, 'rgba(255,255,255,.7)'); }
+        fq(f, .06, .94, 120, 152, '#100a22', '#d68bff', 2);
+        g.save(); g.shadowColor = '#ff7bd5'; g.shadowBlur = 12; ftext(f, .5, 136, 'DYUNIKA', 22, '#ffe6a8'); g.restore();
+        [['△', '#34d39a', .1], ['○', '#ff5a7a', .3], ['✕', '#4cc9f0', .5], ['□', '#ff8fd0', .7]].forEach(([s, c2, u]) => { g.save(); g.shadowColor = c2; g.shadowBlur = 8; ftext(f, u + .05, 164, s, 20, c2); g.restore(); });
+        for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const u0 = .1 + k * .22; win(b.se, u0, u0 + .13, 40 + row * 38, 40 + row * 38 + 24, (row * 3 + k) % 4 === 1, false, '#bdb3dc'); }
         // ===== الفندق =====
-        b = box(1, 1, 4, 5, 190, ['#205d68', '#164650', '#2b7581', '#0b2c33']);
-        fq(b.sw, 0, 1, 0, 52, '#4a3b30'); fq(b.sw, 0, 1, 52, 57, '#c9b896');
-        for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) { const u0 = .06 + k * .155, z0 = 76 + row * 38; fq(b.sw, u0 - .01, u0 + .11, z0 - 3, z0 + 28, '#e9dfc6'); fq(b.sw, u0, u0 + .1, z0, z0 + 25, winLit(row, k), '#0e3037'); fq(b.sw, u0 - .015, u0 + .115, z0 - 5, z0 - 2, '#2e8b57'); }
-        farch(b.sw, .43, .57, 0, 48, '#2a3f4b', '#e9dfc6'); fq(b.sw, .495, .505, 0, 40, '#e9dfc6');
-        for (const k of [0, 1, 3, 4]) fq(b.sw, .06 + k * .17 + (k > 1 ? .1 : 0), .06 + k * .17 + .09 + (k > 1 ? .1 : 0), 10, 42, '#f0d58a', '#3a2c20');
-        fq(b.sw, .3, .7, 58, 84, '#f3f0e8', '#0b2c33'); ftext(b.sw, .5, 66, 'فندق مرحب', 20, '#1f3a4a');
-        for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const u0 = .08 + k * .23, z0 = 76 + row * 38; fq(b.se, u0 - .01, u0 + .15, z0 - 3, z0 + 28, '#e9dfc6'); fq(b.se, u0, u0 + .14, z0, z0 + 25, winLit(row + 1, k + 2), '#0e3037'); }
-        fq(b.sw, 0, 1, 184, 193, '#164650'); fq(b.sw, 0, 1, 190, 195, '#2b7581');
-        // ===== الكافيه (كاتب / كافيهات) =====
-        b = box(1, 6, 4, 11, 105, ['#8b6a4f', '#6c4f3a', '#a58364', '#2f2116']);
-        // سطح الكافيه: حمام سباحة
-        poly([pt(1.35, 6.7, 105), pt(1.35, 10.3, 105), pt(3.6, 10.3, 105), pt(3.6, 6.7, 105)], '#2a86b3', '#d7c3a0', 2.5);
-        poly([pt(1.6, 7, 105), pt(1.6, 10, 105), pt(3.35, 10, 105), pt(3.35, 7, 105)], '#3aa0c9'); for (let i = 0; i < 4; i++) { const q = pt(1.8 + i * .4, 7.4 + (i % 2) * 1.2, 105); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(q[0] - 12, q[1]); g.quadraticCurveTo(q[0] - 4, q[1] - 3, q[0] + 4, q[1]); g.stroke(); }
-        // واجهة
-        fq(b.sw, 0, 1, 0, 82, '#6a4d38');
-        fq(b.sw, .05, .33, 10, 62, '#e6c27c', '#2f2116'); fq(b.sw, .05, .09, 14, 58, 'rgba(255,255,255,.25)');
-        farch(b.sw, .38, .5, 0, 60, '#f0cf8c', '#2f2116'); farch(b.sw, .66, .78, 0, 60, '#f0cf8c', '#2f2116'); fq(b.sw, .82, .95, 10, 58, '#e6c27c', '#2f2116');
-        { const a0 = fp(b.sw, .03, 66), a1 = fp(b.sw, .35, 66); poly([a0, a1, [a1[0] - 14, a1[1] + 22], [a0[0] - 14, a0[1] + 22]], '#2e4a38', '#14261b'); }
-        for (let i = 0; i < 8; i++) { const u0 = .56 + i * .055, u1 = u0 + .055, a0 = fp(b.sw, u0, 70), a1 = fp(b.sw, u1, 70); poly([a0, a1, [a1[0] - 14, a1[1] + 24], [a0[0] - 14, a0[1] + 24]], i % 2 ? '#f2f2f2' : '#b3262d', '#6b1519'); }
-        fq(b.sw, 0, 1, 84, 104, '#241a12');
-        fq(b.sw, .03, .35, 85, 111, '#4b3424', '#e9dccb'); ftext(b.sw, .24, 91, 'كاتب', 22, '#fff'); { const [lx, ly] = fp(b.sw, .08, 98); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(lx - 7, ly + 6); g.lineTo(lx - 7, ly - 6); g.lineTo(lx, ly - 12); g.lineTo(lx + 7, ly - 6); g.lineTo(lx + 7, ly + 6); g.stroke(); }
-        fq(b.sw, .5, .98, 85, 111, '#4b3424', '#e9dccb'); ftext(b.sw, .74, 91, 'كافيهات', 21, '#fff');
-        fq(b.sw, 0, 1, 100, 108, '#3a2a1d'); fq(b.se, .1, .9, 14, 64, '#e6c27c', '#2f2116'); fq(b.se, 0, 1, 0, 8, '#5a4332');
-        // لوحة الإعلان (وراء الكافيه على السطح): كأس + مرحب — من غير صور أشخاص
+        b = blk(1, 1, 4, 5, 190, { sw: ['#2b7a86', '#1d5b67'], se: ['#1a4e59', '#133f49'], top: '#348d99' }); f = b.sw;
+        bricks(f, 28, 184, 0, 1, 11, .16);
+        fq(f, 0, 1, 0, 26, '#33444f', INK); fq(f, 0, 1, 24, 28, '#7d8c96', INK, 1);
+        farch(f, .14, .30, 0, 74, '#a1a8b0', INK, 2); farch(f, .16, .28, 0, 66, '#5c3e27', INK, 1.6); fq(f, .215, .225, 0, 58, '#2b1c10'); { const [kx, ky] = fp(f, .26, 28); ell(kx, ky, 2, 2, '#e9c25a'); }
+        fq(f, .13, .31, 0, 3, '#7c1f24');
+        win(f, .42, .53, 32, 64, true, true); win(f, .58, .69, 32, 64, false, false); win(f, .74, .85, 32, 64, true, false);
+        fq(f, .36, .8, 70, 98, 'rgba(0,0,0,.28)'); fq(f, .35, .79, 72, 100, '#f4f1ea', INK, 2); ftext(f, .57, 86, 'فندق مرحب', 21, '#243a48');
+        for (let k = 0; k < 5; k++) { const u0 = .07 + k * .185; win(f, u0, u0 + .11, 112, 146, winLit(1, k + 1), k % 2 === 0); }
+        balcony(f, .38, .66, 106);
+        for (let k = 0; k < 5; k++) { const u0 = .07 + k * .185; win(f, u0, u0 + .11, 154, 180, winLit(2, k), k % 3 === 1); }
+        fq(f, 0, 1, 183, 190, '#46a3ae', INK, 2); for (let i = 0; i < 24; i++) fq(f, i / 24 + .004, (i + 1) / 24 - .004, 177, 183, '#2b7a86');
+        for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) { const u0 = .08 + k * .23; win(b.se, u0, u0 + .14, 70 + row * 42, 70 + row * 42 + 26, winLit(row + 1, k + 2), k === 1 && row === 1); }
+        fq(b.se, 0, 1, 0, 26, '#26363f', INK); fq(b.se, 0, 1, 183, 190, '#2f7e89', INK, 2);
+        parkBench(4.78, 3.6);
+        // ===== الكافيه (مكاتب / كافيهات) =====
+        b = blk(1, 6, 4, 11, 105, { sw: ['#9a7249', '#7a5532'], se: ['#7a5532', '#5f4126'], top: '#4c3c34' }); f = b.sw;
+        bricks(f, 10, 82, 0, 1, 11, .12); bricks(b.se, 10, 82, 0, 1, 11, .12);
+        fq(f, 0, 1, 0, 10, '#4f3a26', INK); fq(b.se, 0, 1, 0, 10, '#432f1e', INK);
+        // واجهة يسار: شباك كبير + مظلة خضرا
+        const shop = (ff, u0, u1) => { const a = fp(ff, (u0 + u1) / 2, 62), bb = fp(ff, (u0 + u1) / 2, 14), gr = g.createLinearGradient(a[0], a[1], bb[0], bb[1]); gr.addColorStop(0, '#ffeab8'); gr.addColorStop(1, '#e9b866'); fq(ff, u0 - .01, u1 + .01, 12, 64, '#3b2716', INK, 1.6); fq(ff, u0, u1, 14, 62, gr, INK, 1.2); fq(ff, (u0 + u1) / 2 - .004, (u0 + u1) / 2 + .004, 14, 62, '#3b2716'); fq(ff, u0 + .012, u0 + .03, 18, 58, 'rgba(255,255,255,.3)'); };
+        shop(f, .04, .36); shop(f, .66, .95);
+        { const a0 = fp(f, .02, 70), a1 = fp(f, .38, 70); poly([a0, a1, [a1[0] - 15, a1[1] + 21], [a0[0] - 15, a0[1] + 21]], '#2b4a3b', INK, 1.8); const m0 = fp(f, .02, 70), m1 = fp(f, .38, 70); g.strokeStyle = 'rgba(160,230,190,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(m0[0] - 2, m0[1] + 2); g.lineTo(m1[0] - 2, m1[1] + 2); g.stroke(); }
+        { const a0 = fp(f, .64, 70), a1 = fp(f, .97, 70); poly([a0, a1, [a1[0] - 15, a1[1] + 21], [a0[0] - 15, a0[1] + 21]], '#2b4a3b', INK, 1.8); }
+        // باب مقوّس بقوس تيل
+        farch(f, .435, .605, 0, 70, '#1d5a50', INK, 2); farch(f, .46, .58, 0, 63, '#f3d996', INK, 1.6); fq(f, .516, .524, 0, 56, '#b88f45'); fq(f, .46, .58, 24, 26, '#b88f45'); fq(f, .435, .605, 0, 3, '#7c1f24');
+        // لافتة "مكاتب"
+        fq(f, .02, .5, 78, 110, '#3f2a1b', '#e9dccb', 2); fq(f, .03, .49, 80, 108, null, 'rgba(255,255,255,.18)', 1); ftext(f, .31, 93, 'مكاتب', 25, '#fff');
+        { const [lx, ly] = fp(f, .085, 94); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(lx - 7, ly + 9); g.lineTo(lx - 7, ly - 9); g.lineTo(lx + 1, ly - 14); g.lineTo(lx + 8, ly - 9); g.lineTo(lx + 8, ly + 9); g.moveTo(lx - 2, ly + 9); g.lineTo(lx - 2, ly - 4); g.lineTo(lx + 3, ly - 6); g.stroke(); }
+        fq(f, .02, .98, 106, 113, '#2e2016', INK, 2);
+        // الوش اليمين: باب + شباك + مظلة مقلّمة
+        farch(b.se, .05, .23, 0, 70, '#1d5a50', INK, 2); farch(b.se, .075, .205, 0, 63, '#f3d996', INK, 1.6); fq(b.se, .137, .143, 0, 56, '#b88f45');
+        shop(b.se, .29, .47);
+        for (let i = 0; i < 8; i++) { const u0 = .27 + i * .026, u1 = u0 + .026, a0 = fp(b.se, u0, 70), a1 = fp(b.se, u1, 70); poly([a0, a1, [a1[0] - 13, a1[1] + 21], [a0[0] - 13, a0[1] + 21]], i % 2 ? '#f4f1ec' : '#c1272f', '#5d1015', 1); }
+        fq(b.se, .02, .5, 78, 110, '#3f2a1b', '#e9dccb', 2); ftext(b.se, .26, 93, 'كافيهات', 22, '#fff'); fq(b.se, .02, .5, 106, 113, '#2e2016', INK, 2);
+        // سطح الكافيه: أرضية + حاجز + لمبات
+        poly([pt(1.0, 6.0, 105), pt(1.0, 11.0, 105), pt(4.0, 11.0, 105), pt(4.0, 6.0, 105)], lgr(...pt(1, 6, 105), ...pt(4, 11, 105), [[0, '#5d493b'], [1, '#6e5848']]), INK, 1.6);
+        for (let i = 0; i < 22; i++) { const u = i / 21, [bx, by] = pt(4.0, lerp(6.0, 11.0, u), 109); g.fillStyle = i % 3 === 0 ? '#ff6b6b' : i % 3 === 1 ? '#ffd24d' : '#6ee7b7'; g.beginPath(); g.arc(bx, by + Math.sin(u * Math.PI * 6) * 2, 2.2, 0, 7); g.fill(); }
+        // السطح: هدايا + بالونات
+        { const [gx, gy] = pt(2.9, 7.2, 112); giftBox(gx, gy, 26, 22, '#8a5cf0', '#ffd0f0'); const [gx2, gy2] = pt(3.3, 8.4, 112); giftBox(gx2, gy2, 20, 16, '#f0527a', '#fff3b0'); const [gx3, gy3] = pt(2.6, 9.9, 112); giftBox(gx3, gy3, 18, 16, '#f4c542', '#d63a3a');
+          balloon(gx + 40, gy - 64, 11, 14, '#e9f0ff'); balloon(gx + 56, gy - 58, 10, 13, '#ff9ec7'); balloon(gx + 30, gy - 52, 9, 12, '#aab0c8'); }
+        // لوحة الإعلان (وراء الكافيه على السطح)
         const bf = [pt(1.45, 5.7), pt(1.45, 11.3)];
-        [.1, .9].forEach(u => { const p = fp(bf, u, 100); g.fillStyle = '#2a2a33'; g.fillRect(p[0] - 4, p[1] - 70, 8, 74); });
-        fq(bf, 0, 1, 150, 262, '#14141c'); fq(bf, .012, .988, 156, 256, '#2a1a10');
-        { const gl = g.createLinearGradient(0, -170, 0, -100); gl.addColorStop(0, '#3a2412'); gl.addColorStop(1, '#8a5a22'); fq(bf, .012, .988, 156, 256, gl); }
-        ftext(bf, .5, 222, '🏆', 54, '#fff'); ftext(bf, .5, 186, 'مرحب', 26, '#ffd978'); ftext(bf, .16, 212, '✨', 16, '#fff'); ftext(bf, .84, 212, '✨', 16, '#fff');
-        // ===== مكتب العقارات: سقف جملون =====
-        b = box(1, 12, 4, 18, 104, ['#e1ded7', '#c4c0b7', '#efece6', '#6c6862']);
-        poly([pt(4.5, 11.5, 104), pt(4.5, 18.5, 104), pt(2.5, 18.5, 152), pt(2.5, 11.5, 152)], '#bfc3cb', '#6f727b', 1.5);
-        poly([pt(4.5, 18.5, 104), pt(.5, 18.5, 104), pt(2.5, 18.5, 152)], '#a3a7b0', '#6f727b', 1.5);
-        fq(b.sw, 0, 1, 0, 40, '#cfc6b3');
-        for (let k = 0; k < 4; k++) { fq(b.sw, .08 + k * .21, .08 + k * .21 + .15, 12, 62, '#f0d28c', '#5a4a36'); fq(b.sw, .08 + k * .21 + .01, .08 + k * .21 + .04, 14, 58, 'rgba(255,255,255,.3)'); }
-        farch(b.sw, .44, .56, 0, 56, '#7a6a52', '#fff');
-        fq(b.sw, .08, .92, 66, 96, '#4a3022', '#e8dcc8'); ftext(b.sw, .56, 73, 'معمار المرشدي للعقارات', 17, '#fff');
-        { const [kx, ky] = fp(b.sw, .14, 81); g.fillStyle = '#fff'; g.beginPath(); g.arc(kx, ky, 6, 0, 7); g.fill(); g.fillRect(kx + 4, ky - 2, 14, 4); g.fillRect(kx + 12, ky, 3, 6); }
-        for (let row = 0; row < 2; row++) for (let k = 0; k < 4; k++) { fq(b.se, .12 + k * .22, .12 + k * .22 + .15, 18 + row * 40, 48 + row * 40, winLit(row, k + 1), '#4d3f2f'); }
-        fq(b.sw, 0, 1, 100, 106, '#8a867e');
+        [.12, .88].forEach(u => { const p = fp(bf, u, 100); g.fillStyle = '#2b2a35'; g.strokeStyle = INK; g.lineWidth = 1.4; g.fillRect(p[0] - 4, p[1] - 70, 8, 74); g.strokeRect(p[0] - 4, p[1] - 70, 8, 74); });
+        fq(bf, 0, 1, 150, 264, '#121018', INK, 2.4);
+        { const a = fp(bf, 0, 262), bb = fp(bf, 1, 150), gr = g.createLinearGradient(a[0], a[1], bb[0], bb[1]); gr.addColorStop(0, '#3d1659'); gr.addColorStop(.45, '#a3237a'); gr.addColorStop(1, '#ff8a2a'); fq(bf, .012, .988, 156, 258, gr, null); }
+        g.save(); { const pts = [fp(bf, .012, 258), fp(bf, .988, 258), fp(bf, .988, 156), fp(bf, .012, 156)]; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip(); }
+        for (let i = 0; i < 26; i++) { const u = rnd(), z = 160 + rnd() * 96, [x, y] = fp(bf, u, z); g.strokeStyle = ['rgba(255,170,40,.55)', 'rgba(255,80,120,.45)', 'rgba(255,230,120,.5)'][i % 3]; g.lineWidth = 2 + rnd() * 3; g.beginPath(); g.arc(x, y, 8 + rnd() * 26, rnd() * 6, rnd() * 6 + 2); g.stroke(); }
+        for (let i = 0; i < 16; i++) { const [x, y] = fp(bf, rnd(), 162 + rnd() * 90); g.fillStyle = 'rgba(255,240,170,.8)'; g.beginPath(); g.arc(x, y, 1.4 + rnd() * 1.6, 0, 7); g.fill(); }
+        g.restore();
+        g.save(); g.shadowColor = '#ffb347'; g.shadowBlur = 16; ftext(bf, .5, 214, 'مرحب', 50, '#ffe9a3'); g.restore(); ftext(bf, .5, 214, 'مرحب', 50, 'rgba(255,255,255,.0)');
+        for (let i = 0; i < 3; i++) { const [x, y] = fp(bf, .3 + i * .2, 266); g.fillStyle = '#2a2a33'; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.roundRect ? g.roundRect(x - 9, y - 7, 18, 12, 3) : g.rect(x - 9, y - 7, 18, 12); g.fill(); g.stroke(); const bm = g.createLinearGradient(x, y, x, y + 40); bm.addColorStop(0, 'rgba(255,240,180,.35)'); bm.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = bm; g.beginPath(); g.moveTo(x - 6, y + 5); g.lineTo(x + 6, y + 5); g.lineTo(x + 16, y + 44); g.lineTo(x - 16, y + 44); g.fill(); }
+        // ===== مكتب العقارات (متراجع عن الواجهة عشان يبان وش الكافيه) =====
+        b = blk(1, 12, 2, 18, 104, { sw: ['#e8e1d2', '#d0c8b7'], se: ['#bfb7a6', '#a59d8c'], top: '#ece7dc' }); f = b.sw;
+        fq(f, 0, 1, 0, 14, '#a79f8f', INK); fq(f, 0, 1, 12, 16, '#c9c1b0', INK, 1);
+        for (const u0 of [.06, .22, .67, .83]) { const m = u0 + .055, a = fp(f, m, 62), bb = fp(f, m, 20), gr = g.createLinearGradient(a[0], a[1], bb[0], bb[1]); gr.addColorStop(0, '#fff0bf'); gr.addColorStop(1, '#eec271'); fq(f, u0 - .01, u0 + .12, 18, 64, '#7a6a52', INK, 1.4); fq(f, u0, u0 + .11, 20, 62, gr, INK, 1.2); fq(f, m - .004, m + .004, 20, 62, '#7a6a52'); }
+        fq(f, .43, .6, 0, 62, '#6b5a43', INK, 1.8); fq(f, .44, .51, 4, 58, '#f2deaa', INK, 1.2); fq(f, .52, .59, 4, 58, '#f2deaa', INK, 1.2); fq(f, .505, .515, 20, 36, '#6b5a43');
+        fq(f, .04, .96, 66, 98, '#4a3022', '#e8dcc8', 2); fq(f, .05, .95, 68, 96, null, 'rgba(255,255,255,.15)', 1); ftext(f, .56, 82, 'معمار المرشدي للعقارات', 18, '#fff');
+        { const [kx, ky] = fp(f, .11, 82); g.fillStyle = '#fff'; g.beginPath(); g.arc(kx, ky, 6, 0, 7); g.fill(); g.fillRect(kx + 4, ky - 2, 14, 4); g.fillRect(kx + 12, ky, 3, 6); }
+        fq(f, 0, 1, 98, 104, '#a79f8f', INK, 1.6);
+        poly([pt(2.5, 11.5, 104), pt(2.5, 18.5, 104), pt(1.5, 18.5, 142), pt(1.5, 11.5, 142)], '#cfd3da', INK, 2);
+        poly([pt(2.5, 18.5, 104), pt(.5, 18.5, 104), pt(1.5, 18.5, 142)], '#a4a9b3', INK, 2);
+        poly([pt(2.5, 11.5, 104), pt(1.5, 11.5, 142), pt(1.5, 11.5, 138), pt(2.5, 11.5, 100)], '#8f949e', null);
+        for (let k = 1; k < 8; k++) { const a = pt(2.5, 11.5 + k, 104), bb = pt(1.5, 11.5 + k, 142); g.strokeStyle = 'rgba(70,75,90,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(bb[0], bb[1]); g.stroke(); }
+        for (let row = 0; row < 2; row++) for (let k = 0; k < 2; k++) { win(b.se, .12 + k * .4, .12 + k * .4 + .26, 20 + row * 40, 50 + row * 40, winLit(row, k + 1), false, '#d9d1bf'); }
+        // أرضية الرصيف قدام المكتب
+        // لافتة NEW YEARS + عمود
+        { const [px, py] = pt(3.55, 12.75); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(px, py + 2, 14, 5, 0, 0, 7); g.fill();
+          g.fillStyle = '#d5dae2'; g.strokeStyle = INK; g.lineWidth = 1.4; g.fillRect(px - 2.5, py - 200, 5, 200); g.strokeRect(px - 2.5, py - 200, 5, 200);
+          g.fillStyle = '#d62f3c'; g.fillRect(px + 2, py - 190, 30, 118); g.strokeRect(px + 2, py - 190, 30, 118);
+          g.strokeStyle = '#ffd96a'; g.lineWidth = 2; g.strokeRect(px + 4, py - 188, 26, 114);
+          g.fillStyle = '#fff'; g.font = '900 15px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; 'NEW'.split('').forEach((ch, i) => g.fillText(ch, px + 17, py - 177 + i * 14)); 'YEARS'.split('').forEach((ch, i) => g.fillText(ch, px + 17, py - 131 + i * 14));
+          for (let i = 0; i < 20; i++) { const t = i / 20, bx = px + 4 + (i < 7 ? t * 26 / .35 : i < 14 ? 26 : 26 - ((i - 14) / 6) * 26), by = i < 7 ? py - 188 : i < 14 ? py - 188 + (i - 7) * 16 : py - 74; g.fillStyle = i % 2 ? '#fff6c0' : '#ffd24d'; g.beginPath(); g.arc(Math.min(px + 30, Math.max(px + 4, bx)), by, 1.8, 0, 7); g.fill(); }
+          const sx = px + 17, sy = py - 56; g.fillStyle = '#ffd44d'; g.strokeStyle = '#8a6a14'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 5 : 12; g.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
       }
 
-      // ---------- الأرضية (كاش) ----------
+      // ---------- الأرضية (كاش) — أسطح سلسة من غير بلاط ولا شبكة ----------
+      const water = [], shoreEdges = []; let G = null, bulbs = [];
+      const A_ = -EXT - 4, B_ = 19 + EXT + 4;
+      const seaPoly = (dc = 0) => {
+        const P = [pt(12, 44 + dc), pt(12, shoreC(12) + dc)];
+        for (let r = 12.25; r <= 46; r += r < 21 ? .25 : 5) P.push(pt(r, shoreC(r) + dc));
+        P.push(pt(46, 46)); return P;
+      };
+      const seaMixC = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u));
+      function curb(ra, ca, rb, cb) {   // رصيف مرتفع: بلوكات رمادي/برتقالي زي الأصلي
+        const L = Math.hypot(rb - ra, cb - ca), n = Math.max(1, Math.round(L / .55));
+        for (let i = 0; i < n; i++) {
+          const a = pt(lerp(ra, rb, i / n), lerp(ca, cb, i / n)), b = pt(lerp(ra, rb, (i + 1) / n), lerp(ca, cb, (i + 1) / n)), col = i % 2 ? ['#b55a2c', '#7e3a18'] : ['#9aa0ad', '#646a78'];
+          g.lineCap = 'butt'; g.strokeStyle = col[1]; g.lineWidth = 8; g.beginPath(); g.moveTo(a[0], a[1] + 4); g.lineTo(b[0], b[1] + 4); g.stroke();
+          g.strokeStyle = col[0]; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+        }
+      }
+      function zebra(rA, rB, cA, cB, alongC) {
+        for (let k = 0; k < 7; k++) {
+          if (alongC) { const r = rA + (k + .15) * (rB - rA) / 7; poly([pt(r, cA), pt(r, cB), pt(r + .2, cB), pt(r + .2, cA)], 'rgba(226,230,240,.5)'); }
+          else { const c = cA + (k + .15) * (cB - cA) / 7; poly([pt(rA, c), pt(rB, c), pt(rB, c + .2), pt(rA, c + .2)], 'rgba(226,230,240,.5)'); }
+        }
+      }
       function ground() {
         water.length = 0; shoreEdges.length = 0;
-        seaBuildLand();
-        for (let r = -EXT; r <= 19 + EXT; r++) for (let c = -EXT; c <= 19 + EXT; c++) {
-          const t = vtype(r, c);
-          if (t === 10 && r >= 1 && r <= 4 && c >= 1 && c <= 18) continue;   // تحت المباني الرئيسية
-          const d = outDist(r, c), f = fadeF(d);
-          const col = t === 10 ? ['#2e3340', '#2a2f3b'] : (TC[t] || ['#ccc', '#bbb']);
-          if (t === 9) drawSeaTile(r, c, f);
-          else poly(diamond(r, c), mixc(col[(r + c) & 1], f), f > 0 ? null : 'rgba(0,0,0,.07)');
-          if ((t === 9 && d <= 10) || (d === 0 && t === 12)) water.push([r, c]);
-        }
-        // رصيف الميناء: ألواح رمادي + أعمدة
-        for (let r = 13; r <= 14; r++) for (let c = 16; c <= 18; c++) { for (let k = 1; k < 4; k++) { const a1 = pt(r - .5 + k / 4, c - .5), b1 = pt(r - .5 + k / 4, c + .5); g.strokeStyle = 'rgba(30,34,40,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke(); } }
-        [[14.5, 16.5], [14.5, 18.5], [13.5, 18.5]].forEach(([r, c]) => { const [x, y] = pt(r, c); g.fillStyle = '#3a3f46'; g.fillRect(x - 3, y - 2, 6, 22); ell(x, y + 20, 6, 2.5, 'rgba(255,255,255,.35)'); });
-        // أرصفة الشوارع
-        stripeLine(6.5, -13.5, 6.5, 32.5, 92); stripeLine(9.5, -13.5, 9.5, 9.5, 46); stripeLine(9.5, 13.5, 9.5, 32.5, 38);
-        stripeLine(9.5, 9.5, 32.5, 9.5, 46); stripeLine(9.5, 12.5, 32.5, 12.5, 46);
-        // خطوط الطريق + مشاة
-        const dash = (r0, c0, r1, c1, n) => { for (let i = 0; i < n; i += 2) { const a = [lerp(r0, r1, i / n), lerp(c0, c1, i / n)], b = [lerp(r0, r1, (i + 1) / n), lerp(c0, c1, (i + 1) / n)]; g.globalAlpha = 1 - fadeF(outDist(a[0], a[1])); poly([pt(a[0] - .04, a[1]), pt(b[0] - .04, b[1]), pt(b[0] + .04, b[1]), pt(a[0] + .04, a[1])], '#f2c200'); } g.globalAlpha = 1; };
-        dash(8, -13.5, 8, 8.5, 44); dash(8, 13.5, 8, 32.5, 38); for (let i = 0; i < 46; i += 2) { g.globalAlpha = 1 - fadeF(outDist(9.75 + i * .5, 11)); poly([pt(9.5 + i * .5, 10.96), pt(10 + i * .5, 10.96), pt(10 + i * .5, 11.04), pt(9.5 + i * .5, 11.04)], '#f2c200'); } g.globalAlpha = 1;
-        zebra(6.5, 9.5, 8.5, 9.5, true); zebra(6.5, 9.5, 12.5, 13.5, true); zebra(9.5, 10.5, 9.5, 12.5, false);
-        // النافورة
-        const [px, py] = pt(14, 3); ell(px, py + 6, 118, 60, 'rgba(0,0,0,.18)'); ell(px, py, 112, 56, '#cfd3da', '#9aa0aa'); ell(px, py, 98, 49, '#5fd0f3', '#8be3ff');
-        for (let i = 1; i < 4; i++) ell(px, py, 28 * i, 14 * i, null, 'rgba(255,255,255,.35)');
-        // بجعة بيضا على البركة
-        { const sx = px + 26, sy = py + 4; ell(sx, sy + 10, 20, 8, 'rgba(0,0,0,.25)'); ell(sx, sy, 17, 9, '#f4f6f8', '#aab2bd'); poly([[sx - 17, sy - 2], [sx - 27, sy - 14], [sx - 15, sy - 4]], '#f4f6f8', '#aab2bd');
-          g.strokeStyle = '#f4f6f8'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx + 9, sy - 4); g.quadraticCurveTo(sx + 22, sy - 12, sx + 14, sy - 30); g.stroke();
-          ell(sx + 14, sy - 32, 5, 4, '#f4f6f8', '#aab2bd'); poly([[sx + 18, sy - 33], [sx + 26, sy - 31], [sx + 18, sy - 29]], '#f59e0b'); }
+        const A = A_, B = B_;
+        // 1) أرضية أساسية + حارة المباني
+        rect(A, B, A, B, '#10131b');
+        rect(A, 4.5, A, B, lgr(...pt(0, 0), ...pt(4.5, 0), [[0, '#1a1e2b'], [1, '#262a39']]));
+        // ساحة قدام المكتب (متراجع) — رصيف فاتح شوية
+        rect(2.5, 4.6, 11.5, 19.5, lgr(...pt(2.5, 12), ...pt(4.6, 12), [[0, '#4d3b30'], [1, '#5b4536']]));
+        // 2) الرصيف: ترابي بني زي الأصلي
+        const sw = (ra, rb, ca, cb, dir) => rect(ra, rb, ca, cb, dir === 'r' ? lgr(...pt(ra, ca), ...pt(rb, ca), [[0, '#6f5240'], [1, '#553b2d']]) : lgr(...pt(ra, ca), ...pt(ra, cb), [[0, '#5a4132'], [1, '#6f5240']]));
+        sw(4.5, 6.5, A, B, 'r');
+        sw(9.5, 10.5, A, 9.5, 'r'); sw(9.5, 10.5, 12.5, B, 'r');
+        sw(9.5, B, 8.5, 9.5, 'c'); sw(9.5, B, 12.5, 13.5, 'c');
+        // 3) الشوارع (أسفلت داكن ناعم)
+        const road = (ra, rb, ca, cb, along) => { rect(ra, rb, ca, cb, along === 'c' ? lgr(...pt(ra, ca), ...pt(rb, ca), [[0, '#0e1118'], [.5, '#171b25'], [1, '#0f1219']]) : lgr(...pt(ra, ca), ...pt(ra, cb), [[0, '#0e1118'], [.5, '#171b25'], [1, '#0f1219']])); };
+        road(6.5, 9.5, A, B, 'c'); road(9.5, B, 9.5, 12.5, 'r');
+        for (let i = 0; i < 520; i++) { const rr = 6.5 + rnd() * 3, cc = -10 + rnd() * 40, [x, y] = pt(rr, cc); g.fillStyle = `rgba(255,255,255,${.015 + rnd() * .03})`; g.fillRect(x, y, 2 + rnd() * 3, 1); }
+        for (let i = 0; i < 360; i++) { const rr = 10 + rnd() * 24, cc = 9.7 + rnd() * 2.6, [x, y] = pt(rr, cc); g.fillStyle = `rgba(255,255,255,${.015 + rnd() * .03})`; g.fillRect(x, y, 2 + rnd() * 3, 1); }
+        // خطوط الحارات الباهتة + زيبرا
+        g.save(); g.setLineDash([22, 22]); g.strokeStyle = 'rgba(235,238,248,.12)'; g.lineWidth = 3;
+        [[8, A, 8, 8.4], [8, 13.6, 8, B]].forEach(([r0, c0, r1, c1]) => { const a = pt(r0, c0), b = pt(r1, c1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+        { const a = pt(10.6, 11), b = pt(B, 11); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } g.restore();
+        zebra(6.6, 9.4, 8.6, 9.4, true); zebra(6.6, 9.4, 12.6, 13.4, true); zebra(9.6, 10.4, 9.6, 12.4, false);
+        // 4) الأرصفة المرتفعة (الكيربات)
+        curb(6.5, A, 6.5, B); curb(9.5, A, 9.5, 9.5); curb(9.5, 12.5, 9.5, B); curb(9.5, 9.5, B, 9.5); curb(9.5, 12.5, B, 12.5);
+        // 5) الحديقة: عشب غامق بطبقات
+        rect(10.5, B, A, 8.5, lgr(...pt(10.5, 0), ...pt(30, 0), [[0, '#1b3a27'], [1, '#173223']]));
+        [[14, 3, 190], [20, 5, 230], [28, 2, 200], [12, 7, 150], [17, 8, 170]].forEach(([r, c, rad]) => { const [x, y] = pt(r, c); g.save(); g.translate(x, y); g.scale(1, .5); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad); gr.addColorStop(0, 'rgba(70,140,80,.22)'); gr.addColorStop(1, 'rgba(70,140,80,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill(); g.restore(); });
+        for (let i = 0; i < 420; i++) { const r = 11.2 + rnd() * 20, c = -14 + rnd() * 22.4, [x, y] = pt(r, c); g.strokeStyle = `rgba(${60 + rnd() * 40 | 0},${120 + rnd() * 50 | 0},${80 + rnd() * 30 | 0},${.28 + rnd() * .3})`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 4, y - 5); g.moveTo(x, y); g.lineTo(x, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4.5, y - 5); g.stroke(); }
+        // مسار حجارة مدورة
+        for (let i = 0; i < 34; i++) { const t = i / 33, r = 11.2 + t * 8 + Math.sin(t * 6) * .35, c = 5.4 + Math.sin(t * 3.4) * 1.4 + t * .4, [x, y] = pt(r, c); if (c > 8.2) continue; ell(x, y + 2, 14, 6.6, 'rgba(0,0,0,.35)'); ell(x, y, 13, 6.2, '#4a5a53', '#2c3733', 1.2); ell(x - 2, y - 1.4, 8.5, 3.4, '#61756c'); }
+        // نجوم بريّاقة صغيرة على العشب
+        for (let i = 0; i < 26; i++) { const r = 11.5 + rnd() * 17, c = -10 + rnd() * 18, [x, y] = pt(r, c), q = 2 + rnd() * 2; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(x, y - q); g.lineTo(x + .7, y - .7); g.lineTo(x + q, y); g.lineTo(x + .7, y + .7); g.lineTo(x, y + q); g.lineTo(x - .7, y + .7); g.lineTo(x - q, y); g.lineTo(x - .7, y - .7); g.closePath(); g.fill(); }
+        // النافورة / البركة
+        { const [px, py] = pt(14, 3);
+          ell(px, py + 8, 126, 64, 'rgba(0,0,0,.35)'); ell(px, py, 120, 60, '#d3d7de', INK, 2.2); ell(px, py, 108, 54, '#a9afbb', 'rgba(0,0,0,.35)', 1.4);
+          const wg = g.createLinearGradient(px - 90, py - 45, px + 90, py + 45); wg.addColorStop(0, '#2f95d6'); wg.addColorStop(1, '#16579a'); ell(px, py, 99, 49, wg, '#0e3c6e', 1.6);
+          for (let i = 1; i < 4; i++) ell(px, py, 26 * i, 13 * i, null, 'rgba(255,255,255,.22)', 1.2);
+          ell(px - 40, py - 14, 18, 5, 'rgba(255,255,255,.18)');
+          const sx = px + 28, sy = py + 4; ell(sx, sy + 10, 20, 8, 'rgba(0,0,0,.25)'); ell(sx, sy, 17, 9, '#f6f8fa', '#8c95a3', 1.4); poly([[sx - 17, sy - 2], [sx - 27, sy - 14], [sx - 15, sy - 4]], '#f6f8fa', '#8c95a3', 1.2);
+          g.strokeStyle = '#8c95a3'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx + 9, sy - 4); g.quadraticCurveTo(sx + 22, sy - 12, sx + 14, sy - 30); g.stroke(); g.strokeStyle = '#f6f8fa'; g.lineWidth = 5.6; g.stroke();
+          ell(sx + 14, sy - 32, 5, 4, '#f6f8fa', '#8c95a3', 1.2); poly([[sx + 18, sy - 33], [sx + 26, sy - 31], [sx + 18, sy - 29]], '#f59e0b', INK, 1); }
+        // 6) الشاطئ: رمل غامق ينور ناحية البحر
+        rect(10.5, B, 13.5, B, lgr(...pt(14, 13.5), ...pt(14, 20), [[0, '#4a3426'], [.45, '#70512f'], [1, '#97774d']]));
+        for (let i = 0; i < 300; i++) { const r = 11 + rnd() * 20, c = 14 + rnd() * 6; if (isSea(r, c)) continue; const [x, y] = pt(r, c); g.fillStyle = `rgba(255,235,190,${.04 + rnd() * .07})`; g.fillRect(x, y, 2, 1.5); }
+        curb(10.5, 13.5, B, 13.5);
+        // 7) البحر: تدرّج عمق ناعم بطبقات + رمل مبلول + زبد
+        g.save(); g.beginPath(); seaPoly(-.55).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = 'rgba(30,18,10,.32)'; g.fill(); g.restore();
+        const SH = [92, 214, 228], MI = [38, 150, 218], DP = [14, 74, 150];
+        const N = 16; for (let k = 0; k < N; k++) { const u = k / (N - 1), col = u < .4 ? seaMixC(SH, MI, u / .4) : seaMixC(MI, DP, (u - .4) / .6); g.save(); g.beginPath(); seaPoly(k * .38).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgb(${col.join(',')})`; g.fill(); g.restore(); }
+        // لمعة وظلال على الميّه
+        for (let i = 0; i < 90; i++) { const r = 12.5 + rnd() * 22, c = 14.5 + rnd() * 16; if (!isSea(r, c + .8)) continue; const [x, y] = pt(r, c), k = c - shoreC(r); g.fillStyle = k < 2 ? 'rgba(255,255,255,.12)' : 'rgba(150,225,255,.09)'; g.beginPath(); g.ellipse(x, y, 10 + rnd() * 18, 2 + rnd() * 2.4, 0, 0, 7); g.fill(); }
+        // زبد الشاطئ
+        g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+        const shorePts = []; for (let r = 12; r <= 24; r += .2) shorePts.push(pt(r, shoreC(r)));
+        const drawShore = (dx, dy, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); shorePts.forEach(([x, y], i) => i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy)); g.stroke(); };
+        drawShore(0, 0, 'rgba(255,255,255,.28)', 11); drawShore(0, 0, 'rgba(255,255,255,.9)', 3.2); drawShore(-5, -2.5, 'rgba(255,255,255,.35)', 1.6);
+        g.restore();
+        for (let r = 12.2; r < 21; r += .45) { const a = pt(r, shoreC(r)), b = pt(r + .45, shoreC(r + .45)); shoreEdges.push({ a, b, v: [-W / 2, -H / 2], ph: (r * 7.3) % 6.283 }); }
+        // مواقع لمعان الموج
+        for (let i = 0; i < 160; i++) { const r = 12.4 + rnd() * 20, c = 14 + rnd() * 18; if (isSea(r, c)) water.push([r, c]); }
+        // 8) رصيف الميناء: ألواح رمادي + أعمدة
+        { const pr0 = 12.6, pr1 = 14.4, pc0 = 15.6, pc1 = 19.6;
+          [[pr0 + .15, 16.6], [pr0 + .15, 18.4], [pr1 - .15, 16.6], [pr1 - .15, 18.4], [pr1 - .15, 19.3]].forEach(([r, c]) => { const [x, y] = pt(r, c); g.fillStyle = '#3d424b'; g.strokeStyle = INK; g.lineWidth = 1.4; g.fillRect(x - 4, y - 2, 8, 24); g.strokeRect(x - 4, y - 2, 8, 24); ell(x, y + 22, 9, 3.6, null, 'rgba(255,255,255,.5)', 1.6); ell(x, y + 22, 15, 6, null, 'rgba(255,255,255,.25)', 1.2); });
+          poly([pt(pr1, pc0), pt(pr1, pc1), pt(pr1, pc1, -8), pt(pr1, pc0, -8)], '#6b7079', INK, 1.6); poly([pt(pr1, pc1), pt(pr0, pc1), pt(pr0, pc1, -8), pt(pr1, pc1, -8)], '#575c65', INK, 1.6);
+          rect(pr0, pr1, pc0, pc1, lgr(...pt(pr0, pc0), ...pt(pr0, pc1), [[0, '#a2a8b0'], [1, '#8d939c']]), INK, 1.8);
+          for (let k = 1; k < 7; k++) { const r = pr0 + k * (pr1 - pr0) / 7, a = pt(r, pc0), b = pt(r, pc1); g.strokeStyle = 'rgba(40,45,55,.38)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+          for (let k = 1; k < 5; k++) { const c = pc0 + k * (pc1 - pc0) / 5 + ((k % 2) ? .1 : -.1), a = pt(pr0, c), b = pt(pr1, c); g.strokeStyle = 'rgba(40,45,55,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }
       }
 
       const blocked = new Set(), props = [];
-      const cane = (r, c) => {   // عمود إنارة ليلي
+      const cane = (r, c) => {   // عمود إنارة على شكل عصاية الكريسماس
         const [x, y] = pt(r, c); blocked.add(r + ',' + c);
         props.push({ depth: r + c, draw: t => {
-          g.save(); g.translate(x, y + 8); ell(0, 0, 11, 4.5, 'rgba(0,0,0,.35)');
-          const fl = .85 + .15 * Math.sin(t * 2.3 + r * 1.7 + c);
-          const pool = g.createRadialGradient(0, 0, 4, 0, 0, 70); pool.addColorStop(0, `rgba(255,205,120,${.22 * fl})`); pool.addColorStop(1, 'rgba(255,205,120,0)'); g.save(); g.scale(1, .5); g.fillStyle = pool; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill(); g.restore();
-          g.fillStyle = '#23262e'; g.fillRect(-2.5, -82, 5, 82); g.fillRect(-7, -4, 14, 4);
-          g.beginPath(); g.moveTo(0, -82); g.quadraticCurveTo(0, -94, 12, -94); g.lineWidth = 3.5; g.strokeStyle = '#23262e'; g.stroke();
-          const gr = g.createRadialGradient(12, -88, 1, 12, -88, 34); gr.addColorStop(0, `rgba(255,225,150,${.75 * fl})`); gr.addColorStop(1, 'rgba(255,225,150,0)'); g.fillStyle = gr; g.fillRect(-24, -122, 72, 72);
-          ell(12, -90, 6, 4, '#fff0b8', '#a77c1c'); g.restore();
+          g.save(); g.translate(x, y + 8); ell(0, 0, 12, 4.8, 'rgba(0,0,0,.38)');
+          const fl = .88 + .12 * Math.sin(t * 2.3 + r * 1.7 + c), PH = 98;
+          g.save(); g.translate(0, -6); g.scale(1, .5); const fp2 = g.createRadialGradient(0, 0, 4, 0, 0, 74); fp2.addColorStop(0, `rgba(255,205,120,${.2 * fl})`); fp2.addColorStop(1, 'rgba(255,205,120,0)'); g.fillStyle = fp2; g.beginPath(); g.arc(0, 0, 74, 0, 7); g.fill(); g.restore();
+          g.fillStyle = '#c9ccd4'; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, -2, 9, 4, 0, 0, 7); g.fill(); g.stroke();
+          g.save(); g.beginPath(); g.rect(-4, -PH, 8, PH - 2); g.clip(); g.fillStyle = '#f7f3ee'; g.fillRect(-5, -PH, 10, PH);
+          g.fillStyle = '#d4283a'; for (let k = -1; k < PH / 13 + 1; k++) { g.beginPath(); g.moveTo(-5, -k * 13); g.lineTo(5, -k * 13 - 6); g.lineTo(5, -k * 13 - 12); g.lineTo(-5, -k * 13 - 6); g.closePath(); g.fill(); }
+          g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(1.5, -PH, 3, PH); g.restore(); g.strokeRect(-4, -PH, 8, PH - 2);
+          g.lineCap = 'butt'; g.beginPath(); g.moveTo(0, -PH + 1); g.bezierCurveTo(0, -PH - 24, 24, -PH - 24, 24, -PH - 9);
+          g.strokeStyle = INK; g.lineWidth = 10.5; g.stroke(); g.strokeStyle = '#f7f3ee'; g.lineWidth = 8; g.stroke(); g.strokeStyle = '#d4283a'; g.setLineDash([5, 6.5]); g.lineWidth = 8; g.stroke(); g.setLineDash([]);
+          const bx = 24, by = -PH - 3;
+          const gl = g.createRadialGradient(bx, by, 1, bx, by, 38); gl.addColorStop(0, `rgba(255,226,150,${.8 * fl})`); gl.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = gl; g.fillRect(bx - 40, by - 40, 80, 80);
+          g.fillStyle = '#dcc07a'; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.rect(bx - 5, by - 11, 10, 5); g.fill(); g.stroke();
+          ell(bx, by, 6.5, 8, '#fff3c0', '#b98a22', 1.4); ell(bx - 1.5, by - 2, 2.2, 3, 'rgba(255,255,255,.9)');
+          g.fillStyle = '#2f8f45'; g.strokeStyle = '#14502a'; g.lineWidth = 1; [[-5, -4, -.6], [-3, 2, .4], [4, -6, .2]].forEach(([dx, dy, a]) => { g.save(); g.translate(bx + dx - 9, by + dy - 12); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 6, 2.6, 0, 0, 7); g.fill(); g.stroke(); g.restore(); });
+          [[-12, -13], [-9, -10], [-14, -9]].forEach(([dx, dy]) => ell(bx + dx, by + dy, 2, 2, '#e5233a', '#7d1020', .8));
+          g.restore();
         } });
       };
       const tree = (r, c, xmas) => {
-        const [x, y] = pt(r, c); blocked.add(r + ',' + c); const orn = Array.from({ length: 18 }, (_, i) => [(rnd() - .5) * 70, -24 - rnd() * 78, ['#e63946', '#ffd166', '#4cc9f0', '#f72585'][i % 4]]);
+        const [x, y] = pt(r, c); blocked.add(r + ',' + c); const orn = Array.from({ length: 22 }, (_, i) => [(rnd() - .5) * 78, -22 - rnd() * 92, ['#e63946', '#ffd166', '#4cc9f0', '#f72585', '#9d6bff'][i % 5]]);
         props.push({ depth: r + c + .2, draw: t => {
-          g.save(); g.translate(x, y + 6); ell(0, 0, 40, 14, 'rgba(0,0,0,.18)'); g.fillStyle = '#6b4423'; g.fillRect(-6, -16, 12, 18);
-          for (let i = 0; i < 3; i++) { const b = -14 - i * 28, hw = 50 - i * 11; poly([[-hw, b], [hw, b], [0, b - 46]], i % 2 ? '#1f6b38' : '#175a2e', '#0d3a1b'); }
+          g.save(); g.translate(x, y + 6); ell(0, 0, 44, 15, 'rgba(0,0,0,.28)'); g.fillStyle = '#6b4423'; g.strokeStyle = INK; g.lineWidth = 1.6; g.fillRect(-6, -16, 12, 18); g.strokeRect(-6, -16, 12, 18);
+          for (let i = 0; i < 4; i++) { const b = -12 - i * 27, hw = 54 - i * 11, tp = b - 44; const gr = g.createLinearGradient(-hw, 0, hw, 0); gr.addColorStop(0, '#1f7a3e'); gr.addColorStop(.55, '#17592d'); gr.addColorStop(1, '#0f3f1f'); poly([[-hw, b], [-hw * .55, b + 7], [0, b + 3], [hw * .55, b + 7], [hw, b], [0, tp]], gr, INK, 1.8); }
           if (xmas) {
-            orn.forEach(([ox, oy, c2], i) => { if (Math.abs(ox) < 50 + oy * .5) ell(ox, oy, 3.5, 3.5, c2); const a = .35 + .65 * Math.abs(Math.sin(t * 3 + i)); ell(ox * .9 + 5, oy + 4, 2.5, 2.5, `rgba(255,240,150,${a})`); });
-            g.fillStyle = '#e11d2e'; g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('★', 0, -98);
-            [[-26, 6, '#e63946'], [22, 8, '#3b82f6'], [34, 2, '#facc15']].forEach(([gx, gy, c2]) => { g.fillStyle = c2; g.fillRect(gx - 8, gy - 12, 16, 14); g.fillStyle = '#fff'; g.fillRect(gx - 1.5, gy - 12, 3, 14); });
+            for (let k = 0; k < 3; k++) { g.strokeStyle = 'rgba(255,236,150,.55)'; g.lineWidth = 1.3; g.beginPath(); const yy = -34 - k * 28, hw = 40 - k * 9; g.moveTo(-hw, yy); g.bezierCurveTo(-hw / 2, yy + 12, hw / 2, yy - 6, hw, yy + 8); g.stroke(); }
+            orn.forEach(([ox, oy, c2], i) => { if (Math.abs(ox) < 52 + oy * .55) { ell(ox, oy, 3.8, 3.8, c2, INK, 1); ell(ox - 1, oy - 1.2, 1.2, 1.2, 'rgba(255,255,255,.85)'); const a = .35 + .65 * Math.abs(Math.sin(t * 3 + i)); ell(ox * .9 + 6, oy + 4, 2.4, 2.4, `rgba(255,240,150,${a})`); } });
+            g.fillStyle = '#ffd24d'; g.strokeStyle = '#8a6a14'; g.lineWidth = 1.4; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 6 : 15; g.lineTo(Math.cos(a) * rr, -114 + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke();
+            [[-30, 8, '#e63946'], [26, 10, '#3b82f6'], [40, 3, '#facc15']].forEach(([gx, gy, c2]) => { g.fillStyle = c2; g.strokeStyle = INK; g.lineWidth = 1.4; g.fillRect(gx - 9, gy - 13, 18, 15); g.strokeRect(gx - 9, gy - 13, 18, 15); g.fillStyle = '#fff'; g.fillRect(gx - 1.5, gy - 13, 3, 15); g.fillRect(gx - 9, gy - 7, 18, 3); });
           }
           g.restore();
+        } });
+      };
+      const palm = (r, c) => {
+        const [x, y] = pt(r, c); blocked.add(r + ',' + c);
+        props.push({ depth: r + c + .2, draw: t => {
+          g.save(); g.translate(x, y + 6); ell(0, 0, 30, 10, 'rgba(0,0,0,.28)');
+          g.strokeStyle = INK; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(10, -50, 4, -104); g.stroke(); g.strokeStyle = '#a77740'; g.lineWidth = 8; g.stroke();
+          g.strokeStyle = 'rgba(70,40,15,.45)'; g.lineWidth = 1.2; for (let i = 1; i < 9; i++) { const yy = -i * 11.5; g.beginPath(); g.moveTo(-3 + i * .6, yy); g.lineTo(6 + i * .6, yy - 2); g.stroke(); }
+          const sw = Math.sin(t * 1.2 + r) * 3;
+          for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * .55; g.save(); g.translate(4, -104); g.rotate(a + sw * .01); const gr = g.createLinearGradient(0, 0, 0, -58); gr.addColorStop(0, '#1c6f36'); gr.addColorStop(1, '#3da85a'); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(14, -34, 4, -64); g.quadraticCurveTo(-8, -34, 0, 0); g.fillStyle = gr; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke(); g.restore(); }
+          ell(2, -100, 5, 5, '#6b4423', INK, 1.2); g.restore();
         } });
       };
       const umbrella = (r, c) => {
         const [x, y] = pt(r, c); blocked.add(r + ',' + c);
         props.push({ depth: r + c + .1, draw: () => {
-          g.save(); g.translate(x, y + 4); ell(0, 2, 48, 18, 'rgba(0,0,0,.13)'); g.strokeStyle = '#8b6b4a'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -66); g.stroke();
-          for (let i = 0; i < 8; i++) { const a0 = i * Math.PI / 4, a1 = (i + 1) * Math.PI / 4; poly([[0, -92], [Math.cos(a0) * 50, -62 + Math.sin(a0) * 19], [Math.cos(a1) * 50, -62 + Math.sin(a1) * 19]], i % 2 ? '#fff' : '#d62828', '#b02020'); }
-          ell(0, -92, 3, 3, '#8b6b4a'); g.restore();
+          g.save(); g.translate(x, y + 4); ell(0, 2, 54, 20, 'rgba(0,0,0,.18)'); g.strokeStyle = INK; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -70); g.stroke(); g.strokeStyle = '#e8e2d6'; g.lineWidth = 3.4; g.stroke();
+          const cy = -64, RX = 56, RY = 21, top = -98;
+          for (let i = 0; i < 8; i++) { const a0 = i * Math.PI / 4 + .2, a1 = (i + 1) * Math.PI / 4 + .2; const P0 = [Math.cos(a0) * RX, cy + Math.sin(a0) * RY], P1 = [Math.cos(a1) * RX, cy + Math.sin(a1) * RY], Mi = [Math.cos((a0 + a1) / 2) * RX * .985, cy + Math.sin((a0 + a1) / 2) * RY * 1.25 + 3];
+            g.beginPath(); g.moveTo(0, top); g.lineTo(P0[0], P0[1]); g.quadraticCurveTo(Mi[0], Mi[1], P1[0], P1[1]); g.closePath(); g.fillStyle = i % 2 ? '#f6f3ee' : '#d22b2b'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
+          ell(0, top - 1, 3.2, 3.2, '#e8e2d6', INK, 1.2); g.restore();
         } });
       };
       const lounger = (r, c, dir) => {
         const lp = (dr, dc, z = 0) => { const [x, y] = pt(r + dr, c + dc, z); return [x, y]; };
         interactiveProps.push({ id: `lounger_${r}_${c}`, type: 'bench', custom: true, label: 'كرسي شاطئ', r, c, dir: dir || 'SE', occupantId: null });
         props.push({ depth: r + c - .05, draw: () => {
-          poly([lp(-.24, -.48, 7), lp(-.24, .48, 7), lp(.24, .48, 7), lp(.24, -.48, 7)], '#f7f7f7', '#c9ced6'); poly([lp(-.22, -.46, 11), lp(-.22, .46, 11), lp(.22, .46, 11), lp(.22, -.46, 11)], '#2f9de0');
-          poly([lp(-.22, -.46, 11), lp(-.22, -.2, 11), lp(.22, -.2, 11), lp(.22, -.46, 11)], '#f2c200'); poly([lp(-.24, -.5, 8), lp(-.24, -.6, 30), lp(.24, -.6, 30), lp(.24, -.5, 8)], '#f7f7f7', '#c9ced6');
-          [lp(.24, .48), lp(.24, -.48), lp(-.24, .48)].forEach(p => { g.fillStyle = '#c9ced6'; g.fillRect(p[0] - 1.5, p[1] - 7, 3, 7); });
+          const [sx, sy] = lp(0, 0); ell(sx, sy + 4, 40, 13, 'rgba(0,0,0,.2)');
+          [lp(.24, .46), lp(.24, -.46), lp(-.24, .46), lp(-.24, -.44)].forEach(p => { g.strokeStyle = INK; g.lineWidth = 3.4; g.beginPath(); g.moveTo(p[0], p[1] - 9); g.lineTo(p[0], p[1] + 1); g.stroke(); g.strokeStyle = '#b87a35'; g.lineWidth = 1.8; g.stroke(); });
+          poly([lp(-.26, -.5, 9), lp(-.26, .5, 9), lp(.26, .5, 9), lp(.26, -.5, 9)], '#d99a4a', INK, 1.6);
+          poly([lp(.26, -.5, 9), lp(.26, .5, 9), lp(.26, .5, 4), lp(.26, -.5, 4)], '#a8702c', INK, 1.4);
+          for (let i = 1; i < 6; i++) { const a = lp(-.26, -.5 + i * .167, 9), b = lp(.26, -.5 + i * .167, 9); g.strokeStyle = 'rgba(90,50,10,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+          poly([lp(-.24, -.5, 9), lp(-.24, -.2, 11), lp(.24, -.2, 11), lp(.24, -.5, 9)], '#f6f4ef', INK, 1.4);
+          poly([lp(-.24, -.52, 10), lp(-.24, -.66, 30), lp(.24, -.66, 30), lp(.24, -.52, 10)], '#f6f4ef', INK, 1.4);
+          poly([lp(-.17, -.02, 10.5), lp(-.17, .22, 10.5), lp(.17, .22, 10.5), lp(.17, -.02, 10.5)], '#3f93e0', INK, 1.2);
+          poly([lp(-.17, .24, 10.5), lp(-.17, .44, 10.5), lp(.17, .44, 10.5), lp(.17, .24, 10.5)], '#f3c63a', INK, 1.2);
         } });
       };
-      const hedge = (r, c) => { blocked.add(r + ',' + c); props.push({ depth: r + c + .05, draw: () => { box(r, c, r, c, 28, ['#2f7a3c', '#25652f', '#3b9249', '#143f1e']); } }); };
+      const hedge = (r, c) => { blocked.add(r + ',' + c); props.push({ depth: r + c + .05, draw: () => {
+        const R0 = r - .5, R1 = r + .5, C0 = c - .5, C1 = c + .5, h = 26;
+        poly([pt(R1, C0), pt(R1, C1), pt(R1, C1, h), pt(R1, C0, h)], lgr(...pt(R1, C0), ...pt(R1, C1), [[0, '#2f8148'], [1, '#26683a']]), INK, 1.8);
+        poly([pt(R1, C1), pt(R0, C1), pt(R0, C1, h), pt(R1, C1, h)], '#1c5230', INK, 1.8);
+        poly([pt(R0, C0, h), pt(R0, C1, h), pt(R1, C1, h), pt(R1, C0, h)], '#46a65f', INK, 1.8);
+        for (let i = 0; i < 6; i++) { const q = pt(r - .3 + (i % 3) * .3, c - .35 + i * .14, h); g.strokeStyle = 'rgba(190,255,200,.35)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(q[0] - 4, q[1]); g.lineTo(q[0] - 2, q[1] - 4); g.moveTo(q[0] + 1, q[1]); g.lineTo(q[0] + 2, q[1] - 5); g.stroke(); }
+        const t0 = pt(R1, C0, h * .55), t1 = pt(R1, C1, h * .55); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(t0[0], t0[1]); g.lineTo(t1[0], t1[1]); g.stroke();
+      } }); };
+
       const marhabSign = (r, c) => {
         const [x, y] = pt(r, c); blocked.add(r + ',' + c);
         props.push({ depth: r + c, draw: () => {
@@ -13883,69 +14110,26 @@ function drawFountain(time) {
         if (!late) return;
       }
 
-      const water = [], shoreEdges = []; let G = null, bulbs = [];
-      let fashionPos = null;
-      // ---------- البحر (2D واقعي): تدرّج عمق + زبد + موج ----------
       const seaHash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-      const seaHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-      const seaMix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
-      const SEA_SHALLOW = [86, 205, 214], SEA_MID = [38, 155, 216], SEA_DEEP = [22, 105, 178];
-      // خريطة اليابسة + مسافة ناعمة (Euclidean) من الشاطئ لأي نقطة — بتدّي تدرّج عمق ناعم من غير حلقات
-      let seaLand = null, seaLo = 0, seaSz = 0;
-      const seaBuildLand = () => {
-        seaLo = -EXT - 8; seaSz = 19 + EXT + 8 - seaLo + 1; seaLand = new Uint8Array(seaSz * seaSz);
-        for (let r = seaLo; r < seaLo + seaSz; r++) for (let c = seaLo; c < seaLo + seaSz; c++) seaLand[(r - seaLo) * seaSz + (c - seaLo)] = vtype(r, c) === 9 ? 0 : 1;
-      };
-      const seaDist = (r, c) => {
-        let best = 8; const r0 = Math.round(r), c0 = Math.round(c);
-        for (let dr = -8; dr <= 8; dr++) for (let dc = -8; dc <= 8; dc++) {
-          if (!seaLand[(r0 + dr - seaLo) * seaSz + (c0 + dc - seaLo)]) continue;
-          const dx = Math.max(Math.abs(r - (r0 + dr)) - .5, 0), dy = Math.max(Math.abs(c - (c0 + dc)) - .5, 0), d = Math.hypot(dx, dy);
-          if (d < best) best = d;
-        }
-        return best;
-      };
-      const seaColor = dist => {
-        const u = 1 - Math.exp(-dist / 3);
-        return u < .5 ? seaMix(SEA_SHALLOW, SEA_MID, u / .5) : seaMix(SEA_MID, SEA_DEEP, (u - .5) / .5);
-      };
-      function drawSeaTile(r, c, f) {
-        const N = f > .6 ? 1 : 3, hh = .5 / N;
-        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-          const rr = r - .5 + (i + .5) / N, cc = c - .5 + (j + .5) / N;
-          const col = mixc(seaHex(seaColor(seaDist(rr, cc))), f);
-          poly([pt(rr - hh, cc - hh), pt(rr - hh, cc + hh), pt(rr + hh, cc + hh), pt(rr + hh, cc - hh)], col, col, 1.3);
-        }
-        const k = seaDist(r, c) + .5;
-        if (f > .55) return;
-        const [x, y] = pt(r, c), h1 = seaHash(r + 5, c), h2 = seaHash(r, c + 9);
-        // لمسات ضوء/ضل خفيفة على سطح الميه
-        ell(x + (h1 - .5) * 30, y + (h2 - .5) * 14, 9 + h1 * 10, 2 + h2 * 2, k <= 3 ? 'rgba(255,255,255,.16)' : 'rgba(150,225,255,.11)');
-        if (k >= 4) ell(x + (h2 - .5) * 34, y + (h1 - .5) * 16, 12 + h2 * 8, 3, 'rgba(5,50,110,.10)');
-        // زبد ثابت على حدود الشاطئ + تسجيل الحواف للموج المتحرك
-        const E = [[-1, 0, 0, 1], [0, 1, 1, 2], [1, 0, 2, 3], [0, -1, 3, 0]], cs = diamond(r, c);
-        E.forEach(([dr, dc, a, b]) => {
-          if (vtype(r + dr, c + dc) === 9) return;
-          const A = cs[a], B = cs[b], L2 = pt(r + dr, c + dc);
-          g.strokeStyle = 'rgba(255,255,255,.88)'; g.lineWidth = 3; g.lineCap = 'round';
-          g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
-          g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6;
-          g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
-          shoreEdges.push({ a: A, b: B, v: [x - L2[0], y - L2[1]], ph: seaHash(r * 3 + dr, c * 5 + dc) * 6.283 });
-        });
+      let fashionPos = null;
+      function fog() {   // ضباب الليل على أطراف المدينة (بدل الحافة)
+        g.save(); g.translate(0, 399); g.scale(1, .6);
+        const gr = g.createRadialGradient(0, 0, 900, 0, 0, 1500); gr.addColorStop(0, 'rgba(15,20,36,0)'); gr.addColorStop(1, 'rgba(15,20,36,.97)');
+        g.fillStyle = gr; g.fillRect(-3200, -3200, 6400, 6400); g.restore();
       }
       function build() {
         G = document.createElement('canvas'); G.width = 3200; G.height = 2400; g = G.getContext('2d'); g.translate(OX, OY); sd = 11;
-        ground(); cityBuildings(false); buildings(); cityBuildings(true); g = ctx;
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        ground(); cityBuildings(false); buildings(); cityBuildings(true); fog(); g = ctx;
       }
+
       return {
         sky: [BG, BG], blocked, props, build,
         load() {
           interactiveProps.length = 0; decorativeProps.length = 0; props.length = 0; blocked.clear(); water.length = 0; fashionPos = null; grid();
-          for (let r = 0; r < 20; r++) for (let c = 0; c < 20; c++) if (worldGrid[r][c] === 9 || worldGrid[r][c] === 12) water.push([r, c]);
           [[6, 3], [6, 7], [6, 12], [6, 16], [10, 9], [10, 13], [14, 13], [18, 13], [10, 5]].forEach(a => cane(...a));
-          tree(12, 7); tree(17, 2); tree(18, 10); tree(17, 17); [1, 2, 3, 4, 7, 8].forEach(c => hedge(11, c));
-          marhabSign(17, 7); kiosk(12, 5); flag(5, 6); umbrella(12, 15); umbrella(15, 15); umbrella(17, 14);
+          tree(12, 7, true); tree(17, 2, true); tree(18, 6); palm(11, 16); palm(11, 18); [1, 2, 3, 4, 7, 8].forEach(c => hedge(11, c));
+          marhabSign(17, 7); kiosk(12, 5); flag(5, 6); umbrella(12, 15); umbrella(15, 15); umbrella(17, 15);
           [[12, 16, 'NE'], [11, 15, 'NE'], [15, 14, 'SW'], [16, 14, 'SW'], [13, 15, 'NE']].forEach(a => lounger(...a));
           [[15, 6, 'SW'], [16, 7, 'SW'], [6, 14, 'SW'], [6, 1, 'SW']].forEach(([r, c, d], i) => interactiveProps.push({ id: 'jb_' + i, type: 'bench', label: 'مقعد الشارع', r, c, dir: d, occupantId: null }));
           [[5, 7], [5, 10]].forEach(([r, c], i) => { decorativeProps.push({ type: 'table', r, c }); [[r, c - 1, 'SE'], [r, c + 1, 'NW']].forEach(([a, b, d], j) => interactiveProps.push({ id: `jc_${i}_${j}`, type: 'chair', label: 'كرسي كافيه', r: a, c: b, dir: d, occupantId: null })); });
@@ -13973,7 +14157,7 @@ function drawFountain(time) {
           // موج رفيع بيتحرك + لمعان الشمس على البحر
           ctx.lineCap = 'round';
           water.forEach(([r, c]) => {
-            if (vtype(r, c) !== 9) return;
+            if (!isSea(r, c) || (r > 12.4 && r < 14.6 && c > 15.4)) return;
             const [x, y] = pt(r, c), h = seaHash(r, c), h2 = seaHash(c, r + 3.7);
             const k = (t * (.32 + h * .3) + h * 9) % 1, a = Math.sin(k * Math.PI), ox = (k - .5) * 28, oy = h2 * 8 - 4;
             ctx.strokeStyle = `rgba(255,255,255,${(.36 * a).toFixed(3)})`; ctx.lineWidth = 1.6;
@@ -14412,8 +14596,8 @@ function drawFountain(time) {
 
     function currentPlaceLabel() {
       try {
-        if (PLACE === AIRPORT_PLACE) return 'مطار مرحب';
-        if (PLACE === BURHAN_PLACE) return 'دكان برهان';
+        if (PLACE === AIRPORT_PLACE) return 'مطار مرحب'; if (PLACE === MALL_PLACE) return 'مركز مرحب للتسوق';
+        if (PLACE === SALON_PLACE) return 'كوافير مرحب'; if (PLACE === HOTEL_PLACE) return 'فندق مرحب'; if (PLACE === BURHAN_PLACE) return 'دكان برهان';
         if (PLACE === MYCAFE_PLACE) return CAFE_LBL + (CAFE.owner || cafeMyKey());
         if (PLACE === MARHABX_PLACE) return 'مرحب إكس';
         if (PLACE === PLACES) return 'جادة 1';
@@ -14798,7 +14982,7 @@ function drawFountain(time) {
           { const [sx, sy] = pt(8.6, 9.2); ell(sx, sy, 52, 21, 'rgba(0,0,0,.035)'); const [tx, ty] = pt(9.9, 11.2); ell(tx, ty, 38, 15, 'rgba(0,0,0,.03)'); }
           // سهم الخروج البرتقالي
           ctx.save(); ctx.globalAlpha = .92;
-          poly([pt(6.6, 11.6), pt(6.6, 13.2), pt(6.05, 13.2), pt(7.0, 14.6), pt(7.95, 13.2), pt(7.4, 13.2), pt(7.4, 11.6)], lgr(0, pt(6.5, 12)[1], 0, pt(7.5, 14)[1], [[0, '#fbd9a3'], [1, '#f2bb72']]), '#e2a35a', 2);
+          poly([pt(6.6, 11.6), pt(6.6, 13.2), pt(6.05, 13.2), pt(7.0, 14.6), pt(7.95, 13.2), pt(7.4, 13.2), pt(7.4, 11.6)], '#e8d3a8', '#a58757', 2);
           ctx.restore();
         },
         back(t) {
@@ -15277,7 +15461,249 @@ function drawFountain(time) {
     }
 
     // ===================== المقهى الملك (المكان اللي اللاعب بيشتريه) =====================
-    const MYCAFE_PLACE = (() => {
+    const HOTEL_PLACE = (() => {
+  const W = TILE_W, H = TILE_H, SL = H / W, R0 = 4, R1 = 15, C0 = 4, C1 = 15, WH = 175, DOOR_C = 13.3;
+  const pt = (r, c, z = 0) => [(c - r) * W / 2, (c + r) * H / 2 - z];
+  const poly = (p, f, s, l = 1.4) => { ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = l; ctx.lineJoin = 'round'; ctx.stroke(); } };
+  const ell = (x, y, rx, ry, f, s, l = 1.4) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = l; ctx.stroke(); } };
+  const rr = (x, y, w, h, rad, f, s = '#3a2340') => { ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = 1.3; ctx.stroke(); };
+  const tile = (r, c, f, s, k = 1) => { const [x, y] = pt(r, c); poly([[x, y - H * k / 2], [x + W * k / 2, y], [x, y + H * k / 2], [x - W * k / 2, y]], f, s, 1); };
+  // رسم على الحيطة: onR اليمين، onL الشمال (x أفقي على الحيطة، y لفوق بالسالب)
+  const onR = (c, z, f) => { const [x, y] = pt(R0 - .5, c, z); ctx.save(); ctx.translate(x, y); ctx.transform(1, SL, 0, 1, 0, 0); f(); ctx.restore(); };
+  const onL = (r, z, f) => { const [x, y] = pt(r, C0 - .5, z); ctx.save(); ctx.translate(x, y); ctx.transform(1, -SL, 0, 1, 0, 0); f(); ctx.restore(); };
+  const arch = (w, h, f, s, l = 2) => { ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(-w, w - h); ctx.arc(0, w - h, w, Math.PI, 0); ctx.lineTo(w, 0); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = l; ctx.stroke(); };
+  const blocked = new Set(), props = [];
+  const add = (r, c, draw, cells = [[r, c]]) => { cells.forEach(([a, b]) => blocked.add(a + ',' + b)); props.push({ depth: r + c + .2, draw: tm => { const [x, y] = pt(r, c); draw(x, y, tm); } }); };
+  const chair = (col, flip) => (x, y) => {
+    ell(x, y + 5, 19, 8, 'rgba(0,0,0,.2)');
+    ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -1 : 1, 1);
+    rr(-15, -38, 22, 30, [11, 11, 3, 3], col); rr(-15, -13, 31, 13, 5, col); rr(-19, -21, 9, 20, 4, col); rr(10, -16, 9, 17, 4, col);
+    ell(-4, -27, 2, 2, '#e9c46a'); [-16, 15].forEach(a => rr(a, 0, 3, 6, 1, '#6b4a22'));
+    ctx.restore();
+  };
+  const table = (x, y) => { ell(x, y + 4, 17, 7, 'rgba(0,0,0,.2)'); rr(x - 2, y - 17, 4, 20, 2, '#8a6a2f'); ell(x, y - 18, 18, 8, '#8fd0c4', '#8a6a2f', 2.5); ell(x - 4, y - 20, 6, 2.5, 'rgba(255,255,255,.6)'); };
+  const palm = (x, y, tm) => { ell(x, y + 3, 13, 5, 'rgba(0,0,0,.2)'); poly([[x - 9, y - 15], [x + 9, y - 15], [x + 6, y + 2], [x - 6, y + 2]], '#d9cbb0', '#6e5a3c'); const s = Math.sin(tm * 1.4 + x) * 1.5; [[-15, -34], [14, -37], [-9, -50], [8, -52], [0, -42]].forEach(([a, b], i) => { ctx.beginPath(); ctx.moveTo(x, y - 15); ctx.quadraticCurveTo(x + a * .2, y + b, x + a + s, y + b + 8); ctx.quadraticCurveTo(x + a * .7, y + b * .7, x, y - 15); ctx.fillStyle = i % 2 ? '#3f8f4e' : '#57a85a'; ctx.fill(); }); };
+  const lamp = (x, y) => { ell(x, y + 2, 10, 4, '#4a3320'); rr(x - 1.5, y - 62, 3, 62, 1, '#6b4a22'); ell(x, y - 66, 24, 22, 'rgba(255,214,120,.2)'); poly([[x - 9, y - 76], [x + 9, y - 76], [x + 15, y - 58], [x - 15, y - 58]], '#8e3b5c', '#e9c46a', 1.8); };
+  const fountain = (x, y, t) => {
+    const oct = (k, z, f) => poly([[-1, -.4], [-.4, -1], [.4, -1], [1, -.4], [1, .4], [.4, 1], [-.4, 1], [-1, .4]].map(([a, b]) => [x + a * k, y + b * k / 2 - z]), f, '#4f7f8a', 2);
+    oct(72, 0, '#b9b2a3'); oct(72, 10, '#eee6d4'); oct(58, 10, '#56b6c9');
+    rr(x - 7, y - 46, 14, 36, 4, '#d8d0bd', '#6e6656'); ell(x, y - 46, 28, 11, '#eee6d4', '#4f7f8a', 2); ell(x, y - 48, 22, 8, '#7fd0de');
+    rr(x - 4, y - 68, 8, 22, 3, '#d8d0bd', '#6e6656'); ell(x, y - 68, 13, 5, '#eee6d4', '#4f7f8a');
+    ctx.strokeStyle = 'rgba(220,248,255,.85)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 30;
+    [-1, -.5, .5, 1].forEach(d => { ctx.beginPath(); ctx.moveTo(x, y - 72); ctx.quadraticCurveTo(x + d * 22, y - 92, x + d * 32, y - 18); ctx.stroke(); });
+    ctx.setLineDash([]);
+  };
+  const desk = (r, c) => add(r, c, (x, y) => { poly([[x - W / 2, y - 34], [x, y + H / 2 - 34], [x, y + H / 2], [x - W / 2, y]], '#7a3f2a', '#3b1d10'); poly([[x, y + H / 2 - 34], [x + W / 2, y - 34], [x + W / 2, y], [x, y + H / 2]], '#94513a', '#3b1d10'); tile(r - 34 / H, c - 34 / H, '#f1e2bd', '#8a6a2f'); if (r === 8) { ell(x, y - 37, 7, 3, '#b8860b'); ell(x, y - 41, 5, 4, '#f2c94c', '#8a6a2f'); } });
+  return {
+    sky: ['#241a2e', '#46304a'], blocked, props,
+    load() {
+      interactiveProps.length = 0; decorativeProps.length = 0; props.length = 0; blocked.clear();
+      for (let r = 0; r < GRID_SIZE; r++) { worldGrid[r] = []; for (let c = 0; c < GRID_SIZE; c++) worldGrid[r][c] = (r >= R0 && r <= R1 && c >= C0 && c <= C1) ? 7 : 10; }
+      for (let i = R0; i <= R1; i++) { blocked.add(i + ',' + C0); blocked.add(R0 + ',' + i); }
+      [7, 8, 9].forEach(r => desk(r, C0 + 1));
+      add(10, 11, fountain, [[9, 10], [9, 11], [10, 10], [10, 11], [9, 12], [10, 12], [11, 10], [11, 11]]);
+      // ركنة المدفأة
+      add(5, 8, chair('#6d3b78')); add(6, 9, table); add(5, 10, chair('#6d3b78', true));
+      // صالون تحت
+      add(13, 5, chair('#2f6b57')); add(13, 6, chair('#2f6b57')); add(14, 6, table); add(15, 6, chair('#2f6b57', true));
+      add(14, 9, chair('#7d2f5e')); add(14, 10, table); add(14, 11, chair('#7d2f5e', true));
+      // ترابيزات جنب النافورة
+      [[7, 14], [13, 14]].forEach(([r, c]) => { add(r, c, table); add(r - 1, c, chair('#e58fa0')); add(r, c + 1, chair('#e58fa0', true)); });
+      [[5, 5], [5, 15], [12, 5], [15, 15]].forEach(([r, c]) => add(r, c, palm));
+      [[5, 7], [12, 8], [12, 13]].forEach(([r, c]) => add(r, c, lamp));
+    },
+    exitAt(wx, wy) { const [x, y] = pt(R0 - .5, DOOR_C, 50); return Math.abs(wx - x) < 34 && Math.abs(wy - y) < 62; },
+    ground() {
+      const a = pt(R1 + .5, C0 - .5), b = pt(R1 + .5, C1 + .5), d = pt(R0 - .5, C1 + .5);
+      poly([a, b, [b[0], b[1] + 22], [a[0], a[1] + 22]], '#8d6a52', '#3b261a', 2); poly([b, d, [d[0], d[1] + 22], [b[0], b[1] + 22]], '#70513f', '#3b261a', 2);
+      for (let r = R0; r <= R1; r++) for (let c = C0; c <= C1; c++) {
+        tile(r, c, (r + c) % 2 ? '#f0ddc4' : '#e8d0b4', '#c3a283');
+        if (r >= 12) tile(r, c, '#a8707e', null, .22); else tile(r, c, 'rgba(255,255,255,.3)', null, .25);
+      }
+      // سجادة الصالون ونجمة النافورة
+      [[2.6, '#7b2f45'], [2.3, '#e9c46a'], [2, '#f3e2c4'], [1.1, '#2f6b6b'], [.6, '#e9c46a']].forEach(([k, f]) => tile(13.6, 9.9, f, '#5a2a35', k * 1.6));
+      tile(10, 11, '#3f8490', '#e9c46a', 4.4); const [x, y] = pt(10, 11); poly([[x - 92, y - 24], [x + 92, y - 24], [x + 92, y + 24], [x - 92, y + 24]], '#3f8490');
+    },
+    back(t) {
+      const wall = (p0, p1, f, f2) => { const up = (p, z) => [p[0], p[1] - z]; poly([p0, p1, up(p1, WH), up(p0, WH)], f, '#5b4030', 2); poly([p0, p1, up(p1, 42), up(p0, 42)], f2, '#5b4030'); poly([up(p0, WH - 12), up(p1, WH - 12), up(p1, WH), up(p0, WH)], '#8c5f45', '#5b4030'); };
+      const top = pt(R0 - .5, C0 - .5);
+      wall(pt(R1 + .5, C0 - .5), top, '#d9bd98', '#8e6a55'); wall(top, pt(R0 - .5, C1 + .5), '#e8d0aa', '#a17a60');
+      // طوب
+      ctx.strokeStyle = 'rgba(110,75,50,.22)'; ctx.lineWidth = 1;
+      for (let z = 56; z < WH - 14; z += 16) { [[pt(R1 + .5, C0 - .5, z), pt(R0 - .5, C0 - .5, z)], [pt(R0 - .5, C0 - .5, z), pt(R0 - .5, C1 + .5, z)]].forEach(([p, q]) => { ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); }); }
+      // السلم
+      onL(13, 0, () => { arch(40, 130, '#b8875f', '#5b3a25', 3); arch(31, 118, '#3b2430', '#e9c46a'); for (let i = 0; i < 7; i++) rr(-30 + i * 3, -10 - i * 11, 60 - i * 6, 11, 1, i % 2 ? '#a3313f' : '#b83b49', '#e9c46a'); });
+      // لوحة
+      onL(10.8, 62, () => { rr(-27, -46, 54, 46, 4, '#e9c46a'); rr(-21, -40, 42, 34, 1, '#9fc9d6'); poly([[-21, -6], [-6, -28], [5, -15], [12, -23], [21, -6]], '#4f8a62'); ell(10, -32, 4, 4, '#ffe08a'); });
+      // الاستقبال
+      onL(8, 0, () => { arch(56, 150, '#c2936a', '#5b3a25', 3); arch(46, 138, '#5a3428', '#e9c46a'); for (let z = -72; z > -116; z -= 16) { rr(-34, z, 68, 3, 1, '#e9c46a'); for (let k = 0; k < 6; k++) rr(-30 + k * 11, z + 4, 5, 8, 2, '#f2d37a'); } rr(-40, -162, 80, 19, 5, '#3f2440', '#e9c46a'); ctx.fillStyle = '#ffe9b8'; ctx.font = '900 12px Cairo'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('الاستقبال', 0, -152); });
+      // المدفأة
+      onR(9, 0, () => { rr(-34, -168, 68, 100, 2, '#c9a57c'); rr(-44, -72, 88, 72, 3, '#d8b98f'); rr(-50, -82, 100, 12, 3, '#8c5f45'); arch(25, 52, '#24140f', '#5b3a25'); ell(0, -14, 30, 22, 'rgba(255,150,40,.25)'); [[-10, '#f97316', 26], [8, '#f97316', 22], [0, '#fbbf24', 32]].forEach(([x, f, h], i) => { const k = h + Math.sin(t * 9 + i * 2) * 4; ctx.beginPath(); ctx.moveTo(x - 9, -4); ctx.quadraticCurveTo(x - 10, -k * .6, x, -k); ctx.quadraticCurveTo(x + 10, -k * .6, x + 9, -4); ctx.fillStyle = f; ctx.fill(); }); });
+      // شبابيك على الجنينة
+      [5.8, 11.4].forEach(c => onR(c, 44, () => { arch(27, 98, '#a9dbe8', '#6b4330', 4); rr(-25, -26, 50, 24, 1, '#6faa55', '#4c7a39'); [-14, 2, 16].forEach((x, i) => { ell(x, -28 - i % 2 * 5, 10, 10, '#4f8f45'); ell(x, -30, 2, 2, '#f6a5b8'); }); rr(-1.5, -96, 3, 94, 0, '#6b4330'); [-1, 1].forEach(s => poly([[s * 27, -90], [s * 12, -70], [s * 21, -34], [s * 27, -4]], '#8e3b5c', '#4a1d30')); }));
+      // باب الخروج
+      onR(DOOR_C, 0, () => { arch(32, 112, '#b8875f', '#5b3a25', 3); arch(25, 102, '#27606a', '#e9c46a'); rr(-1, -90, 2, 90, 0, '#e9c46a'); [-7, 7].forEach(x => ell(x, -44, 2.6, 2.6, '#ffe08a')); rr(-22, -134, 44, 17, 5, '#166534', '#bbf7d0'); ctx.fillStyle = '#fff'; ctx.font = '900 11px Cairo'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('خروج', 0, -125); });
+      // أباليك
+      [[onL, 11.9], [onL, 5.2], [onR, 7.2], [onR, 14.7]].forEach(([on, a]) => on(a, 100, () => { ell(0, -8, 17, 20, 'rgba(255,220,130,.3)'); rr(-2, -4, 4, 18, 2, '#6b4a22'); ell(0, -9, 6, 8, '#fff1b8', '#b88a2a'); }));
+    }
+  };
+})();
+function exitHotel() {
+  loadPlace('jada1');
+  const s = [[5, 2], [5, 1], [6, 2], [6, 1], [5, 3]].find(([r, c]) => isTileWalkable(r, c)) || [6, 2];
+  player.r = s[0]; player.c = s[1]; player.dir = 'SW'; player.path = [];
+  centerCameraOnPlayer(true); SoundFX.playTeleport(); showToast('🏙️ رجعت جادة 1!');
+}
+// باب فندق مرحب في جادة 1 (الوش الشمال للمبنى)
+function hotelDoorAt(wx, wy) { const c = wx / (TILE_W / 2) + 4.5, base = (c + 4.5) * TILE_H / 2; return c >= 1.05 && c <= 2.15 && wy > base - 84 && wy < base + 8; }
+
+const SALON_PLACE = (() => {
+  const W = TILE_W, H = TILE_H, SL = H / W, R0 = 5, R1 = 14, C0 = 5, C1 = 14, WH = 160, DOOR_C = 12.6;
+  const pt = (r, c, z = 0) => [(c - r) * W / 2, (c + r) * H / 2 - z];
+  const poly = (p, f, s, l = 1.4) => { ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = l; ctx.lineJoin = 'round'; ctx.stroke(); } };
+  const ell = (x, y, rx, ry, f, s, l = 1.4) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = l; ctx.stroke(); } };
+  const rr = (x, y, w, h, rad, f, s = '#3a2340') => { ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = 1.3; ctx.stroke(); };
+  const tile = (r, c, f, s, k = 1) => { const [x, y] = pt(r, c); poly([[x, y - H * k / 2], [x + W * k / 2, y], [x, y + H * k / 2], [x - W * k / 2, y]], f, s, 1); };
+  // رسم على الحيطة: onR اليمين، onL الشمال (x أفقي على الحيطة، y لفوق بالسالب)
+  const onR = (c, z, f) => { const [x, y] = pt(R0 - .5, c, z); ctx.save(); ctx.translate(x, y); ctx.transform(1, SL, 0, 1, 0, 0); f(); ctx.restore(); };
+  const onL = (r, z, f) => { const [x, y] = pt(r, C0 - .5, z); ctx.save(); ctx.translate(x, y); ctx.transform(1, -SL, 0, 1, 0, 0); f(); ctx.restore(); };
+  const arch = (w, h, f, s, l = 2) => { ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(-w, w - h); ctx.arc(0, w - h, w, Math.PI, 0); ctx.lineTo(w, 0); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = l; ctx.stroke(); };
+  const blocked = new Set(), props = [];
+  const add = (r, c, draw, cells = [[r, c]]) => { cells.forEach(([a, b]) => blocked.add(a + ',' + b)); props.push({ depth: r + c + .2, draw: tm => { const [x, y] = pt(r, c); draw(x, y, tm); } }); };
+  const mirrorChair = (x, y) => { ell(x, y + 3, 15, 6, 'rgba(0,0,0,.25)'); ell(x, y + 1, 11, 4.5, '#9aa0aa', '#4b5563'); rr(x - 3, y - 14, 6, 15, 1, '#c7ccd4'); rr(x - 14, y - 24, 28, 11, 5, '#f4b942'); rr(x + 4, y - 48, 12, 27, 6, '#f4b942'); rr(x - 16, y - 30, 16, 5, 2, '#3a2418'); };
+  const shelf = (x, y) => { poly([[x - 24, y - 26], [x, y - 14], [x + 14, y - 21], [x - 10, y - 33]], '#cdeee8', '#27606a'); rr(x - 20, y - 24, 4, 22, 1, '#7a5230'); [['#e0457b', -14], ['#8a56a8', -6], ['#38a7ae', 2]].forEach(([f, a], i) => rr(x + a, y - 38 + i * 4, 5, 10, 2, f)); };
+  const wash = (x, y) => { ell(x, y + 4, 22, 9, 'rgba(0,0,0,.25)'); rr(x - 18, y - 17, 30, 16, 6, '#38a7ae'); rr(x - 22, y - 34, 11, 24, 5, '#38a7ae'); rr(x + 10, y - 22, 5, 24, 1, '#c7ccd4'); ell(x + 14, y - 24, 14, 8, '#fff', '#6b7280', 2); ell(x + 14, y - 25, 8, 4, '#a9dbe8'); };
+  const bench = (x, y) => { ell(x, y + 5, 30, 10, 'rgba(0,0,0,.2)'); rr(x - 26, y - 32, 52, 20, 7, '#8a56a8'); rr(x - 29, y - 14, 58, 13, 6, '#a56fc4'); [-24, 21].forEach(a => rr(x + a, y - 1, 3, 7, 1, '#3a2418')); };
+  const mags = (x, y) => { ell(x, y + 4, 20, 8, 'rgba(0,0,0,.2)'); rr(x - 2, y - 14, 4, 17, 1, '#7a5230'); ell(x, y - 15, 22, 10, '#cdeee8', '#27606a', 2); rr(x - 11, y - 19, 11, 7, 1, '#e0457b'); rr(x + 2, y - 17, 10, 6, 1, '#f4b942'); };
+  const pole = t => { rr(-8, -86, 16, 76, 7, '#fff'); ctx.save(); ctx.beginPath(); ctx.rect(-8, -84, 16, 72); ctx.clip(); for (let i = -2; i < 8; i++) { const y = -84 + i * 14 + (t * 16) % 28 - 14; poly([[-8, y], [8, y - 10], [8, y - 4], [-8, y + 6]], i % 2 ? '#d63a3a' : '#2563eb'); } ctx.restore(); rr(-11, -94, 22, 9, 4, '#e9c46a'); rr(-11, -12, 22, 9, 4, '#e9c46a'); };
+  const text = (s, y, n = 13) => { ctx.fillStyle = '#ffd166'; ctx.font = '900 ' + n + 'px Cairo'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, 0, y); };
+  return {
+    sky: ['#17121f', '#2b2138'], blocked, props,
+    load() {
+      interactiveProps.length = 0; decorativeProps.length = 0; props.length = 0; blocked.clear();
+      for (let r = 0; r < GRID_SIZE; r++) { worldGrid[r] = []; for (let c = 0; c < GRID_SIZE; c++) worldGrid[r][c] = (r >= R0 && r <= R1 && c >= C0 && c <= C1) ? 7 : 10; }
+      for (let i = R0; i <= R1; i++) { blocked.add(i + ',' + C0); blocked.add(R0 + ',' + i); }
+      [7, 9, 11].forEach(r => { add(r, C0 + 1, shelf); add(r, C0 + 2, mirrorChair); });
+      add(7, 14, wash); add(9, 14, wash); add(12, 11, bench); add(12, 9, mags); add(14, 6, bench);
+    },
+    exitAt(wx, wy) { const [x, y] = pt(R0 - .5, DOOR_C, 50); return Math.abs(wx - x) < 32 && Math.abs(wy - y) < 60; },
+    ground() {
+      const a = pt(R1 + .5, C0 - .5), b = pt(R1 + .5, C1 + .5), d = pt(R0 - .5, C1 + .5);
+      poly([a, b, [b[0], b[1] + 18], [a[0], a[1] + 18]], '#6e4a34', '#2b1a10', 2); poly([b, d, [d[0], d[1] + 18], [b[0], b[1] + 18]], '#573a29', '#2b1a10', 2);
+      for (let r = R0; r <= R1; r++) for (let c = C0; c <= C1; c++) tile(r, c, (r + c) % 2 ? '#e6d2b3' : '#cdb08b', '#a98a66');
+    },
+    back(t) {
+      const wall = (p, q, f) => { const up = (a, z) => [a[0], a[1] - z]; poly([p, q, up(q, WH), up(p, WH)], f, '#0c3b3f', 2); poly([p, q, up(q, 36), up(p, 36)], '#5a3a28', '#2b1a10'); poly([up(p, WH - 12), up(q, WH - 12), up(q, WH), up(p, WH)], '#f4b942', '#7a5230'); };
+      const top = pt(R0 - .5, C0 - .5);
+      wall(pt(R1 + .5, C0 - .5), top, '#1f7f86'); wall(top, pt(R0 - .5, C1 + .5), '#38a7ae');
+      [7, 9, 11].forEach(r => onL(r + .3, 48, () => { rr(-25, -78, 50, 78, [25, 25, 4, 4], '#e9c46a'); rr(-20, -73, 40, 68, [20, 20, 2, 2], '#bfe3ee'); poly([[-14, -20], [-2, -62], [6, -62], [-6, -20]], 'rgba(255,255,255,.5)'); ell(0, -86, 4, 4, '#fff1b8'); }));
+      // صور قصات
+      [[6.4, '#e0457b', '#2a1a12'], [8.1, '#f4b942', '#7a3f1d']].forEach(([c, bg, hair]) => onR(c, 68, () => { rr(-22, -60, 44, 60, 3, '#fff'); rr(-18, -56, 36, 52, 1, bg); ell(0, -28, 11, 13, '#f1c9a5'); ell(0, -40, 13, 8, hair); ell(5, -46, 8, 5, hair); [-4, 4].forEach(x => ell(x, -28, 1.5, 2, '#2a1a12')); }));
+      onR(10.3, 112, () => { rr(-46, -20, 92, 28, 8, '#17171c', '#f4b942'); text('كوافير مرحب', -6); });
+      onR(10.3, 30, () => pole(t));
+      onR(DOOR_C, 0, () => { rr(-27, -108, 54, 108, [8, 8, 0, 0], '#7a5230'); rr(-20, -100, 40, 92, 4, '#a9dbe8'); ell(13, -50, 3, 3, '#ffd166'); rr(-22, -128, 44, 16, 5, '#166534'); text('خروج', -120, 11); });
+    }
+  };
+})();
+function exitSalon() {
+  loadPlace('jada2');
+  const t = __nearWalkTile(14, 4) || [16, 9];
+  player.r = t[0]; player.c = t[1]; player.path = [];
+  centerCameraOnPlayer(true); SoundFX.playTeleport(); showToast('🌃 رجعت جادة 2!');
+}
+const MALL_PLACE = (() => {
+  const W = TILE_W, H = TILE_H, SL = H / W, R0 = 4, R1 = 15, C0 = 4, C1 = 15, WH = 190, DOOR_C = 12.6;
+  const pt = (r, c, z = 0) => [(c - r) * W / 2, (c + r) * H / 2 - z];
+  const poly = (p, f, s, l = 1.4) => { ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = l; ctx.lineJoin = 'round'; ctx.stroke(); } };
+  const ell = (x, y, rx, ry, f, s, l = 1.4) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); if (f) { ctx.fillStyle = f; ctx.fill(); } if (s) { ctx.strokeStyle = s; ctx.lineWidth = l; ctx.stroke(); } };
+  const rr = (x, y, w, h, rad, f, s = '#3a2340') => { ctx.beginPath(); ctx.roundRect(x, y, w, h, rad); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = 1.3; ctx.stroke(); };
+  const tile = (r, c, f, s, k = 1) => { const [x, y] = pt(r, c); poly([[x, y - H * k / 2], [x + W * k / 2, y], [x, y + H * k / 2], [x - W * k / 2, y]], f, s, 1); };
+  const onR = (c, z, f) => { const [x, y] = pt(R0 - .5, c, z); ctx.save(); ctx.translate(x, y); ctx.transform(1, SL, 0, 1, 0, 0); f(); ctx.restore(); };
+  const onL = (r, z, f) => { const [x, y] = pt(r, C0 - .5, z); ctx.save(); ctx.translate(x, y); ctx.transform(1, -SL, 0, 1, 0, 0); f(); ctx.restore(); };
+  const arch = (w, h, f, s, l = 2) => { ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(-w, w - h); ctx.arc(0, w - h, w, Math.PI, 0); ctx.lineTo(w, 0); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = s; ctx.lineWidth = l; ctx.stroke(); };
+  const blocked = new Set(), props = [];
+  const add = (r, c, draw, cells = [[r, c]]) => { cells.forEach(([a, b]) => blocked.add(a + ',' + b)); props.push({ depth: r + c + .2, draw: tm => { const [x, y] = pt(r, c); draw(x, y, tm); } }); };
+  const txt = (s, y, n, col = '#fff') => { ctx.fillStyle = col; ctx.font = '900 ' + n + 'px Cairo'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, 0, y); };
+  const box = (r0, c0, r1, c1, h, cl, z0 = 0) => {
+    const a = r0 - .5, b = r1 + .5, c = c0 - .5, d = c1 + .5;
+    poly([pt(b, c, z0), pt(b, d, z0), pt(b, d, z0 + h), pt(b, c, z0 + h)], cl[0], cl[3], 1.2);
+    poly([pt(b, d, z0), pt(a, d, z0), pt(a, d, z0 + h), pt(b, d, z0 + h)], cl[1], cl[3], 1.2);
+    poly([pt(a, c, z0 + h), pt(a, d, z0 + h), pt(b, d, z0 + h), pt(b, c, z0 + h)], cl[2], cl[3], 1.2);
+  };
+  const addBox = (r0, c0, r1, c1, h, cl, extra) => {
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) blocked.add(r + ',' + c);
+    props.push({ depth: r1 + c1 + .3, draw: tm => { box(r0, c0, r1, c1, h, cl); if (extra) extra(tm); } });
+  };
+  const rack = (x, y) => { ell(x, y + 4, 24, 8, 'rgba(0,0,0,.18)'); rr(x - 24, y - 58, 48, 4, 2, '#9ca3af'); [x - 22, x + 18].forEach(a => rr(a, y - 58, 4, 60, 1, '#9ca3af')); ['#e11d48', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9', '#ec4899'].forEach((c, i) => rr(x - 20 + i * 6, y - 52, 5, 32, 1, c, 'rgba(0,0,0,.25)')); };
+  const mannequin = (x, y) => { ell(x, y + 3, 12, 4, 'rgba(0,0,0,.2)'); rr(x - 1.5, y - 72, 3, 72, 1, '#6b7280'); poly([[x - 11, y - 64], [x + 11, y - 64], [x + 15, y - 26], [x - 15, y - 26]], '#c81e1e', '#7f1d1d'); ell(x, y - 72, 7, 8, '#f3e8dc', '#9ca3af'); };
+  const plant = (x, y) => { ell(x, y + 3, 14, 5, 'rgba(0,0,0,.2)'); rr(x - 8, y - 14, 16, 16, 3, '#b45309', '#78350f'); [[-8, -30], [8, -32], [0, -44]].forEach(([a, b]) => ell(x + a, y + b, 11, 13, '#22a04b', '#14532d')); };
+  const jukebox = (x, y) => { ell(x, y + 3, 18, 6, 'rgba(0,0,0,.2)'); rr(x - 15, y - 66, 30, 68, [15, 15, 3, 3], '#d97706', '#78350f'); rr(x - 10, y - 58, 20, 26, [10, 10, 2, 2], '#fde68a', '#92400e'); ell(x, y - 18, 8, 8, '#ef4444'); };
+  const tableR = (x, y) => { ell(x, y + 4, 24, 9, 'rgba(0,0,0,.18)'); rr(x - 2, y - 20, 4, 22, 1, '#6b7280'); ell(x, y - 22, 26, 11, '#a7f3d0', '#047857', 2); };
+  const chairC = col => (x, y) => { ell(x, y + 4, 12, 5, 'rgba(0,0,0,.2)'); rr(x - 11, y - 20, 22, 10, 3, col); rr(x - 11, y - 38, 22, 20, 5, col); [x - 9, x + 6].forEach(a => rr(a, y - 10, 3, 12, 1, '#78350f')); };
+  const puff = col => (x, y) => { ell(x, y + 4, 17, 6, 'rgba(0,0,0,.2)'); rr(x - 15, y - 18, 30, 20, 7, col, 'rgba(0,0,0,.3)'); };
+  const GL = ['#bfe3f2', '#9ccfe6', '#e3f4fb', '#37627a'];
+  return {
+    sky: ['#2a1b2e', '#4a2f45'], blocked, props,
+    load() {
+      interactiveProps.length = 0; decorativeProps.length = 0; props.length = 0; blocked.clear();
+      for (let r = 0; r < GRID_SIZE; r++) { worldGrid[r] = []; for (let c = 0; c < GRID_SIZE; c++) worldGrid[r][c] = (r >= R0 && r <= R1 && c >= C0 && c <= C1) ? 7 : 10; }
+      for (let i = R0; i <= R1; i++) { blocked.add(i + ',' + C0); blocked.add(R0 + ',' + i); }
+      // كاونتر الكاشير (الضغط عليه يفتح المتجر)
+      addBox(8, 6, 8, 10, 34, ['#4b5563', '#374151', '#9ca3af', '#1f2937'], () => { const [x, y] = pt(8, 8.4, 34); rr(x - 12, y - 24, 24, 16, 2, '#111827', '#9ca3af'); rr(x - 9, y - 21, 18, 10, 1, '#38bdf8'); rr(x - 4, y - 8, 8, 4, 1, '#6b7280'); });
+      addBox(6, 5, 7, 5, 32, GL);
+      [[6, 7], [6, 9]].forEach(([r, c]) => add(r, c, rack));
+      add(6, 11, mannequin);
+      addBox(8, 15, 9, 15, 78, ['#2563eb', '#1d4ed8', '#60a5fa', '#172554'], () => { const [x, y] = pt(9, 15, 40); rr(x - 3, y - 20, 3, 8, 1, '#fde68a'); });
+      add(10, 6, puff('#facc15')); add(10, 8, puff('#a855f7')); add(10, 10, puff('#22c55e'));
+      addBox(12, 6, 12, 8, 36, ['#6a9a4b', '#527c38', '#86b565', '#2f4a1f']);
+      addBox(13, 6, 13, 8, 17, ['#7aa65a', '#5f8a44', '#9bc178', '#2f4a1f']);
+      add(13, 10, tableR); add(12, 10, chairC('#f59e0b')); add(14, 10, chairC('#f59e0b')); add(11, 12, jukebox);
+      addBox(10, 13, 10, 14, 22, ['#7c3f1d', '#5c2d12', '#16a34a', '#2a1608']);
+      addBox(13, 14, 15, 15, 15, ['#f9a8d4', '#ec7fb0', '#fbcfe8', '#831843'], () => { [[13.6, 14.4], [13.6, 15]].forEach(([r, c]) => { const [x, y] = pt(r, c, 24); ell(x, y, 14, 7, '#fff', '#be185d'); }); });
+      addBox(14, 5, 15, 8, 10, ['#7c4a1e', '#5f3714', '#6d4c2e', '#2a1608'], () => { for (let k = 0; k < 11; k++) { const [x, y] = pt(14.4 + (k % 2) * .7, 5 + k * .3, 12); ell(x, y - 8, 7, 8, '#22a04b', '#14532d'); ell(x, y - 14, 3, 3, '#ef4444'); } });
+      add(13, 5, plant); add(12, 15, plant);
+    },
+    exitAt(wx, wy) { const [x, y] = pt(R0 - .5, DOOR_C, 50); return Math.abs(wx - x) < 34 && Math.abs(wy - y) < 62; },
+    counterAt(wx, wy) { const [x, y] = pt(8, 8, 30); return Math.abs(wx - x) < W * 1.7 && Math.abs(wy - y) < 50; },
+    ground() {
+      const a = pt(R1 + .5, C0 - .5), b = pt(R1 + .5, C1 + .5), d = pt(R0 - .5, C1 + .5);
+      poly([a, b, [b[0], b[1] + 20], [a[0], a[1] + 20]], '#8a8f9a', '#2f333b', 2); poly([b, d, [d[0], d[1] + 20], [b[0], b[1] + 20]], '#6b7079', '#2f333b', 2);
+      for (let r = R0; r <= R1; r++) for (let c = C0; c <= C1; c++) tile(r, c, (r + c) % 2 ? '#f6f3f7' : '#e6e1ea', '#cfc8d6');
+      for (let r = 13; r <= 15; r++) for (let c = 12; c <= 15; c++) tile(r, c, '#f7b2cf', '#e58db2');
+      for (let r = 5; r <= 6; r++) for (let c = 12; c <= 13; c++) tile(r, c, '#a31d3a', '#e9c46a', .92);
+      for (let c = 6; c <= 10; c++) tile(9, c, 'rgba(244,114,182,.18)', null, .9);
+    },
+    back(t) {
+      const up = (p, z) => [p[0], p[1] - z];
+      const wall = (p0, p1, f, f2, ink) => { poly([p0, p1, up(p1, WH), up(p0, WH)], f, ink, 2); poly([p0, p1, up(p1, 38), up(p0, 38)], f2, ink); poly([up(p0, WH - 10), up(p1, WH - 10), up(p1, WH), up(p0, WH)], '#fff', ink); };
+      const top = pt(R0 - .5, C0 - .5);
+      wall(pt(R1 + .5, C0 - .5), top, '#a9afb9', '#6b7280', '#3b3f46'); wall(top, pt(R0 - .5, C1 + .5), '#e5709f', '#b84a79', '#5a1a38');
+      ctx.strokeStyle = 'rgba(0,0,0,.16)'; ctx.lineWidth = 1;
+      for (let z = 52; z < WH - 12; z += 14) { [[pt(R1 + .5, C0 - .5, z), pt(R0 - .5, C0 - .5, z)], [pt(R0 - .5, C0 - .5, z), pt(R0 - .5, C1 + .5, z)]].forEach(([p, q]) => { ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); }); }
+      // شاشات الإلكترونيات
+      [6.4, 8.4, 10.4].forEach((r, i) => onL(r, 74, () => { rr(-26, -52, 52, 52, 3, '#111827', '#9ca3af'); rr(-22, -48, 44, 44, 2, ['#355c7d', '#6c5b7b', '#2a6f5c'][i]); ell(-6, -30, 8, 9, '#f1c9a5'); ell(10, -28, 7, 8, '#e2b48f'); poly([[-22, -4], [-10, -16], [4, -4]], 'rgba(0,0,0,.25)'); }));
+      onL(8.4, 150, () => txt('متجر الكترونيات', -2, 20, '#f9fafb'));
+      // لوحة المفروشات
+      onL(12.6, 0, () => { rr(-36, -176, 72, 176, 3, '#f7c518', '#8a6a0a'); txt('المفروشات', -152, 15, '#5a3b00'); rr(-24, -112, 48, 20, 6, '#b45309'); rr(-28, -128, 56, 20, 6, '#d97706'); rr(-20, -92, 3, 8, 1, '#78350f'); rr(17, -92, 3, 8, 1, '#78350f'); });
+      onL(14.1, 96, () => { rr(-40, -26, 80, 28, 8, '#15803d', '#bbf7d0'); txt('مفروشات الحدائق', -12, 11); });
+      // لافتة مركز مرحب للتسوق + عربية
+      onR(8.6, 134, () => {
+        rr(-124, -42, 248, 64, 14, '#d93f7c', '#fff'); ctx.save(); ctx.translate(20, 0); txt('مركز مرحب للتسوق', -10, 24); ctx.restore();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-112, -30); ctx.lineTo(-106, -30); ctx.lineTo(-100, -12); ctx.lineTo(-84, -12); ctx.lineTo(-80, -24); ctx.lineTo(-104, -24); ctx.stroke();
+        ell(-98, -5, 3, 3, '#fff'); ell(-86, -5, 3, 3, '#fff');
+      });
+      onR(DOOR_C, 0, () => { arch(34, 116, '#7c5a3a', '#3b2412', 3); arch(27, 106, '#bfe7f5', '#e9c46a'); rr(-1, -100, 2, 100, 0, '#e9c46a'); rr(-22, -142, 44, 16, 5, '#166534', '#bbf7d0'); txt('خروج', -134, 11); });
+      [[6.4, 'onR'], [11.2, 'onR']].forEach(([a]) => onR(a, 96, () => { ell(0, -8, 16, 18, 'rgba(255,220,130,.3)'); ell(0, -9, 6, 8, '#fff1b8', '#b88a2a'); }));
+    }
+  };
+})();
+function exitMall() {
+  loadPlace('jada3');
+  const t = __nearWalkTile(8, 4) || [8, 5];
+  player.r = t[0]; player.c = t[1]; player.dir = 'SE'; player.path = [];
+  centerCameraOnPlayer(true); SoundFX.playTeleport(); showToast('🌙 رجعت جادة 3!');
+}
+const MYCAFE_PLACE = (() => {
       const W = TILE_W, H = TILE_H, SL = H / W;
       const pt = (r, c, z = 0) => [(c - r) * W / 2, (c + r) * H / 2 - z];
       const poly = (pts, fill, stroke, lw = 1.5) => {
@@ -15708,8 +16134,8 @@ function drawFountain(time) {
       }
       function arrowOnFloor(r, c) {
         const [x, y] = pt(r, c); ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, 0, .5, 0, 0); ctx.rotate(Math.PI * .75);
-        ctx.strokeStyle = 'rgba(34,211,238,.9)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 8;
-        ctx.beginPath(); ctx.moveTo(-34, -10); ctx.lineTo(8, -10); ctx.lineTo(8, -22); ctx.lineTo(34, 0); ctx.lineTo(8, 22); ctx.lineTo(8, 10); ctx.lineTo(-34, 10); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = '#e8d3a8'; ctx.strokeStyle = '#a58757'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-34, -10); ctx.lineTo(8, -10); ctx.lineTo(8, -22); ctx.lineTo(34, 0); ctx.lineTo(8, 22); ctx.lineTo(8, 10); ctx.lineTo(-34, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
 
@@ -15820,23 +16246,10 @@ function drawFountain(time) {
     function drawStreetArrow(c, pt, r, col, dir, t) {
       const u = dir === 'r+' ? [1, 0] : dir === 'r-' ? [-1, 0] : dir === 'c+' ? [0, 1] : [0, -1];
       const v = [-u[1], u[0]];
-      const P = (a, b) => pt(r + u[0] * a + v[0] * b, col + u[1] * a + v[1] * b);
-      const k = .5 + .5 * Math.sin(t * 3.2), mv = Math.sin(t * 3.2) * .16;
-      const ctr = pt(r, col);
-      c.save();
-      c.globalAlpha = .22 + .2 * k; c.fillStyle = '#22d3ee';
-      c.beginPath(); c.ellipse(ctr[0], ctr[1], 66, 32, 0, 0, Math.PI * 2); c.fill();
-      c.globalAlpha = .92; c.shadowColor = '#22d3ee'; c.shadowBlur = 10 + 10 * k;
-      const pts = [[-.9, -.28], [.1, -.28], [.1, -.64], [.98, 0], [.1, .64], [.1, .28], [-.9, .28]].map(([a, b]) => P(a + mv, b));
-      c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-      c.fillStyle = '#22d3ee'; c.fill();
-      c.shadowBlur = 0; c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke();
-      const inner = [[-.7, -.14], [-.05, -.14], [-.05, -.34], [.5, 0], [-.05, .34], [-.05, .14], [-.7, .14]].map(([a, b]) => P(a + mv, b));
-      c.beginPath(); inner.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
-      c.restore();
+      c.save(); c.beginPath();
+      [[-.9, -.25], [.1, -.25], [.1, -.6], [.95, 0], [.1, .6], [.1, .25], [-.9, .25]].forEach(([a, b], i) => { const [x, y] = pt(r + u[0] * a + v[0] * b, col + u[1] * a + v[1] * b); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.closePath(); c.fillStyle = '#e8d3a8'; c.fill(); c.lineWidth = 2; c.lineJoin = 'round'; c.strokeStyle = '#a58757'; c.stroke(); c.restore();
     }
-
     function __nearWalkTile(r, c) {
       if (isTileWalkable(r, c)) return [r, c];
       for (let d = 1; d <= 6; d++) for (let dr = -d; dr <= d; dr++) for (let dc = -d; dc <= d; dc++) {
@@ -15854,11 +16267,12 @@ function drawFountain(time) {
       else if (hit.to === 'jada2') { player.r = 16; player.c = 9; }
       else if (hit.to === 'jada3') { player.r = 16; player.c = 9; }
       else if (hit.to === 'burhan') { player.r = 7; player.c = 12; }
+    else if (hit.to === 'salon') { player.r = 10; player.c = 12; }
       try { const __t = __nearWalkTile(Math.round(player.r), Math.round(player.c)); if (__t) { player.r = __t[0]; player.c = __t[1]; } } catch (e) { }
       player.path = [];
       centerCameraOnPlayer(true);
       SoundFX.playTeleport();
-      showToast(hit.to === 'jada2' ? '🌃 وصلت جادة 2!' : hit.to === 'jada3' ? '🌙 وصلت جادة 3!' : hit.to === 'burhan' ? '🎭 أهلاً في دكان برهان!' : '🏙️ رجعت جادة 1!');
+      showToast(hit.to === 'jada2' ? '🌃 وصلت جادة 2!' : hit.to === 'jada3' ? '🌙 وصلت جادة 3!' : hit.to === 'mall' ? '🛍️ أهلاً بيك في مركز مرحب للتسوق!' : hit.to === 'salon' ? '💈 أهلاً في كوافير مرحب!' : hit.to === 'burhan' ? '🎭 أهلاً في دكان برهان!' : '🏙️ رجعت جادة 1!');
     }
 
     // =========================================================================
@@ -16102,6 +16516,8 @@ function drawFountain(time) {
           if (Math.hypot((wx - px) / 1.7, wy - py) <= 46) return { to: 'jada1', text: 'جادة 1', r: 17.3, c: 8.5 };
           const A = pt(11.5, 3.5), B = pt(6.5, 3.5), dx = lerp(A[0], B[0], .76), dy = lerp(A[1], B[1], .76) - 29;
           if (Math.abs(wx - dx) < 38 && wy > dy - 50 && wy < dy + 46) return { to: 'burhan', text: 'دكان برهان', r: lerp(11.5, 6.5, .76), c: 3.5 };
+      { const P = pt(17.5, 3.5), Q = pt(12.5, 3.5), x = lerp(P[0], Q[0], .76), y = lerp(P[1], Q[1], .76) - 29;
+        if (Math.abs(wx - x) < 38 && wy > y - 80 && wy < y + 46) return { to: 'salon', text: 'كوافير مرحب', r: lerp(17.5, 12.5, .76), c: 3.5 }; }
           return null;
         },
         load() {
@@ -16402,6 +16818,8 @@ function drawFountain(time) {
         portalAt(wx, wy) {
           const [px, py] = pt(17.3, 8.5);
           if (Math.hypot((wx - px) / 1.7, wy - py) <= 46) return { to: 'jada1', text: 'جادة 1', r: 17.3, c: 8.5 };
+          { const A = pt(11.5, 3.5), B = pt(6.5, 3.5), dx = lerp(A[0], B[0], .78), dy = lerp(A[1], B[1], .78) - 30;
+            if (Math.abs(wx - dx) < 38 && wy > dy - 52 && wy < dy + 46) return { to: 'mall', text: 'مركز مرحب للتسوق', r: lerp(11.5, 6.5, .78), c: 3.5 }; }
           return null;
         },
         load() {
@@ -16413,7 +16831,7 @@ function drawFountain(time) {
           [[10, 16, 'NE'], [10, 17, 'NE'], [13, 16, 'NE'], [16, 14, 'SW']].forEach(a => lounger(...a));
           boat(14, 15);
           [[16, 12, 'NE'], [9, 5, 'SE'], [18, 12, 'NE']].forEach(([r, c, d], i) => interactiveProps.push({ id: 'j3b_' + i, type: 'bench', label: 'مقعد الشارع', r, c, dir: d, occupantId: null }));
-          gifts(9, 4); reindeer(11, 4); busStop(15, 4); banner(9, 12); speedSign(10, 12); statue(5, 14); police(6, 3); podium(5, 9, 1); podium(6, 11, .6); chestCrates(14, 12); signs();
+          gifts(9, 4); reindeer(11, 4); busStop(15, 4); banner(9, 12); speedSign(10, 12); statue(5, 14); /* الشرطي اتشال: كان شخصية لاعب على باب مركز التسوق */ podium(5, 9, 1); podium(6, 11, .6); chestCrates(14, 12); signs();
           signpost();
           build(); if (document.fonts) document.fonts.load('900 20px Cairo').then(() => PLACE === this && build());
         },
@@ -16509,7 +16927,33 @@ function drawFountain(time) {
         npcs.forEach(n => { if (!String(n.id).startsWith('remote_')) { n.r = 1; n.c = 1; n.path = []; } });
         NPCBrain.setZones({ cafe: [9, 9, 'المقهى'], stage: [10, 8, 'المقهى'], fountain: [9, 10, 'المقهى'], plaza: [11, 9, 'المقهى'] });
         worldState.weather = 'clear'; worldState.particles = [];
-      } else if (id === 'burhan') {
+      } else if (id === 'hotel') {
+      PLACE = HOTEL_PLACE; HOTEL_PLACE.load();
+      player.r = 6; player.c = 13; player.dir = 'SW';
+      npcs.forEach(n => { if (!String(n.id).startsWith('remote_')) { n.r = 1; n.c = 1; n.path = []; } });
+      npcs.push({ id: 'office_staff_hotel', numericId: '100300888', name: 'لونا', role: 'member', equippedItem: null, city: 'القاهرة', level: 30, likes: 90, dislikes: 0, bio: 'موظفة استقبال فندق مرحب', homeName: 'فندق مرحب', guildName: 'فندق مرحب',
+        r: 8, c: 4, avatar: { gender: 'girl', skin: '#F6D1B0', hairStyle: 1, hairColor: '#5a2a1c', shirt: '#2f3f73', pants: '#1e293b' },
+        phrases: ['مرحباً بك في فندق مرحب :)'], banCount: 0, banType: null, banUntil: 0, banReason: '', hideName: false, hideId: false,
+        path: [], dir: 'SE', isSitting: false, seatId: null, walkPhase: 0, emote: null, emoteTimer: 0, chatBubble: 'مرحباً بك في فندق مرحب :)', chatTimer: 6, scale: 1, isFrozen: true, isMuted: false, spotlight: false, yellowCard: false, aiCooldown: 1e9 });
+      NPCBrain.setZones({ cafe: [7, 9, 'اللوبي'], stage: [12, 7, 'اللوبي'], fountain: [12, 11, 'اللوبي'], plaza: [8, 12, 'اللوبي'] });
+      worldState.weather = 'clear'; worldState.particles = [];
+    } else if (id === 'salon') {
+      PLACE = SALON_PLACE; SALON_PLACE.load();
+      player.r = 10; player.c = 12; player.dir = 'SW';
+      npcs.forEach(n => { if (!String(n.id).startsWith('remote_')) { n.r = 1; n.c = 1; n.path = []; } });
+      npcs.push({ id: 'office_staff_barber', numericId: '100300999', name: 'الأسطى_كوكو', role: 'member', equippedItem: null, city: 'القاهرة', level: 35, likes: 100, dislikes: 0, bio: 'كوافير مرحب 💈', homeName: 'كوافير مرحب', guildName: 'كوافير مرحب',
+        r: 8, c: 9, avatar: { gender: 'boy', skin: '#F3CBAA', hairStyle: 3, hairColor: '#4c2a85', shirt: '#d63a3a', pants: '#111827' },
+        phrases: ['نورت الكوافير يا ملك ✂️'], banCount: 0, banType: null, banUntil: 0, banReason: '', hideName: false, hideId: false,
+        path: [], dir: 'SW', isSitting: false, seatId: null, walkPhase: 0, emote: null, emoteTimer: 0, chatBubble: 'نورت الكوافير يا ملك ✂️', chatTimer: 6, scale: 1, isFrozen: true, isMuted: false, spotlight: false, yellowCard: false, aiCooldown: 1e9 });
+      NPCBrain.setZones({ cafe: [10, 10, 'الكوافير'], stage: [12, 8, 'الكوافير'], fountain: [10, 12, 'الكوافير'], plaza: [11, 11, 'الكوافير'] });
+      worldState.weather = 'clear'; worldState.particles = [];
+    } else if (id === 'mall') {
+      PLACE = MALL_PLACE; MALL_PLACE.load();
+      player.r = 6; player.c = 12; player.dir = 'SW';
+      npcs.forEach(n => { if (!String(n.id).startsWith('remote_')) { n.r = 1; n.c = 1; n.path = []; } });
+      NPCBrain.setZones({ cafe: [10, 9, 'مركز التسوق'], stage: [12, 8, 'مركز التسوق'], fountain: [11, 11, 'مركز التسوق'], plaza: [9, 12, 'مركز التسوق'] });
+      worldState.weather = 'clear'; worldState.particles = [];
+    } else if (id === 'burhan') {
         PLACE = BURHAN_PLACE; BURHAN_PLACE.load();
         player.r = 7; player.c = 12; player.dir = 'SW';
         npcs.forEach(n => { if (!String(n.id).startsWith('remote_')) { n.r = 1; n.c = 1; n.path = []; } });
@@ -16926,9 +17370,61 @@ function drawFountain(time) {
       fisher:  { name: 'الصياد',       title: 'الصياد',        tab: 'tools',      tabs: [{ id: 'outfits', icon: '👕' }, { id: 'tools', icon: '🎣' }] },
       fashion: { name: 'تاجر الأزياء', title: 'تاجر الأزياء',  tab: 'fa_outfits', tabs: [{ id: 'fa_outfits', icon: '👗' }, { id: 'fa_hats', icon: '🎩' }] },
       burhan: { name: 'دكان برهان', title: 'دكان برهان', tab: 'br_wigs', tabs: [{ id: 'br_wigs', icon: '💇' }, { id: 'br_masks', icon: '🎭' }, { id: 'br_hats', icon: '🎩' }, { id: 'br_props', icon: '🏺' }] },
+      barber: { name: 'الكوافير', title: 'الكوافير', tab: 'br_bd', tabs: [{ id: 'br_bd', icon: '🧔' }, { id: 'br_hr', icon: '💇' }, { id: 'br_ht', icon: '🎩' }] },
       main: { name: 'متجر مرحب', title: 'متجر مرحب', tab: 'cw_outfit', tabs: [] }
     };
     const FSH = { vendor: 'fisher', tab: 'tools', sel: null, days: 7, page: 0, perPage: 6, dirIdx: 0, dirs: ['SE', 'SW', 'NW', 'NE'] };
+
+    (function addBarberItems() {   // من غير خصومات
+      const A = (id, name, tab, kind, price, cur, look) => { SHOP_ITEM_DEFS[id] = { id, vendor: 'barber', kind, tab, name, price, oldPrice: price, cur, days: 3650, look, desc: name + ' من كوافير مرحب. تلبسه من ملابسي 👕.' }; };
+      [['stache', 'شنب كلاسيك', 500], ['thin', 'شنب رفيع', 450], ['curl', 'شنب مبروم', 750], ['thick', 'شنب تقيل', 500], ['goatee', 'سكسوكة', 500], ['chin', 'دقن خفيفة', 375], ['full', 'دقن كاملة', 875], ['horse', 'شنب حدوة', 500], ['gold', 'دقن دهبي', 450], ['blue', 'دقن كحلي', 875]]
+        .forEach(([k, n, p]) => A('bb_' + k, n, 'br_bd', 'mask', p, 'coins', { maskStyle: 'br_bd_' + k }));
+      [['أسود منكوش', 0, '#17131a'], ['بني كلاسيك', 1, '#5a321b'], ['أشقر', 2, '#e8b54a'], ['أحمر ناري', 3, '#c2331f'], ['أزرق', 0, '#2563eb'], ['بنفسجي', 1, '#6d28d9'], ['فضي', 2, '#c9ced6'], ['وردي', 3, '#e0457b']]
+        .forEach(([n, h, col], i) => A('bh_' + i, 'شعر ' + n, 'br_hr', 'wig', 600, 'coins', { hairStyle: h, hairColor: col }));
+      [['top', 'القبعة الخضرا'], ['cap', 'كاب أزرق'], ['wizard', 'قبعة الساحر'], ['viking', 'خوذة الفايكنج']]
+        .forEach(([k, n]) => A('bt_' + k, n, 'br_ht', 'hat', 68, 'gems', { hatStyle: 'br_' + k }));
+    })();
+    // ---------- قصات الكوافير (فيكتور) : br_h_<القصة>_<اللون> ----------
+    const HAIR_COL = { black: ['#1d1720', '#4a4250', 'أسود'], brown: ['#6b3a1f', '#a5673c', 'بني'], blond: ['#d9a441', '#ffe09a', 'أشقر'], red: ['#b8321f', '#f0704a', 'أحمر'], blue: ['#1e4fa8', '#57a0f0', 'أزرق'], silver: ['#8d95a3', '#e3e8ef', 'فضي'] };
+    const HAIR_CUT = {
+      spiky: ['سبايكي', 'M-15 -50 L-21 -62 L-13 -63 L-17 -74 L-7 -70 L-4 -82 L3 -72 L12 -80 L12 -69 L21 -70 L16 -61 L20 -55 L14 -49 L9 -60 L3 -56 L-2 -62 L-9 -56 Z'],
+      swoop: ['على جنب', 'M-15 -48 Q-20 -72 0 -74 Q22 -76 18 -48 L14 -47 Q14 -58 9 -62 Q4 -52 -13 -54 L-12 -47 Z'],
+      curly: ['كيرلي', 'M-14 -48 Q-24 -52 -18 -60 Q-23 -70 -11 -70 Q-9 -81 1 -75 Q11 -82 13 -71 Q24 -70 18 -60 Q24 -52 14 -48 Q16 -58 8 -59 Q4 -65 -2 -59 Q-10 -64 -10 -56 Q-15 -55 -14 -48 Z'],
+      long: ['طويل', 'M-16 -32 Q-22 -52 -16 -64 Q-10 -75 0 -74 Q12 -75 17 -64 Q22 -52 16 -32 L11 -34 Q15 -50 10 -61 Q2 -57 -10 -61 Q-15 -50 -11 -34 Z'],
+      bob: ['كاريه', 'M-17 -40 Q-21 -73 0 -73 Q21 -73 17 -40 Q12 -38 12 -44 L12 -57 L-12 -57 L-12 -44 Q-12 -38 -17 -40 Z'],
+      mohawk: ['موهيكان', 'M-6 -60 Q-9 -76 0 -86 Q12 -82 7 -60 Q3 -65 0 -61 Q-3 -66 -6 -60 Z M-14 -52 Q-14 -64 -6 -67 L-7 -60 Z M14 -52 Q14 -64 7 -67 L8 -60 Z'],
+      bun: ['كحكة', 'M-15 -48 Q-19 -70 -6 -71 Q-13 -84 0 -84 Q13 -84 6 -71 Q19 -70 15 -48 Q10 -61 0 -60 Q-10 -61 -15 -48 Z'],
+      wavy: ['ويفي', 'M-16 -44 Q-23 -50 -17 -56 Q-22 -70 -6 -72 Q2 -79 11 -71 Q23 -68 17 -56 Q23 -50 16 -44 Q11 -48 13 -55 Q6 -64 0 -58 Q-6 -54 -13 -58 Q-10 -49 -16 -44 Z']
+    };
+    function drawCutHair(c, st, ox, back) {
+      const [, , cut, col] = st.split('_'), C = HAIR_COL[col], S = HAIR_CUT[cut]; if (!C || !S) return;
+      c.save(); c.translate(ox || 0, 0); c.fillStyle = C[0]; c.strokeStyle = '#1b1220'; c.lineWidth = 1.1; c.lineJoin = 'round';
+      if (back) { c.beginPath(); c.ellipse(0, -55, 15, 15, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      const p = new Path2D(S[1]); c.fill(p); c.stroke(p);
+      c.strokeStyle = C[1]; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8, -66); c.quadraticCurveTo(-3, -71, 4, -69); c.stroke();
+      c.restore();
+    }
+    (function addCutHair() {
+      let i = 0;
+      Object.entries(HAIR_CUT).forEach(([cut, S]) => Object.entries(HAIR_COL).forEach(([col, C]) => {
+        const gems = i++ % 3 === 2, id = 'bh_' + cut + '_' + col, price = gems ? 55 + (i % 4) * 3 : 1450 + (i % 5) * 200, name = 'شعر ' + S[0] + ' ' + C[2];
+        SHOP_ITEM_DEFS[id] = { id, vendor: 'barber', kind: 'wig', tab: 'br_hr', name, price, oldPrice: price, cur: gems ? 'gems' : 'coins', days: 3650, look: { wigStyle: 'br_h_' + cut + '_' + col }, desc: name + ' من كوافير مرحب. تلبسه من ملابسي 👕.' };
+      }));
+    })();
+    function drawBeard(c, st, ox) {
+      const k = st.slice(6), col = k === 'gold' ? '#e0a52c' : k === 'blue' ? '#232b55' : '#3a2113';
+      c.save(); c.translate(ox + .5, 0); c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
+      const path = (d, fill, lw) => { const p = new Path2D(d); if (fill) c.fill(p); else { c.lineWidth = lw; c.stroke(p); } };
+      if (['full', 'gold', 'blue'].includes(k)) path('M-9 -46 Q-10 -33 0 -31 Q10 -33 9 -46 Q6 -41 3 -43 Q0 -44 -3 -43 Q-6 -41 -9 -46Z M-3 -41 Q0 -38.500 3 -41Z', true);
+      if (k === 'chin') path('M-7 -40 Q0 -31 7 -40 Q4 -37 0 -37 Q-4 -37 -7 -40Z', true);
+      if (k === 'goatee') path('M-3.500 -39.500 Q0 -32 3.500 -39.500Z M-4 -43 Q0 -45 4 -43 Q0 -42 -4 -43Z', true);
+      if (k === 'stache' || k === 'thick' || k === 'gold' || k === 'blue') path('M0 -44 Q-4 -46 -7 -41 Q-3 -41 0 -42.500 Q3 -41 7 -41 Q4 -46 0 -44Z', true);
+      if (k === 'thick') path('M-6 -42.500 Q0 -46 6 -42.500', false, 2.4);
+      if (k === 'thin') path('M-5 -42.500 Q0 -44.500 5 -42.500', false, .9);
+      if (k === 'curl') path('M0 -43 Q-6 -40 -8 -45 M0 -43 Q6 -40 8 -45', false, 1.7);
+      if (k === 'horse') path('M-4.500 -36 L-4.500 -43 Q0 -45 4.500 -43 L4.500 -36', false, 2);
+      c.restore();
+    }
 
     // ---------- منتجات تاجر الأزياء (السعر لليوم الواحد + المدة يحددها اللاعب) ----------
     (function addFashionItems() {
@@ -17194,15 +17690,18 @@ function drawFountain(time) {
       const b = player._outfitBackup; if (!b) return;
       const w = player._worn || {}, av = player.avatar;
       av.shirt = b.shirt; av.pants = b.pants; av.outfitStyle = b.outfitStyle; av.hatStyle = b.hatStyle;
+    if (b.hairColor !== undefined) { av.hairStyle = b.hairStyle; av.hairColor = b.hairColor; }
       delete av.maskStyle; delete av.wigStyle; delete av.propStyle; CW_KEYS.forEach(k => { delete av[k]; });
       const WK = ['outfit', 'hat', 'mask', 'wig', 'prop', 'glasses'];
       WK.forEach(k => { const d = w[k] && SHOP_ITEM_DEFS[w[k]]; if (d && d.look) Object.assign(av, d.look); });
+    if (w.wig) av.hatStyle = 'none';
       if (!WK.some(k => w[k])) player._outfitBackup = null;
     }
     function wearToggle(d) {
       if (!player._worn) player._worn = {};
-      if (!player._outfitBackup) { const a = player.avatar; player._outfitBackup = { shirt: a.shirt, pants: a.pants, outfitStyle: a.outfitStyle, hatStyle: a.hatStyle }; }
+      if (!player._outfitBackup) { const a = player.avatar; player._outfitBackup = { shirt: a.shirt, pants: a.pants, outfitStyle: a.outfitStyle, hatStyle: a.hatStyle, hairStyle: a.hairStyle, hairColor: a.hairColor }; }
       player._worn[d.kind] = player._worn[d.kind] === d.id ? null : d.id;
+    if (player._worn[d.kind] && (d.kind === 'hat' || d.kind === 'wig')) player._worn[d.kind === 'hat' ? 'wig' : 'hat'] = null;
       wearApply();
       return player._worn[d.kind] === d.id;
     }
@@ -17245,9 +17744,10 @@ function drawFountain(time) {
         if (im) { const s = Math.min(size / im.naturalWidth, size / im.naturalHeight) * .9; c.drawImage(im, (size - im.naturalWidth * s) / 2, (size - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); }
         return cv;
       }
+      if (d && d.look && String(d.look.wigStyle).startsWith('br_h_')) { c.save(); c.translate(32 * k, 32 * k); c.scale(1.3 * k, 1.3 * k); c.translate(0, 62); drawCutHair(c, d.look.wigStyle, 0, false); c.restore(); return cv; }
       if (d && d.kind === 'prop') {
         try { BRX.prop(c, d.look.propStyle, 32 * k, 34 * k, 2.3 * k, 0); } catch (e) { }
-      } else if (d && (d.vendor === 'fashion' || d.vendor === 'burhan')) {
+      } else if (d && (d.vendor === 'fashion' || d.vendor === 'burhan' || d.vendor === 'barber')) {
         const a = player.avatar, base = { gender: a.gender, skin: a.skin, hairStyle: a.hairStyle, hairColor: a.hairColor, shirt: '#94A3B8', pants: '#475569', outfitStyle: 'casual', hatStyle: 'none' };
         const ent = fshEnt(d.look, 'SE', base);
         try { ['hat', 'mask', 'wig'].includes(d.kind) ? drawCartoonCharacterNS(c, 32 * k, 132 * k, ent, 1.55 * k, 0) : drawCartoonCharacterNS(c, 32 * k, 62 * k, ent, .84 * k, 0); } catch (e) { }
@@ -18240,8 +18740,8 @@ function drawFountain(time) {
     }
   function acPlaceId() {
     try {
-      if (PLACE === AIRPORT_PLACE) return 'airport';
-      if (PLACE === BURHAN_PLACE) return 'burhan';
+      if (PLACE === AIRPORT_PLACE) return 'airport'; if (PLACE === MALL_PLACE) return 'mall';
+      if (PLACE === SALON_PLACE) return 'salon'; if (PLACE === HOTEL_PLACE) return 'hotel'; if (PLACE === BURHAN_PLACE) return 'burhan';
           if (PLACE === MYCAFE_PLACE) return 'mycafe';
       if (PLACE === MARHABX_PLACE) return 'marhabx';
       if (PLACE === PLACES) return 'jada1';
@@ -18517,7 +19017,7 @@ function drawFountain(time) {
 
       // ---------- إعلان البلدية (نص بس) ----------
       let _muniGo = null;
-      const GO_PLACES = ['airport', 'jada1', 'jada2', 'jada3', 'morchedy_office', 'plaza', 'marhabx', 'burhan'];
+      const GO_PLACES = ['airport', 'jada1', 'jada2', 'jada3', 'morchedy_office', 'plaza', 'marhabx', 'burhan', 'hotel', 'salon', 'mall'];
       function cleanGo(g) {
         if (!g || typeof g !== 'object') return null;
         const place = str(g.place, 20); if (!GO_PLACES.includes(place)) return null;
@@ -18887,7 +19387,7 @@ function drawFountain(time) {
           case 'tp': {
             if (!toMe) return;
             const place = str(o.place, 20);
-            if (['airport', 'jada1', 'jada2', 'jada3', 'morchedy_office', 'plaza', 'marhabx', 'burhan'].includes(place) && place !== acPlaceId()) loadPlace(place);
+            if (['airport', 'jada1', 'jada2', 'jada3', 'morchedy_office', 'plaza', 'marhabx', 'burhan', 'hotel', 'salon', 'mall'].includes(place) && place !== acPlaceId()) loadPlace(place);
             if (place !== acPlaceId()) return;
             const r = Math.round(clampN(o.r, 0, GRID_SIZE + 40)), c = Math.round(clampN(o.c, 0, GRID_SIZE + 40));
             const spot = [[r, c], [r - 1, c], [r, c - 1], [r + 1, c], [r, c + 1]].find(([a, b]) => { try { return isTileWalkable(a, b); } catch (e) { return false; } });
