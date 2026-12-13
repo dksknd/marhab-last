@@ -24,6 +24,1256 @@ url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220'
  ['pointerdown','pointermove','pointerup','mousedown','mousemove','mouseup','click','touchstart','touchmove','touchend','wheel','contextmenu'].forEach(function(n){addEventListener(n,fix,{capture:true,passive:true});});
 })();
 </script>
+<script id="wrdEngine">
+/* =========================================================================
+   👗 WRD — محرك الملابس (Wardrobe Renderer) لمرحب بلازا
+   كل قطعة لبس = تصميم مرسوم بالكود بيتركب على مفاصل الشخصية الحقيقية
+   (الجذع / الأكمام / الرجلين المتحركة / الراس) في الاتجاهات الأربعة وأثناء المشي.
+   ========================================================================= */
+const WRD = (function () {
+  'use strict';
+  // مفاتيح الأفاتار (بتتبعت للاعبين التانيين وبتتحفظ)
+  const SLOT_KEY = { top: 'wrTop', bottom: 'wrBot', shoes: 'wrShoe', hair: 'wrHair', hat: 'wrHat', mask: 'wrMask', glasses: 'wrGlasses', set: 'wrSet' };
+  const KEYS = Object.keys(SLOT_KEY).map(k => SLOT_KEY[k]);
+  const SLOTS = Object.keys(SLOT_KEY);
+  const SLOT_AR = { top: 'تيشرتات وقمصان', bottom: 'بناطيل وجيبات', shoes: 'كوتشيات وأحذية', hair: 'شعر', hat: 'قبعات وأغطية راس', mask: 'أقنعة', glasses: 'نظارات', set: 'أطقم كاملة وفساتين' };
+  const SLOT_ICON = { top: '👕', bottom: '👖', shoes: '👟', hair: '💇', hat: '🎩', mask: '🎭', glasses: '🕶️', set: '👗' };
+  const REG = Object.create(null);          // id → تصميم
+  const ORDER = [];                         // ترتيب الكتالوج
+  const INK = '#1e293b';
+  const _P = new Map();
+  const P = d => { let p = _P.get(d); if (!p) { p = new Path2D(d); _P.set(d, p); } return p; };
+  const sh = (col, a) => (typeof shadeColor === 'function' ? shadeColor(col, a) : col);
+  const ID_RE = /^[a-z0-9_]{1,32}$/;
+  const errs = [];
+  const guard = (name, fn) => function () { try { return fn.apply(this, arguments); } catch (e) { if (errs.length < 20) errs.push(name + ': ' + (e && e.stack || e)); return false; } };
+
+  function has(id) { return typeof id === 'string' && ID_RE.test(id) && !!REG[id]; }
+  function get(id) { return REG[id] || null; }
+  function add(d) { if (!REG[d.id]) ORDER.push(d.id); REG[d.id] = d; return d; }
+  function list(filter) { return ORDER.map(id => REG[id]).filter(d => !filter || filter(d)); }
+  // بيرجّع التصميم لو المفتاح صالح ونوعه مناسب للخانة
+  function lookup(av, slot) { const id = av && av[SLOT_KEY[slot]]; const d = id && REG[id]; return (d && d.slot === slot) ? d : null; }
+
+  // تنضيف الأفاتار الجاي من لاعب تاني / من الحفظ
+  function cleanInto(dst, src) {
+    SLOTS.forEach(s => { const k = SLOT_KEY[s]; const v = src && src[k]; if (typeof v === 'string' && ID_RE.test(v) && REG[v] && REG[v].slot === s) dst[k] = v; else delete dst[k]; });
+    return dst;
+  }
+
+  // يجهّز اللبس المتلبس لإطار واحد (null لو مفيش لبس جديد) — سريع جداً للاعبين العاديين
+  function prep(av, girl) {
+    if (!av) return null;
+    let any = false;
+    for (let i = 0; i < KEYS.length; i++) if (av[KEYS[i]]) { any = true; break; }
+    if (!any) return null;
+    const set = lookup(av, 'set');
+    const topD = set ? { sp: set.sp.top } : lookup(av, 'top');
+    const botD = set ? { sp: set.sp.bot } : lookup(av, 'bottom');
+    const shoeD = (set && set.sp.shoe) ? { sp: set.sp.shoe } : lookup(av, 'shoes');
+    const hairD = lookup(av, 'hair'), hatD = lookup(av, 'hat'), maskD = lookup(av, 'mask'), gD = lookup(av, 'glasses');
+    const W = { topSpec: topD ? topD.sp : null, botSpec: botD ? botD.sp : null, shoeSpec: shoeD ? shoeD.sp : null,
+      hairSpec: hairD ? hairD.sp : null, hatSpec: hatD ? hatD.sp : null, maskSpec: maskD ? maskD.sp : null, glassSpec: gD ? gD.sp : null };
+    if (!W.topSpec && !W.botSpec && !W.shoeSpec && !W.hairSpec && !W.hatSpec && !W.maskSpec && !W.glassSpec) return null;
+    W.skirtSpec = (W.botSpec && W.botSpec.kind === 'skirt') ? W.botSpec : null;
+    W.shirt = W.topSpec ? W.topSpec.c1 : null;
+    W.pants = (W.botSpec && !W.skirtSpec) ? W.botSpec.c1 : null;
+    W.hairCol = W.hairSpec ? W.hairSpec.col : null;
+    // الشعر القديم بيتشال لو فيه شعر جديد أو غطا راس بيغطي الشعر
+    W.noHair = !!(W.hairSpec || (W.hatSpec && W.hatSpec.hideHair));
+    // الرجلين: لو البنطلون قصير أو فيه جيبة الجلد بيظهر
+    const bl = W.botSpec ? (W.botSpec.len == null ? 2 : W.botSpec.len) : 2;
+    W.legsSkin = !!(W.botSpec && (W.skirtSpec || bl < 1.99));
+    // طول الكم
+    const T = W.topSpec;
+    W.slLen = T ? ({ short: 6.2, long: 14, three: 10.2, none: 1.7, cap: 3.2, puff: 5.4 })[T.sleeve || 'short'] : null;
+    if (T) {
+      W.cuffCol = T.cuff || null;
+      W.sL = T.sleeveCol ? sh(T.sleeveCol, 0.18) : null;
+      W.sD = T.sleeveCol ? sh(T.sleeveCol, -0.22) : null;
+    }
+    return W;
+  }
+
+  // سياق الرسم (بيتبني مرة لكل شخصية في الإطار)
+  function ctx(base, W) { return Object.assign(base, W, { sh }); }
+
+
+  const DEFS = [];
+  function D(slot, id, name, g, sp, extra) { const d = add(Object.assign({ id, slot, name, g, sp }, extra)); DEFS.push(d); return d; }
+
+  // =====================================================================
+  // 👕 التيشرتات والقمصان — بتترسم فوق الجذع (جوه تحويل BX بتاع الجسم)
+  // =====================================================================
+  const TAU = Math.PI * 2;
+  const fl = (c, d, fill, stroke, lw) => { const p = P(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 0.6; c.lineJoin = 'round'; c.stroke(p); } };
+
+  // أيقونات (مرسومة في مربع -1..1 — التحويل بيتظبط قبل النداء)
+  const GFX = {
+    star(c, a, b) { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.44 : 1, g = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(g) * r, Math.sin(g) * r); } c.closePath(); c.fillStyle = a; c.fill(); c.strokeStyle = b; c.lineWidth = 0.14; c.lineJoin = 'round'; c.stroke(); },
+    bolt(c, a, b) { fl(c, 'M0.25 -1 L-0.65 0.2 L-0.08 0.2 L-0.3 1 L0.65 -0.25 L0.06 -0.25 Z', a, b, 0.14); },
+    heart(c, a, b) { fl(c, 'M0 0.92 C-1.25 0.05 -1 -0.95 -0.02 -0.38 C0.95 -0.95 1.25 0.05 0 0.92 Z', a, b, 0.14); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-0.45, -0.38, 0.2, 0.12, -0.6, 0, TAU); c.fill(); },
+    smile(c, a, b) { c.beginPath(); c.arc(0, 0, 0.95, 0, TAU); c.fillStyle = a; c.fill(); c.strokeStyle = b; c.lineWidth = 0.14; c.stroke(); c.fillStyle = b; c.beginPath(); c.arc(-0.33, -0.2, 0.12, 0, TAU); c.arc(0.33, -0.2, 0.12, 0, TAU); c.fill(); c.beginPath(); c.arc(0, 0.05, 0.52, 0.15 * Math.PI, 0.85 * Math.PI); c.lineWidth = 0.13; c.stroke(); },
+    flame(c, a, b) { fl(c, 'M0.05 -1 C0.2 -0.5 0.85 -0.25 0.72 0.4 C0.66 0.9 0.28 1 0 1 C-0.42 1 -0.82 0.82 -0.76 0.3 C-0.7 -0.12 -0.3 -0.25 -0.22 -0.65 C-0.1 -0.42 0 -0.55 0.05 -1 Z', a, b, 0.12); fl(c, 'M0 0.1 C0.2 0.35 0.4 0.55 0.3 0.78 C0.2 0.95 -0.2 0.95 -0.3 0.7 C-0.38 0.5 -0.1 0.4 0 0.1 Z', b === '#7f1d1d' ? '#fde047' : '#fef08a', null); },
+    crown(c, a, b) { fl(c, 'M-1 0.75 L-0.92 -0.55 L-0.4 0 L0 -0.9 L0.4 0 L0.92 -0.55 L1 0.75 Z', a, b, 0.14); c.fillStyle = b; [[-0.55, 0.4], [0, 0.4], [0.55, 0.4]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 0.14, 0, TAU); c.fill(); }); },
+    paw(c, a, b) { c.fillStyle = a; [[-0.72, -0.28, 0.24, 0.32], [-0.26, -0.72, 0.24, 0.32], [0.26, -0.72, 0.24, 0.32], [0.72, -0.28, 0.24, 0.32]].forEach(p => { c.beginPath(); c.ellipse(p[0], p[1], p[2], p[3], 0, 0, TAU); c.fill(); }); fl(c, 'M0 -0.12 C0.55 -0.12 0.85 0.4 0.62 0.78 C0.4 1.02 0.12 0.82 0 0.82 C-0.12 0.82 -0.4 1.02 -0.62 0.78 C-0.85 0.4 -0.55 -0.12 0 -0.12 Z', a, null); },
+    flower(c, a, b) { c.fillStyle = a; for (let i = 0; i < 5; i++) { const g = i * TAU / 5 - Math.PI / 2; c.beginPath(); c.ellipse(Math.cos(g) * 0.55, Math.sin(g) * 0.55, 0.42, 0.42, 0, 0, TAU); c.fill(); } c.beginPath(); c.arc(0, 0, 0.34, 0, TAU); c.fillStyle = b; c.fill(); },
+    butterfly(c, a, b) { c.fillStyle = a; c.strokeStyle = b; c.lineWidth = 0.1; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(s => { c.beginPath(); c.ellipse(s[0] * 0.55, s[1] * (s[1] < 0 ? 0.4 : 0.42) + (s[1] < 0 ? -0.05 : 0.5), s[1] < 0 ? 0.55 : 0.4, s[1] < 0 ? 0.52 : 0.4, s[0] * (s[1] < 0 ? -0.5 : 0.5), 0, TAU); c.fill(); c.stroke(); }); c.fillStyle = b; c.beginPath(); c.ellipse(0, 0.1, 0.1, 0.8, 0, 0, TAU); c.fill(); },
+    moon(c, a, b) { fl(c, 'M0.35 -0.95 C-0.75 -0.8 -1.05 0.35 -0.4 0.85 C0.2 1.25 0.95 0.9 1 0.35 C0.35 0.7 -0.35 0.2 0.05 -0.45 C0.15 -0.65 0.25 -0.8 0.35 -0.95 Z', a, b, 0.12); },
+    rocket(c, a, b) { fl(c, 'M0 -1 C0.55 -0.55 0.6 0.25 0.4 0.62 L-0.4 0.62 C-0.6 0.25 -0.55 -0.55 0 -1 Z', a, b, 0.12); fl(c, 'M-0.4 0.2 L-0.85 0.75 L-0.4 0.62 Z M0.4 0.2 L0.85 0.75 L0.4 0.62 Z', '#ef4444', b, 0.1); c.fillStyle = '#bae6fd'; c.beginPath(); c.arc(0, -0.2, 0.22, 0, TAU); c.fill(); c.strokeStyle = b; c.lineWidth = 0.1; c.stroke(); fl(c, 'M-0.22 0.66 L0 1.05 L0.22 0.66 Z', '#fbbf24', null); },
+    shield(c, a, b) { fl(c, 'M0 -1 L0.9 -0.7 C0.95 0.1 0.6 0.7 0 1 C-0.6 0.7 -0.95 0.1 -0.9 -0.7 Z', a, b, 0.14); c.fillStyle = b; c.beginPath(); c.moveTo(0, -0.55); c.lineTo(0.18, -0.12); c.lineTo(0.62, -0.1); c.lineTo(0.27, 0.16); c.lineTo(0.4, 0.58); c.lineTo(0, 0.34); c.lineTo(-0.4, 0.58); c.lineTo(-0.27, 0.16); c.lineTo(-0.62, -0.1); c.lineTo(-0.18, -0.12); c.closePath(); c.fill(); },
+    ball(c, a, b) { c.beginPath(); c.arc(0, 0, 0.95, 0, TAU); c.fillStyle = a; c.fill(); c.strokeStyle = b; c.lineWidth = 0.12; c.stroke(); c.fillStyle = b; c.beginPath(); for (let i = 0; i < 5; i++) { const g = -Math.PI / 2 + i * TAU / 5; c.lineTo(Math.cos(g) * 0.36, Math.sin(g) * 0.36); } c.closePath(); c.fill(); c.lineWidth = 0.1; for (let i = 0; i < 5; i++) { const g = -Math.PI / 2 + i * TAU / 5; c.beginPath(); c.moveTo(Math.cos(g) * 0.36, Math.sin(g) * 0.36); c.lineTo(Math.cos(g) * 0.92, Math.sin(g) * 0.92); c.stroke(); } },
+    note(c, a, b) { c.fillStyle = a; c.strokeStyle = a; c.lineWidth = 0.16; c.beginPath(); c.ellipse(-0.4, 0.62, 0.32, 0.24, -0.4, 0, TAU); c.ellipse(0.55, 0.42, 0.32, 0.24, -0.4, 0, TAU); c.fill(); c.beginPath(); c.moveTo(-0.14, 0.55); c.lineTo(-0.14, -0.7); c.lineTo(0.8, -0.9); c.lineTo(0.8, 0.35); c.stroke(); },
+    cloud(c, a, b) { fl(c, 'M-0.7 0.55 C-1.1 0.55 -1.1 -0.1 -0.6 -0.12 C-0.6 -0.65 0.2 -0.85 0.45 -0.38 C1 -0.45 1.15 0.2 0.8 0.5 C0.7 0.58 0.6 0.55 0.5 0.55 Z', a, b, 0.12); },
+    sun(c, a, b) { c.strokeStyle = b; c.lineWidth = 0.16; c.lineCap = 'round'; for (let i = 0; i < 8; i++) { const g = i * TAU / 8; c.beginPath(); c.moveTo(Math.cos(g) * 0.68, Math.sin(g) * 0.68); c.lineTo(Math.cos(g) * 1, Math.sin(g) * 1); c.stroke(); } c.beginPath(); c.arc(0, 0, 0.52, 0, TAU); c.fillStyle = a; c.fill(); },
+    skull(c, a, b) { fl(c, 'M0 -0.95 C0.85 -0.95 1 -0.2 0.7 0.3 L0.7 0.75 L-0.7 0.75 L-0.7 0.3 C-1 -0.2 -0.85 -0.95 0 -0.95 Z', a, b, 0.12); c.fillStyle = b; c.beginPath(); c.arc(-0.35, -0.1, 0.22, 0, TAU); c.arc(0.35, -0.1, 0.22, 0, TAU); c.fill(); },
+    wave(c, a, b) { c.strokeStyle = a; c.lineWidth = 0.2; c.lineCap = 'round'; [-0.6, 0, 0.6].forEach(y => { c.beginPath(); c.moveTo(-1, y + 0.1); c.bezierCurveTo(-0.5, y - 0.4, -0.2, y + 0.5, 0.25, y + 0.05); c.bezierCurveTo(0.55, y - 0.25, 0.8, y + 0.2, 1, y - 0.05); c.stroke(); }); },
+    ring(c, a, b) { c.strokeStyle = a; c.lineWidth = 0.24; c.beginPath(); c.arc(0, 0, 0.8, 0, TAU); c.stroke(); c.fillStyle = b; c.beginPath(); c.arc(0, 0, 0.35, 0, TAU); c.fill(); }
+  };
+  function gfx(K, g, cx, dy) {
+    if (!g) return;
+    const c = K.c; c.save(); c.translate(cx + (g.x || 0), (g.y == null ? -31.5 : g.y) + (dy || 0)); const s = g.s || 3.6; c.scale(s, s);
+    if (GFX[g.n]) GFX[g.n](c, g.a || '#fde047', g.b || '#b45309'); c.restore();
+  }
+
+  // نقوش القماش (داخل قناع الجذع)
+  const PAT = {
+    solid() { },
+    stripeH(K, S, cx, c1, c2) { const c = K.c, w = S.pw || 2.1, g = S.pg || 2.5; c.fillStyle = c2; for (let y = -41.2 + (S.po || 0.5); y < -17; y += w + g) c.fillRect(-13, y, 26, w); },
+    stripeV(K, S, cx, c1, c2) { const c = K.c, w = S.pw || 1.5, g = S.pg || 2.6; c.fillStyle = c2; for (let x = -12 + (S.po || 0); x < 12; x += w + g) c.fillRect(x, -42, w, 26); },
+    band(K, S, cx, c1, c2, c3) { const c = K.c; c.fillStyle = c2; c.fillRect(-13, -36, 26, 5.2); if (c3) { c.fillStyle = c3; c.fillRect(-13, -36.9, 26, 0.9); c.fillRect(-13, -30.8, 26, 0.9); } },
+    block(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.beginPath(); c.moveTo(-13, -29); c.lineTo(13, -33.5); c.lineTo(13, -16); c.lineTo(-13, -16); c.closePath(); c.fill(); },
+    yoke(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.beginPath(); c.moveTo(-13, -42); c.lineTo(13, -42); c.lineTo(13, -33.5); c.quadraticCurveTo(0, -30.6, -13, -33.5); c.closePath(); c.fill(); },
+    plaid(K, S, cx, c1, c2, c3) { const c = K.c; c.globalAlpha = 0.6; c.fillStyle = c2; for (let y = -42; y < -16; y += 6.4) c.fillRect(-13, y, 26, 2.8); for (let x = -12.5; x < 13; x += 6.4) c.fillRect(x, -42, 2.8, 26); c.globalAlpha = 1; if (c3) { c.fillStyle = c3; for (let y = -39.2; y < -16; y += 6.4) c.fillRect(-13, y, 26, 0.7); for (let x = -9.7; x < 13; x += 6.4) c.fillRect(x, -42, 0.7, 26); } },
+    dots(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; for (let y = -40; y < -16; y += 4.2) for (let x = -10 + ((Math.round((y + 40) / 4.2)) % 2) * 2.1; x < 11; x += 4.2) { c.beginPath(); c.arc(x, y, 0.95, 0, TAU); c.fill(); } },
+    side(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.fillRect(-9.4, -42, 2.1, 26); c.fillRect(7.3, -42, 2.1, 26); },
+    grad(K, S, cx, c1, c2) { const c = K.c, g = c.createLinearGradient(0, -41, 0, -18); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.fillRect(-13, -42, 26, 26); },
+    split(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.fillRect(cx, -42, 14, 26); },
+    chevron(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; for (let y = -38; y < -17; y += 5.6) { c.beginPath(); c.moveTo(-13, y); c.lineTo(cx, y + 3.2); c.lineTo(13, y); c.lineTo(13, y + 1.9); c.lineTo(cx, y + 5.1); c.lineTo(-13, y + 1.9); c.closePath(); c.fill(); } },
+    checker(K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; const n = 3.6; for (let j = 0; j < 8; j++) for (let i = -4; i < 4; i++) if ((i + j) % 2 === 0) c.fillRect(i * n, -42 + j * n, n, n); }
+  };
+
+  // فتحات الرقبة والياقات
+  const NECK = {
+    crew(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      if (back) { c.strokeStyle = c3; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-4.8, -40.9); c.quadraticCurveTo(0, -38.5, 4.8, -40.9); c.stroke(); return; }
+      c.beginPath(); c.ellipse(cx, -41.4, 4.5, 2.6, 0, 0, Math.PI); c.fillStyle = K.skinD; c.fill();
+      c.strokeStyle = c3; c.lineWidth = 1.25; c.beginPath(); c.ellipse(cx, -41.4, 4.9, 3, 0, 0.02 * Math.PI, 0.98 * Math.PI); c.stroke();
+    },
+    v(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      if (back) return NECK.crew(K, S, cx, c1, c2, c3, back);
+      c.beginPath(); c.moveTo(cx - 4.6, -41.5); c.lineTo(cx, -33.6); c.lineTo(cx + 4.6, -41.5); c.closePath(); c.fillStyle = K.skin; c.fill();
+      c.strokeStyle = c3; c.lineWidth = 1.2; c.lineJoin = 'round'; c.beginPath(); c.moveTo(cx - 4.9, -41.6); c.lineTo(cx, -33); c.lineTo(cx + 4.9, -41.6); c.stroke();
+    },
+    scoop(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      if (back) return NECK.crew(K, S, cx, c1, c2, c3, back);
+      c.beginPath(); c.ellipse(cx, -41.6, 5.4, 4.2, 0, 0, Math.PI); c.fillStyle = K.skin; c.fill();
+      c.strokeStyle = c3; c.lineWidth = 1.1; c.beginPath(); c.ellipse(cx, -41.6, 5.6, 4.4, 0, 0.03 * Math.PI, 0.97 * Math.PI); c.stroke();
+    },
+    boat(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      if (back) { c.strokeStyle = c3; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-6.4, -40.4); c.quadraticCurveTo(0, -38.6, 6.4, -40.4); c.stroke(); return; }
+      c.beginPath(); c.moveTo(-6.6, -41.6); c.quadraticCurveTo(cx, -36.2, 6.6, -41.6); c.closePath(); c.fillStyle = K.skin; c.fill();
+      c.strokeStyle = c3; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-6.8, -41.6); c.quadraticCurveTo(cx, -35.6, 6.8, -41.6); c.stroke();
+    },
+    square(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      if (back) return NECK.crew(K, S, cx, c1, c2, c3, back);
+      c.beginPath(); c.moveTo(cx - 5.4, -41.6); c.lineTo(cx - 5.4, -37); c.lineTo(cx + 5.4, -37); c.lineTo(cx + 5.4, -41.6); c.closePath(); c.fillStyle = K.skin; c.fill();
+      c.strokeStyle = c3; c.lineWidth = 1.1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(cx - 5.4, -41.6); c.lineTo(cx - 5.4, -36.6); c.lineTo(cx + 5.4, -36.6); c.lineTo(cx + 5.4, -41.6); c.stroke();
+    },
+    turtle(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      c.beginPath(); c.roundRect(cx * 0.4 - 4.6, -44.6, 9.2, 6.4, 2.2); c.fillStyle = K.sh(c1, 0.06); c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.8; c.stroke();
+      c.strokeStyle = 'rgba(0,0,0,0.2)'; c.lineWidth = 0.7; for (let y = -43; y < -38.5; y += 1.8) { c.beginPath(); c.moveTo(cx * 0.4 - 4.4, y); c.lineTo(cx * 0.4 + 4.4, y); c.stroke(); }
+    },
+    polo(K, S, cx, c1, c2, c3, back) {
+      const c = K.c;
+      if (back) { c.fillStyle = c3; c.beginPath(); c.moveTo(-5.2, -41.6); c.lineTo(5.2, -41.6); c.lineTo(4.2, -39.2); c.quadraticCurveTo(0, -37.6, -4.2, -39.2); c.closePath(); c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.6; c.stroke(); return; }
+      c.beginPath(); c.moveTo(cx - 3.6, -41.6); c.lineTo(cx, -35.4); c.lineTo(cx + 3.6, -41.6); c.closePath(); c.fillStyle = K.skin; c.fill();
+      c.fillStyle = sh(c1, 0.1); c.fillRect(cx - 0.9, -40.4, 1.8, 7.6); c.strokeStyle = K.topLine; c.lineWidth = 0.5; c.strokeRect(cx - 0.9, -40.4, 1.8, 7.6);
+      c.beginPath(); c.moveTo(cx - 4.9, -41.7); c.lineTo(cx - 0.3, -41.2); c.lineTo(cx - 0.8, -36.6); c.lineTo(cx - 4.7, -38.4); c.closePath(); c.fillStyle = c3; c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.6; c.stroke();
+      c.beginPath(); c.moveTo(cx + 4.9, -41.7); c.lineTo(cx + 0.3, -41.2); c.lineTo(cx + 0.8, -36.6); c.lineTo(cx + 4.7, -38.4); c.closePath(); c.fillStyle = c3; c.fill(); c.stroke();
+      K.circ(cx, -38.6, 0.55, '#f8fafc', '#94a3b8', 0.3); K.circ(cx, -35.6, 0.55, '#f8fafc', '#94a3b8', 0.3);
+    },
+    collar(K, S, cx, c1, c2, c3, back) {   // قميص بأزرار
+      const c = K.c;
+      if (back) { c.fillStyle = c3; c.beginPath(); c.moveTo(-5.4, -41.7); c.lineTo(5.4, -41.7); c.lineTo(4.4, -39); c.quadraticCurveTo(0, -37.4, -4.4, -39); c.closePath(); c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.6; c.stroke(); return; }
+      c.beginPath(); c.moveTo(cx - 3.4, -41.6); c.lineTo(cx, -34.8); c.lineTo(cx + 3.4, -41.6); c.closePath(); c.fillStyle = K.skin; c.fill();
+      [[-1, -1], [1, 1]].forEach(([s]) => { c.beginPath(); c.moveTo(cx + s * 5.2, -41.8); c.lineTo(cx + s * 0.2, -41); c.lineTo(cx + s * 0.9, -35.2); c.lineTo(cx + s * 4.8, -38.6); c.closePath(); c.fillStyle = c3; c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.6; c.lineJoin = 'round'; c.stroke(); });
+      c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(cx, -34.6); c.lineTo(cx, -17.5); c.stroke();
+    },
+    hood(K, S, cx, c1, c2, c3, back) {
+      const c = K.c, D = K.sh(c1, -0.22);
+      if (back) { c.beginPath(); c.ellipse(0, -40.5, 8.6, 4.4, 0, 0, TAU); c.fillStyle = D; c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.9; c.stroke(); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(0, -36.5); c.lineTo(0, -19); c.stroke(); return; }
+      c.beginPath(); c.ellipse(cx * 0.5, -41.5, 8.6, 3.8, 0, 0, TAU); c.fillStyle = D; c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.9; c.stroke();
+      c.beginPath(); c.ellipse(cx * 0.8, -40.5, 5.6, 2.4, 0, 0, Math.PI); c.fillStyle = K.skinD; c.fill();
+      c.strokeStyle = S.string || '#f8fafc'; c.lineWidth = 1.1; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 2.6, -39.4); c.lineTo(cx - 3, -32.6); c.moveTo(cx + 2.6, -39.4); c.lineTo(cx + 3, -32.6); c.stroke();
+      K.circ(cx - 3, -32, 0.9, S.string || '#f8fafc', null); K.circ(cx + 3, -32, 0.9, S.string || '#f8fafc', null);
+    },
+    zipcol(K, S, cx, c1, c2, c3, back) {   // جاكيت بياقة عالية
+      const c = K.c;
+      if (back) { c.fillStyle = c3; c.beginPath(); c.moveTo(-5.4, -42); c.lineTo(5.4, -42); c.lineTo(5.6, -38.6); c.quadraticCurveTo(0, -36.6, -5.6, -38.6); c.closePath(); c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.7; c.stroke(); return; }
+      c.beginPath(); c.moveTo(cx - 3.2, -41.6); c.lineTo(cx, -37.6); c.lineTo(cx + 3.2, -41.6); c.closePath(); c.fillStyle = K.skinD; c.fill();
+      c.beginPath(); c.moveTo(cx - 5.6, -42); c.lineTo(cx - 0.4, -41.2); c.lineTo(cx - 0.3, -35.6); c.lineTo(cx - 5.4, -38.4); c.closePath(); c.fillStyle = c3; c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.7; c.lineJoin = 'round'; c.stroke();
+      c.beginPath(); c.moveTo(cx + 5.6, -42); c.lineTo(cx + 0.4, -41.2); c.lineTo(cx + 0.3, -35.6); c.lineTo(cx + 5.4, -38.4); c.closePath(); c.fillStyle = c3; c.fill(); c.stroke();
+    },
+    bow(K, S, cx, c1, c2, c3, back) {   // ياقة بنتي بفيونكة
+      const c = K.c;
+      NECK.crew(K, S, cx, c1, c2, c3, back);
+      if (back) return;
+      const bc = S.bow || '#ec4899';
+      c.fillStyle = bc; c.strokeStyle = K.sh(bc, -0.4); c.lineWidth = 0.5;
+      c.beginPath(); c.moveTo(cx, -39.4); c.lineTo(cx - 3.8, -41.6); c.lineTo(cx - 3.8, -37.4); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(cx, -39.4); c.lineTo(cx + 3.8, -41.6); c.lineTo(cx + 3.8, -37.4); c.closePath(); c.fill(); c.stroke();
+      K.circ(cx, -39.4, 1.1, K.sh(bc, 0.12), K.sh(bc, -0.4), 0.4);
+    }
+  };
+
+  NECK.suit = function (K, S, cx, c1, c2, c3, back) {
+    const c = K.c, D = sh(c1, -0.2), L = K.topLine;
+    if (back) { c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-5, -40.6); c.quadraticCurveTo(0, -38.4, 5, -40.6); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.moveTo(0, -38.4); c.lineTo(0, -18); c.stroke(); return; }
+    c.beginPath(); c.moveTo(cx - 4.6, -41); c.lineTo(cx, -28.5); c.lineTo(cx + 4.6, -41); c.closePath(); c.fillStyle = S.shirt || '#f8fafc'; c.fill(); c.strokeStyle = '#cbd5e1'; c.lineWidth = 0.6; c.stroke();
+    [[-1, -7.2], [1, 7.2]].forEach(([s2, ex]) => { c.beginPath(); c.moveTo(cx + s2 * 4.6, -41); c.lineTo(cx + s2 * 1.2, -41); c.lineTo(cx, -28.5); c.lineTo(cx + ex, -33); c.closePath(); c.fillStyle = D; c.fill(); c.strokeStyle = L; c.lineWidth = 0.7; c.lineJoin = 'round'; c.stroke(); });
+    if (S.tie) { const t = S.tie; c.beginPath(); c.moveTo(cx - 1.7, -39.5); c.lineTo(cx + 1.7, -39.5); c.lineTo(cx + 1.3, -37.5); c.lineTo(cx - 1.3, -37.5); c.closePath(); c.fillStyle = sh(t, 0.12); c.fill(); c.beginPath(); c.moveTo(cx - 1.3, -37.5); c.lineTo(cx + 1.3, -37.5); c.lineTo(cx + 2, -30); c.lineTo(cx, -26.5); c.lineTo(cx - 2, -30); c.closePath(); c.fillStyle = t; c.fill(); c.strokeStyle = sh(t, -0.45); c.lineWidth = 0.5; c.stroke(); }
+    if (S.bowtie) { const t = S.bowtie; c.fillStyle = t; c.strokeStyle = sh(t, -0.45); c.lineWidth = 0.5; c.beginPath(); c.moveTo(cx, -39); c.lineTo(cx - 3.4, -41); c.lineTo(cx - 3.4, -37); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(cx, -39); c.lineTo(cx + 3.4, -41); c.lineTo(cx + 3.4, -37); c.closePath(); c.fill(); c.stroke(); K.circ(cx, -39, 0.9, sh(t, 0.15), null); }
+    K.circ(cx, -24.5, 0.75, '#e2e8f0', '#94a3b8', 0.3); K.circ(cx, -21.6, 0.75, '#e2e8f0', '#94a3b8', 0.3);
+    if (S.hank) { c.fillStyle = S.hank; c.beginPath(); c.moveTo(cx + 4.4, -33.6); c.lineTo(cx + 7.4, -33.6); c.lineTo(cx + 7.2, -32.2); c.lineTo(cx + 4.6, -32.2); c.fill(); }
+  };
+  PAT.bib = function (K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.fillRect(cx - 5.6, -34.4, 11.2, 17); c.fillRect(-7.6, -42, 2.4, 9); c.fillRect(5.2, -42, 2.4, 9); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(cx - 5.6, -34.4, 11.2, 0.6); K.circ(cx - 5.2, -33.4, 0.8, '#fbbf24', '#92400e', 0.3); K.circ(cx + 5.2, -33.4, 0.8, '#fbbf24', '#92400e', 0.3); c.fillStyle = sh(c2, 0.25); c.fillRect(cx - 2.4, -30.6, 4.8, 3.4); };
+  PAT.sparkle = function (K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.globalAlpha = 0.85; [[-5, -37], [3, -35], [-2, -31], [6, -29], [-6, -27], [1, -25], [-4, -21.6], [5, -22]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 0.55, 0, TAU); c.fill(); }); c.globalAlpha = 1; };
+  PAT.pinstripe = function (K, S, cx, c1, c2) { const c = K.c; c.fillStyle = c2; c.globalAlpha = 0.5; for (let x = -12; x < 12; x += 2.6) c.fillRect(x, -42, 0.5, 26); c.globalAlpha = 1; };
+
+  // أشياء إضافية على الصدر
+  function details(K, S, X, cx, c1, c2, c3) {
+    const c = K.c, back = K.back, LINE = X.topLine;
+    // سوستة
+    if (S.zip) {
+      c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(cx, back ? -38 : -37.5); c.lineTo(cx, -18.6); c.stroke();
+      if (!back) { c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 0.5; c.setLineDash([0.7, 0.7]); c.beginPath(); c.moveTo(cx, -37.5); c.lineTo(cx, -18.6); c.stroke(); c.setLineDash([]); K.rr(cx - 0.8, -37.6, 1.6, 2.6, 0.5); K.fs(S.zipCol || '#e2e8f0', '#64748b', 0.4); }
+    }
+    // أزرار
+    if (S.buttons && !back) {
+      const n = S.buttons, y0 = S.neck === 'v' ? -32 : -34.2;
+      for (let i = 0; i < n; i++) K.circ(cx, y0 + i * ((-19.6 - y0) / Math.max(1, n)), 0.62, S.btnCol || '#f8fafc', 'rgba(0,0,0,.35)', 0.3);
+    }
+    // جيب
+    if (S.pocket && !back) {
+      if (S.pocket === 'kang') { c.beginPath(); c.moveTo(-7, -26.5); c.lineTo(7, -26.5); c.lineTo(8.4, -18.4); c.lineTo(-8.4, -18.4); c.closePath(); c.fillStyle = K.sh(c1, -0.16); c.fill(); c.strokeStyle = LINE; c.lineWidth = 0.8; c.stroke(); c.strokeStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.moveTo(cx * 0.3, -26.5); c.lineTo(cx * 0.3, -18.4); c.stroke(); }
+      else if (S.pocket === 'chest') { const px = cx + (S.px == null ? 3.4 : S.px); K.rr(px - 2.2, -34.6, 4.4, 4.6, 0.7); K.fs(K.sh(c1, -0.1), LINE, 0.6); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(px - 2, -33.4); c.lineTo(px + 2, -33.4); c.stroke(); }
+      else if (S.pocket === 'two') { [-1, 1].forEach(s => { K.rr(cx + s * 4.6 - 2.1, -26.4, 4.2, 4.4, 0.7); K.fs(K.sh(c1, -0.1), LINE, 0.6); }); }
+      else if (S.pocket === 'slit') { [-1, 1].forEach(s => { c.strokeStyle = LINE; c.lineWidth = 0.9; c.beginPath(); c.moveTo(cx + s * 3.4, -25.8); c.lineTo(cx + s * 6, -22); c.stroke(); }); }
+    }
+    // جرافيك الصدر
+    if (S.gfx && !back) gfx(K, S.gfx, cx);
+    // رقم
+    if (S.num) {
+      c.save(); c.fillStyle = S.numCol || c2; c.strokeStyle = S.numLine || 'rgba(0,0,0,.35)'; c.lineWidth = 0.5; c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (back) { c.font = '900 11px Arial, Helvetica, sans-serif'; c.strokeText(S.num, 0, -30); c.fillText(S.num, 0, -30); }
+      else { c.font = '900 8.5px Arial, Helvetica, sans-serif'; c.strokeText(S.num, cx, -30.6); c.fillText(S.num, cx, -30.6); }
+      c.restore();
+    }
+    if (S.gfxBack && back) gfx(K, S.gfxBack, 0, -2);
+  }
+
+  function top(K, X) {
+    const S = K.topSpec; if (!S) return false;
+    const c = K.c, back = K.back, cx = K.fxs * 2.2;
+    const c1 = S.c1, c2 = S.c2 || sh(c1, -0.3), c3 = S.c3 || sh(c1, 0.22);
+    c.save();
+    // نقوش القماش
+    c.save(); X.torsoPath(-41, -18); c.clip();
+    if (S.pat && PAT[S.pat]) PAT[S.pat](K, S, cx, c1, c2, c3);
+    // لمعة وضل الجنب (زي الأصلي)
+    c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(-K.tw, -41, 5, 26); c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(K.tw - 5, -41, 6, 26);
+    // حاشية سفلية
+    if (S.hem) { c.fillStyle = S.hem === true ? sh(c1, -0.2) : S.hem; c.fillRect(-13, -20.4, 26, 3); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-13, -20.4, 26, 0.55); }
+    c.restore();
+    // رقبة + ياقة
+    const nk = NECK[S.neck || 'crew'] || NECK.crew;
+    nk(K, S, cx, c1, c2, c3, back);
+    details(K, S, X, cx, c1, c2, c3);
+    c.restore();
+    return true;
+  }
+
+  // ديكور الكم (داخل إحداثيات الذراع بعد الدوران)
+  function sleeve(K, side, sl) {
+    const S = K.topSpec; if (!S) return;
+    const c = K.c, c1 = S.c1, c2 = S.c2 || sh(c1, -0.3), c3 = S.c3 || sh(c1, 0.22);
+    c.save();
+    const sc = S.sleeveCol || c1;
+    if (S.slv === 'stripes') {
+      c.fillStyle = c2; c.fillRect(-2.45, sl - 4.6, 4.9, 1.1); c.fillRect(-2.45, sl - 2.9, 4.9, 0.8);
+    } else if (S.slv === 'band') {
+      c.fillStyle = c2; c.fillRect(-2.45, sl - 3.4, 4.9, 1.6);
+    } else if (S.slv === 'plaid') {
+      c.globalAlpha = 0.6; c.fillStyle = c2; for (let y = -1; y < sl; y += 4.2) c.fillRect(-2.45, y, 4.9, 1.8); c.globalAlpha = 1;
+    } else if (S.slv === 'raglan') {
+      c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-side * 2.4, -2.4); c.lineTo(side * 2.6, 1.8); c.stroke();
+    } else if (S.slv === 'lace') {
+      c.fillStyle = c3; c.beginPath(); c.moveTo(-2.4, sl - 1.1); for (let x = -2.4; x <= 2.4; x += 1.2) { c.lineTo(x, sl - 1.1); c.arc(x + 0.6, sl - 1.1, 0.6, Math.PI, 0, true); } c.lineTo(2.4, sl - 2.2); c.lineTo(-2.4, sl - 2.2); c.closePath(); c.fill();
+    }
+    if (S.sleeve === 'puff') {
+      c.beginPath(); c.ellipse(0, 0.2, 3.5, 3.1, 0, 0, TAU); c.fillStyle = sc; c.fill(); c.strokeStyle = K.topLine; c.lineWidth = 0.6; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.ellipse(-0.7, -0.5, 1.2, 1.7, 0, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+
+  // =====================================================================
+  // 👖 البناطيل / الجيبات / الأحذية
+  // =====================================================================
+  const legPt = (L, t) => t <= 1 ? [L.hx + (L.kx - L.hx) * t, L.hy + (L.ky - L.hy) * t] : [L.kx + (L.ax - L.kx) * (t - 1), L.ky + (L.ay - L.ky) * (t - 1)];
+  const FIT = { skinny: [5.9, 4.5, 3.5], straight: [6.6, 5.5, 4.7], wide: [6.8, 6.4, 6.2], jogger: [6.8, 5.6, 4.1], baggy: [7.4, 6.8, 6.4], tight: [5.8, 4.6, 3.8] };
+  const leg = guard('leg', function (K, L, li) {
+    const B = K.botSpec; if (!B || B.kind === 'skirt') return false;
+    const c = K.c, len = B.len == null ? 2 : B.len, f = FIT[B.fit || 'straight'];
+    const c1 = B.c1, col1 = sh(c1, 0.1), col2 = sh(c1, -0.3), line = sh(c1, -0.6);
+    const g = K.lin(L.hx - 3, 0, L.hx + 3, 0, col1, col2);
+    const wAt = t => t <= 1 ? f[0] + (f[1] - f[0]) * t : f[1] + (f[2] - f[1]) * (t - 1);
+    const seg = (t0, t1, fill, ln) => { if (t1 <= t0) return; const a = legPt(L, t0), b = legPt(L, t1); K.limb(a[0], a[1], b[0], b[1], wAt(t0), wAt(t1), fill || g, ln || line); };
+    const e = Math.min(len, 2);
+    seg(0, Math.min(1, e)); if (e > 1) seg(1, e);
+    c.save();
+    const sgn = L.hx < 0 ? -1 : 1;
+    if (B.det === 'denim') {            // ركبة باهتة + طية في الرجل
+      const k = legPt(L, 1.0); c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.ellipse(k[0], k[1], 2.3, 2, 0, 0, K.TAU); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 0.45; const a = legPt(L, 0.1), b = legPt(L, e); c.beginPath(); c.moveTo(a[0] + sgn * 1.9, a[1]); c.lineTo(b[0] + sgn * 1.5, b[1]); c.stroke();
+      if (e >= 2) seg(1.82, 2, sh(c1, 0.3), sh(c1, -0.4));
+    } else if (B.det === 'cargo') {
+      const p = legPt(L, 0.62); K.rr(p[0] - 1.3 + sgn * 0.5, p[1] - 1.5, 2.7, 3, 0.4); K.fs(sh(c1, -0.12), line, 0.45);
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(p[0] - 1.1 + sgn * 0.5, p[1] - 0.7); c.lineTo(p[0] + 1.3 + sgn * 0.5, p[1] - 0.7); c.stroke();
+    } else if (B.det === 'stripe') {
+      c.strokeStyle = B.c2 || '#fff'; c.lineWidth = 0.9; c.lineCap = 'butt'; const a = legPt(L, 0.05), b = legPt(L, e); c.beginPath(); c.moveTo(a[0] + sgn * 2.2, a[1]); c.lineTo(b[0] + sgn * (e > 1.5 ? 1.7 : 2.2), b[1]); c.stroke();
+    } else if (B.det === 'crease') {
+      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 0.5; const a = legPt(L, 0.1), b = legPt(L, e); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    } else if (B.det === 'knee') {
+      const k = legPt(L, 1.0); K.rr(k[0] - 2, k[1] - 1.7, 4, 3.4, 0.9); K.fs(B.c2 || sh(c1, 0.3), line, 0.4);
+    }
+    if (B.cuff && e >= 1.5) seg(Math.max(0, e - 0.3), e, B.c2 || sh(c1, -0.2), line);
+    if (B.hemBand && e < 2) seg(e - 0.14, e, B.c2 || sh(c1, 0.3), line);
+    if (B.sock && e < 2) { const a = legPt(L, e + 0.02), b = legPt(L, 1.95); K.limb(a[0], a[1], b[0], b[1], wAt(e) - 1.1, 3.4, B.sock, sh(B.sock, -0.45)); }
+    c.restore();
+    return true;
+  });
+
+  // الحزام / الجيبة (جوه تحويل الجسم)
+  const lower = guard('lower', function (K, X) {
+    const B = K.botSpec; if (!B) return false;
+    const c = K.c, hw = K.hw, back = K.back;
+    const c1 = B.c1, c2 = B.c2 || sh(c1, 0.3), line = sh(c1, -0.6);
+    if (B.kind !== 'skirt') {
+      if (B.belt) { K.rr(-hw - 0.3, -20.6, hw * 2 + 0.6, 2.1, 0.6); K.fs(B.belt, sh(B.belt, -0.5), 0.5); if (!back) K.rr(K.fxs * 2 - 1.2, -20.7, 2.4, 2.1, 0.4), K.fs(B.buckle || '#fbbf24', '#92400e', 0.35); }
+      else if (B.waist) { K.rr(-hw - 0.2, -20.4, hw * 2 + 0.4, 2.2, 0.5); K.fs(B.waist, sh(B.waist, -0.5), 0.5); }
+      return true;
+    }
+    const spread = K.wb > 0.001 ? Math.abs(K.gA.rel - K.gB.rel) / 2 * K.wb : 0;
+    const y0 = -21.8, hem = B.hem == null ? -12 : B.hem, fl = (B.flare == null ? 4.5 : B.flare) + spread * 1.5;
+    const w0 = hw + 0.5, w1 = hw + 0.5 + fl, dy = hem - y0, bulge = B.bulge == null ? 2 : B.bulge;
+    const path = () => {
+      c.beginPath(); c.moveTo(-w0, y0); c.lineTo(w0, y0);
+      c.bezierCurveTo(w0 + fl * 0.2, y0 + dy * 0.35, w1 - fl * 0.1, hem - dy * 0.2, w1, hem);
+      if (B.scallop) { const n = 6, st = (w1 * 2) / n; for (let i = 0; i < n; i++) c.quadraticCurveTo(w1 - st * (i + 0.5), hem + bulge + 1.2, w1 - st * (i + 1), hem); }
+      else c.quadraticCurveTo(0, hem + bulge + 1.4, -w1, hem);
+      c.bezierCurveTo(-w1 + fl * 0.1, hem - dy * 0.2, -w0 - fl * 0.2, y0 + dy * 0.35, -w0, y0); c.closePath();
+    };
+    const lay = (col, off, alpha) => { c.save(); c.translate(0, off); c.globalAlpha = alpha; path(); K.fs(K.lin3(-w1, 0, w1, 0, sh(col, 0.15), col, sh(col, -0.25)), sh(col, -0.55), 0.8); c.restore(); };
+    if (B.pat === 'tutu') { lay(c2, 1.4, 0.95); lay(c1, 0, 0.92); lay(sh(c1, 0.12), -1.5, 0.55); }
+    else { path(); K.fs(K.lin3(-w1, 0, w1, 0, sh(c1, 0.15), c1, sh(c1, -0.28)), line, 0.9); }
+    c.save(); path(); c.clip();
+    if (B.pat === 'pleat') { c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.55; for (let i = -5; i <= 5; i++) { c.beginPath(); c.moveTo(i * w0 / 5.5, y0); c.lineTo(i * w1 / 5.3, hem + 3); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.2)'; for (let i = -5; i <= 5; i++) { c.beginPath(); c.moveTo(i * w0 / 5.5 + 0.7, y0); c.lineTo(i * w1 / 5.3 + 0.9, hem + 3); c.stroke(); } }
+    else if (B.pat === 'plaid') { c.globalAlpha = 0.55; c.fillStyle = c2; for (let y = y0 + 1; y < hem + 3; y += 4.4) c.fillRect(-w1 - 1, y, w1 * 2 + 2, 1.7); for (let x = -w1; x < w1; x += 4.4) c.fillRect(x, y0, 1.7, 40); c.globalAlpha = 1; }
+    else if (B.pat === 'dots') { c.fillStyle = c2; for (let y = y0 + 2; y < hem + 3; y += 3.8) for (let x = -w1 + ((y * 3 | 0) % 2) * 1.9; x < w1; x += 3.8) { c.beginPath(); c.arc(x, y, 0.8, 0, K.TAU); c.fill(); } }
+    else if (B.pat === 'stripe') { c.fillStyle = c2; for (let x = -w1; x < w1; x += 3.6) c.fillRect(x, y0, 1.5, 40); }
+    else if (B.pat === 'denim') { c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.4; c.setLineDash([0.9, 0.7]); c.beginPath(); c.moveTo(0, y0 + 2); c.lineTo(0, hem + 2); c.moveTo(-w1 + 1.1, hem - 0.8); c.lineTo(w1 - 1.1, hem - 0.8); c.stroke(); c.setLineDash([]); if (!back) { K.circ(K.fxs * 2, y0 + 2.6, 0.65, '#fbbf24', '#92400e', 0.3); } }
+    else if (B.pat === 'sparkle') { c.fillStyle = c2; c.globalAlpha = 0.85; for (let y = y0 + 2; y < hem + 3; y += 3) for (let x = -w1 + ((y * 5 | 0) % 3); x < w1; x += 4.2) { c.beginPath(); c.arc(x, y, 0.55, 0, K.TAU); c.fill(); } c.globalAlpha = 1; }
+    else if (B.pat === 'flower') { c.fillStyle = c2; for (let y = y0 + 3; y < hem + 3; y += 4.6) for (let x = -w1 + ((y * 3 | 0) % 2) * 2.4; x < w1; x += 4.8) { for (let k = 0; k < 5; k++) { const g = k * K.TAU / 5; c.beginPath(); c.arc(x + Math.cos(g) * 0.9, y + Math.sin(g) * 0.9, 0.7, 0, K.TAU); c.fill(); } K.circ(x, y, 0.5, '#fde047', null); } }
+    else if (B.pat === 'tier') { c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 0.7; const ty = y0 + dy * 0.45; c.beginPath(); c.moveTo(-w1, ty); c.quadraticCurveTo(0, ty + 2, w1, ty); c.stroke(); }
+    c.restore();
+    if (B.band !== false) { K.rr(-w0 - 0.2, y0 - 0.4, w0 * 2 + 0.4, 2, 0.6); K.fs(B.band || sh(c1, -0.22), line, 0.6); }
+    if (B.bow && !back) { const bx = K.fxs * 2.4; c.fillStyle = B.bow; c.strokeStyle = sh(B.bow, -0.45); c.lineWidth = 0.4; c.beginPath(); c.moveTo(bx, y0 + 0.6); c.lineTo(bx - 3, y0 - 1); c.lineTo(bx - 3, y0 + 2.2); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(bx, y0 + 0.6); c.lineTo(bx + 3, y0 - 1); c.lineTo(bx + 3, y0 + 2.2); c.closePath(); c.fill(); c.stroke(); K.circ(bx, y0 + 0.6, 0.9, sh(B.bow, 0.1), sh(B.bow, -0.45), 0.3); }
+    return true;
+  });
+
+  // الأحذية — جوه إحداثيات القدم (المشط ناحية +x)
+  const SHOE_BODY = 'M-2.7 -0.8 Q0 -1.6 2 -0.2 Q5.8 0.8 5.5 3.2 Q5.3 4.4 3.6 4.4 L-2.4 4.4 Q-3.8 4.2 -3.6 2 Q-3.5 0 -2.7 -0.8Z';
+  const shoe = guard('shoe', function (K) {
+    const S = K.shoeSpec; if (!S) return false;
+    const c = K.c, c1 = S.c1, c2 = S.c2 || '#f8fafc', c3 = S.c3 || '#f1f5f9', ln = sh(c1, -0.58), kind = S.kind || 'sneaker';
+    const body = (d, fill) => { fl(c, d || SHOE_BODY, fill || c1, ln, 0.7); };
+    const shaft = (h, w2, fill, cap) => { fl(c, 'M-3.2 -0.6 L-3.5 ' + (-h) + ' L' + w2 + ' ' + (-h) + ' L' + (w2 + 0.2) + ' -0.9 Z', fill || c1, ln, 0.7); if (cap) { c.fillStyle = cap; c.fillRect(-3.5, -h, w2 + 3.5, 1.5); c.strokeStyle = ln; c.lineWidth = 0.4; c.strokeRect(-3.5, -h, w2 + 3.5, 1.5); } };
+    const sole = (col, h) => { c.fillStyle = col; c.fillRect(-3.4, 3.7, 8.6, h || 1); };
+    const gl = () => { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-1, 1.2, 1.7, 0.6, -0.2, 0, K.TAU); c.fill(); };
+    switch (kind) {
+      case 'hightop': shaft(5.6, 2.3, c1, c2); body(); c.fillStyle = c2; c.beginPath(); c.ellipse(5, 3, 2.2, 2.4, 0, 0, K.TAU); c.fill(); c.fillRect(-4, -0.6, 2.6, 4.6); sole(c3, 1.1); if (S.star) { K.circ(-0.4, -3, 0.9, S.star, null); } c.strokeStyle = '#f8fafc'; c.lineWidth = 0.35; [-1, -3, -5].forEach(y => { c.beginPath(); c.moveTo(-1.2, y); c.lineTo(1.4, y + 0.3); c.stroke(); }); break;
+      case 'boot': shaft(8, 2.7, c1, c2); body(); c.fillStyle = sh(c1, -0.2); c.fillRect(-3.6, 3.2, 3.2, 1.5); sole(c3 === '#f1f5f9' ? '#1f2937' : c3, 1.1); gl(); break;
+      case 'rain': shaft(7.6, 2.7, c1, null); body(); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(-2.6, -7, 0.9, 5.6); sole(c2, 1.1); break;
+      case 'sandal': fl(c, 'M-2.6 1.4 Q0 0.4 2.6 1.4 Q5.6 2.4 5.4 3.4 Q5.2 4 3.6 4 L-2.3 4 Q-3.4 3.6 -3.2 2.4 Z', K.skin, K.skinLine, 0.5); c.fillStyle = c3 || '#a16207'; c.fillRect(-3.4, 3.7, 8.4, 1); c.fillStyle = c1; c.strokeStyle = ln; c.lineWidth = 0.35; [[-0.6, 1.6], [2.8, 2]].forEach(p => { c.beginPath(); c.rect(p[0] - 0.9, p[1] - 1.6, 1.8, 4.3); c.fill(); c.stroke(); }); if (S.flower) K.circ(2.8, 0.6, 0.8, S.flower, null); break;
+      case 'loafer': body(); fl(c, 'M0.2 -0.9 Q2.8 -0.2 4.2 1.3 L3.4 2.3 Q2 0.8 -0.2 0.2Z', c2, ln, 0.4); sole(sh(c1, -0.6), 0.9); gl(); break;
+      case 'heel': fl(c, 'M-2.9 0.3 Q0 -0.6 2.6 0.9 Q5.8 2.3 5.5 3.3 Q5.3 3.9 3.8 3.9 L-1 3.2 L-2.7 3.5 Q-3.7 3 -3.3 1 Z', c1, ln, 0.7); fl(c, 'M-3.4 3 L-2.2 3 L-2.5 5.4 L-3.1 5.4Z', c1, ln, 0.5); c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(3.2, 2, 1.6, 0.5, 0.3, 0, K.TAU); c.fill(); if (S.strap) { c.strokeStyle = S.strap; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-2.9, 0.4); c.lineTo(-3.3, 2.8); c.stroke(); } break;
+      case 'flat': fl(c, 'M-2.8 1.1 Q0 0.2 2.6 1.5 Q5.8 2.4 5.5 3.3 Q5.3 4 3.8 4 L-2.3 4 Q-3.6 3.8 -3.3 2.2 Z', c1, ln, 0.7); fl(c, 'M-0.4 1 Q1.4 1.2 3 2', 'none', null); if (S.bow) { c.fillStyle = S.bow; c.beginPath(); c.moveTo(3, 2); c.lineTo(4.6, 1.2); c.lineTo(4.6, 2.9); c.closePath(); c.fill(); } sole(sh(c1, -0.45), 0.7); break;
+      case 'maryjane': body(); c.strokeStyle = c2; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-2.6, 0.7); c.lineTo(2.4, 0.4); c.stroke(); K.circ(2.2, 0.45, 0.7, c2, ln, 0.3); sole(c3 === '#f1f5f9' ? sh(c1, -0.5) : c3, 0.9); gl(); break;
+      case 'slipper': body(); c.fillStyle = c2; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-1.8 + i * 1.8, -0.3 - (i % 2) * 0.2, 1.1, 0, K.TAU); c.fill(); } if (S.nose) K.circ(5.4, 2.8, 0.9, S.nose, null); sole(c3, 1); break;
+      case 'cleat': body(); c.fillStyle = c2; c.fillRect(-1.2, 1.3, 4.4, 1); c.beginPath(); c.moveTo(-3.6, 2); c.lineTo(-1.6, 0); c.lineTo(-1.6, 4); c.fill(); sole(c3, 0.9); c.fillStyle = '#e2e8f0'; [-2.4, -0.2, 2, 4].forEach(x => c.fillRect(x, 4.6, 0.8, 0.9)); break;
+      case 'platform': body(); c.fillStyle = c2; c.beginPath(); c.ellipse(5, 2.6, 2, 2, 0, 0, K.TAU); c.fill(); c.fillStyle = c3; c.fillRect(-3.4, 3, 8.8, 2.4); c.strokeStyle = ln; c.lineWidth = 0.4; c.strokeRect(-3.4, 3, 8.8, 2.4); c.strokeStyle = '#f8fafc'; c.lineWidth = 0.35; [0, 1.2].forEach(y => { c.beginPath(); c.moveTo(-1.2, y); c.lineTo(1.4, y + 0.3); c.stroke(); }); break;
+      default: // sneaker
+        body(); c.save(); fl(c, SHOE_BODY, null, null); c.clip(P(SHOE_BODY)); c.fillStyle = c2; c.beginPath(); c.ellipse(5, 3, 2.2, 2.4, 0, 0, K.TAU); c.fill(); c.fillRect(-4, -1.6, 2.6, 4.8); if (S.stripe) { c.fillStyle = S.stripe; c.beginPath(); c.moveTo(-1.5, 3.2); c.lineTo(0.5, -0.8); c.lineTo(1.7, -0.5); c.lineTo(0, 3.4); c.fill(); } c.restore();
+        c.strokeStyle = '#f8fafc'; c.lineWidth = 0.4; [[-0.8, -0.3], [0.5, 0.2], [1.8, 0.7]].forEach(p => { c.beginPath(); c.moveTo(p[0] - 0.7, p[1] + 0.4); c.lineTo(p[0] + 0.7, p[1] - 0.2); c.stroke(); }); sole(c3, 1.1); gl();
+    }
+    return true;
+  });
+
+  // =====================================================================
+  // 📚 الكتالوج — كل قطعة تصميم قابل للنشر في أي متجر من لوحة الأدمن
+  // =====================================================================
+  const PAL = {
+    red: ['أحمر', '#dc2626'], blue: ['أزرق', '#2563eb'], green: ['أخضر', '#16a34a'], yellow: ['أصفر', '#facc15'], black: ['أسود', '#1f2937'], white: ['أبيض', '#f8fafc'],
+    orange: ['برتقالي', '#f97316'], purple: ['بنفسجي', '#7c3aed'], pink: ['وردي', '#ec4899'], sky: ['سماوي', '#0ea5e9'], navy: ['كحلي', '#1e3a8a'], mint: ['نعناع', '#34d399'],
+    grey: ['رمادي', '#64748b'], brown: ['بني', '#92400e'], beige: ['بيج', '#d6b88a'], lilac: ['ليلكي', '#a78bfa'], rose: ['وردي فاتح', '#f9a8d4'], maroon: ['خمري', '#9f1239'],
+    olive: ['زيتي', '#6b7a35'], teal: ['تركواز', '#0d9488'], gold: ['دهبي', '#f59e0b'], cream: ['كريمي', '#fef3c7'], peach: ['خوخي', '#fdba74'], silver: ['فضي', '#cbd5e1']
+  };
+  const sh2 = (k, a) => sh(PAL[k][1], a);
+  // fam(slot, idBase, اسم, جنس, ألوان, دالة التصميم)
+  function fam(slot, base, name, g, cols, mk, extra) {
+    cols.forEach(k => { const n = PAL[k][0], hex = PAL[k][1]; D(slot, base + '_' + k, name + ' ' + n, g, mk(hex, k, n), Object.assign({ fam: base, col: k }, extra || {})); });
+  }
+  const C6 = ['red', 'blue', 'green', 'yellow', 'black', 'white'], C8 = C6.concat(['orange', 'purple']), CG = ['pink', 'rose', 'lilac', 'purple', 'red', 'sky', 'mint', 'white'];
+  const dark = (hex) => sh(hex, -0.3);
+
+  // ------------- تيشرتات -------------
+  fam('top', 't_tee', 'تيشيرت سادة', 'both', C8.concat(['pink', 'navy', 'grey']), h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18) }));
+  fam('top', 't_vtee', 'تيشيرت V', 'both', ['white', 'black', 'navy', 'red', 'grey', 'teal'], h => ({ c1: h, neck: 'v', sleeve: 'short', c3: sh(h, -0.18) }));
+  fam('top', 't_stripe', 'تيشيرت مخطط', 'both', ['red', 'blue', 'navy', 'green', 'black', 'orange'], (h, k) => ({ c1: k === 'navy' || k === 'black' ? h : '#f8fafc', c2: k === 'navy' || k === 'black' ? '#f8fafc' : h, c3: h, neck: 'crew', sleeve: 'short', pat: 'stripeH', slv: 'band' }));
+  fam('top', 't_star', 'تيشيرت نجمة', 'both', ['black', 'blue', 'red', 'white', 'purple'], (h, k) => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'star', y: -29.6, s: 3.4, a: '#fde047', b: '#b45309' } }));
+  fam('top', 't_bolt', 'تيشيرت برق', 'both', ['black', 'navy', 'purple', 'green', 'white'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'bolt', y: -29.6, s: 3.8, a: '#facc15', b: '#a16207' } }));
+  fam('top', 't_ball', 'تيشيرت كورة', 'boy', ['white', 'blue', 'green', 'black'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'ball', y: -29.6, s: 3.4, a: '#fff', b: '#111827' } }));
+  fam('top', 't_flame', 'تيشيرت نار', 'boy', ['black', 'grey', 'navy'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'flame', y: -29.6, s: 3.8, a: '#f97316', b: '#7f1d1d' } }));
+  fam('top', 't_rocket', 'تيشيرت صاروخ', 'both', ['navy', 'white', 'purple', 'black'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'rocket', y: -29.6, s: 3.8, a: '#f1f5f9', b: '#334155' } }));
+  fam('top', 't_skull', 'تيشيرت جمجمة', 'boy', ['black', 'grey', 'maroon'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'skull', y: -29.6, s: 3.4, a: '#f1f5f9', b: '#111827' } }));
+  fam('top', 't_smile', 'تيشيرت سمايل', 'both', ['yellow', 'black', 'white', 'pink'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'smile', y: -29.6, s: 3.4, a: k2(h), b: '#78350f' } }));
+  function k2(h) { return h === PAL.yellow[1] ? '#fff7ae' : '#fde047'; }
+  fam('top', 't_heart', 'تيشيرت قلب', 'girl', ['white', 'pink', 'lilac', 'red', 'black'], (h, k) => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'heart', y: -29.6, s: 3.6, a: k === 'red' ? '#fecaca' : '#ef4444', b: '#7f1d1d' } }));
+  fam('top', 't_flower', 'تيشيرت وردة', 'girl', ['white', 'mint', 'sky', 'rose'], h => ({ c1: h, neck: 'scoop', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'flower', y: -29.6, s: 3.4, a: '#f472b6', b: '#fde047' } }));
+  fam('top', 't_butterfly', 'تيشيرت فراشة', 'girl', ['white', 'lilac', 'pink', 'black'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'butterfly', y: -29.6, s: 3.6, a: '#c084fc', b: '#581c87' } }));
+  fam('top', 't_moon', 'تيشيرت قمر', 'girl', ['navy', 'purple', 'black'], h => ({ c1: h, neck: 'crew', sleeve: 'short', c3: sh(h, -0.18), gfx: { n: 'moon', y: -29.6, s: 3.4, a: '#fde047', b: '#a16207' } }));
+  fam('top', 't_polo', 'بولو', 'both', ['white', 'navy', 'red', 'green', 'sky', 'black'], (h, k) => ({ c1: h, neck: 'polo', sleeve: 'short', c3: k === 'white' ? '#e2e8f0' : sh(h, -0.2), c2: sh(h, -0.3), hem: false }));
+  fam('top', 't_hoodie', 'هودي', 'both', ['black', 'grey', 'red', 'navy', 'purple', 'green', 'pink', 'orange', 'white'], h => ({ c1: h, neck: 'hood', sleeve: 'long', pocket: 'kang', hem: true, string: '#f8fafc', cuff: sh(h, -0.25) }));
+  fam('top', 't_zip', 'جاكيت سوستة', 'both', ['black', 'navy', 'red', 'grey', 'olive', 'white'], h => ({ c1: h, neck: 'zipcol', sleeve: 'long', zip: true, hem: true, c3: sh(h, -0.22), cuff: sh(h, -0.25), pocket: 'slit' }));
+  fam('top', 't_jersey', 'تيشيرت فريق', 'both', ['red', 'blue', 'green', 'yellow', 'black', 'white'], (h, k) => ({ c1: h, c2: k === 'white' || k === 'yellow' ? '#1f2937' : '#f8fafc', neck: 'v', sleeve: 'short', pat: 'side', slv: 'stripes', c3: k === 'white' ? '#cbd5e1' : '#f8fafc', num: '10', numCol: k === 'white' || k === 'yellow' ? '#1f2937' : '#fff' }));
+  fam('top', 't_varsity', 'جاكيت جامعة', 'both', ['red', 'blue', 'green', 'purple', 'black'], (h, k) => ({ c1: '#f1f5f9', sleeveCol: h, c2: h, c3: h, neck: 'zipcol', sleeve: 'long', zip: true, hem: h, cuff: h, buttons: 0, slv: 'stripes', gfx: { n: 'star', x: -3.6, y: -31, s: 2.2, a: h, b: sh(h, -0.5) } }));
+  fam('top', 't_plaid', 'قميص كاروهات', 'both', ['red', 'blue', 'green', 'orange', 'black'], (h, k) => ({ c1: k === 'black' ? '#475569' : sh(h, 0.1), c2: dark(h), c3: '#f8fafc', neck: 'collar', sleeve: 'long', pat: 'plaid', buttons: 4, slv: 'plaid', cuff: sh(h, -0.3) }));
+  fam('top', 't_shirt', 'قميص رسمي', 'both', ['white', 'sky', 'pink', 'mint', 'cream', 'black'], (h, k) => ({ c1: h, neck: 'collar', sleeve: 'long', buttons: 5, c3: sh(h, k === 'black' ? 0.15 : -0.08), cuff: sh(h, -0.12) }));
+  fam('top', 't_tank', 'تيشيرت بدون أكمام', 'both', ['white', 'black', 'red', 'blue', 'yellow', 'pink'], h => ({ c1: h, neck: 'scoop', sleeve: 'none', c3: sh(h, -0.18) }));
+  fam('top', 't_sweater', 'سويتر', 'both', ['red', 'navy', 'green', 'grey', 'cream', 'purple'], h => ({ c1: h, neck: 'crew', sleeve: 'long', hem: true, c3: sh(h, 0.22), cuff: sh(h, -0.2), pat: 'chevron', c2: sh(h, -0.1) }));
+  fam('top', 't_vsweat', 'بلوفر V', 'both', ['navy', 'maroon', 'grey', 'olive', 'cream'], h => ({ c1: h, neck: 'v', sleeve: 'long', hem: true, c3: sh(h, -0.25), cuff: sh(h, -0.25) }));
+  fam('top', 't_turtle', 'بلوفر رقبة عالية', 'both', ['black', 'cream', 'red', 'grey', 'mint'], h => ({ c1: h, neck: 'turtle', sleeve: 'long', hem: true, cuff: sh(h, -0.2) }));
+  fam('top', 't_raglan', 'تيشيرت بيسبول', 'both', ['red', 'blue', 'green', 'orange', 'purple'], h => ({ c1: '#f8fafc', sleeveCol: h, c2: h, c3: h, neck: 'crew', sleeve: 'three', slv: 'raglan' }));
+  fam('top', 't_denim', 'جاكيت جينز', 'both', ['sky', 'navy'], (h, k) => ({ c1: k === 'sky' ? '#4a78b8' : '#2b4a82', neck: 'collar', sleeve: 'long', buttons: 4, c3: k === 'sky' ? '#6a96d2' : '#3d5f9c', pocket: 'chest', cuff: '#2b4a82', px: -3.4 }));
+  fam('top', 't_blouse', 'بلوزة بكم منفوخ', 'girl', CG, (h, k) => ({ c1: h, neck: 'bow', sleeve: 'puff', bow: k === 'white' ? '#ec4899' : '#f8fafc', c3: sh(h, -0.15), hem: false }));
+  fam('top', 't_lace', 'بلوزة دانتيل', 'girl', ['white', 'cream', 'rose', 'lilac', 'sky'], h => ({ c1: h, neck: 'boat', sleeve: 'cap', slv: 'lace', c3: sh(h, -0.12), pat: 'dots', c2: sh(h, 0.5) }));
+  fam('top', 't_cami', 'كاميزول', 'girl', ['white', 'pink', 'black', 'red', 'lilac', 'mint'], h => ({ c1: h, neck: 'square', sleeve: 'none', c3: sh(h, -0.15), hem: false }));
+  fam('top', 't_boat', 'بلوزة بحرية مخططة', 'girl', ['navy', 'red', 'black'], (h, k) => ({ c1: '#f8fafc', c2: h, c3: h, neck: 'boat', sleeve: 'three', pat: 'stripeH', slv: 'plaid' }));
+  fam('top', 't_polka', 'بلوزة بونتيات', 'girl', ['red', 'navy', 'black', 'pink'], (h, k) => ({ c1: h, c2: '#f8fafc', neck: 'bow', bow: '#f8fafc', sleeve: 'short', pat: 'dots' }));
+
+  // ------------- بناطيل / شورتات / جيبات -------------
+  const JN = { light: '#6f9ad4', mid: '#3f6db3', dark: '#27457f', black: '#2b2f3a' };
+  [['light', 'فاتح'], ['mid', 'أزرق'], ['dark', 'كحلي غامق'], ['black', 'أسود']].forEach(([k, n]) => D('bottom', 'b_jeans_' + k, 'جينز ' + n, 'both', { c1: JN[k], fit: 'straight', det: 'denim', belt: '#5b3a1e' }, { fam: 'b_jeans', col: k }));
+  [['light', 'فاتح'], ['mid', 'أزرق']].forEach(([k, n]) => D('bottom', 'b_baggy_' + k, 'جينز واسع ' + n, 'both', { c1: JN[k], fit: 'baggy', det: 'denim', cuff: true }, { fam: 'b_baggy', col: k }));
+  fam('bottom', 'b_cargo', 'بنطلون كارجو', 'both', ['beige', 'olive', 'black', 'navy', 'grey'], h => ({ c1: h, fit: 'baggy', det: 'cargo', cuff: true, c2: sh(h, -0.2) }));
+  fam('bottom', 'b_jogger', 'بنطلون رياضي جوجر', 'both', ['black', 'grey', 'navy', 'red', 'green', 'white'], (h, k) => ({ c1: h, fit: 'jogger', cuff: true, c2: sh(h, -0.25), det: 'stripe', waist: sh(h, -0.25) }));
+  fam('bottom', 'b_track', 'بنطلون تراك', 'both', ['black', 'navy', 'red', 'blue', 'green'], (h, k) => ({ c1: h, fit: 'straight', det: 'stripe', c2: '#f8fafc', waist: sh(h, -0.25) }));
+  fam('bottom', 'b_chino', 'بنطلون كلاسيك', 'both', ['beige', 'navy', 'black', 'grey', 'olive', 'maroon'], h => ({ c1: h, fit: 'straight', det: 'crease', belt: '#3b2410' }));
+  fam('bottom', 'b_skinny', 'بنطلون ضيق', 'both', ['black', 'navy', 'red', 'grey', 'olive'], h => ({ c1: h, fit: 'skinny', belt: '#1f2937' }));
+  fam('bottom', 'b_short', 'شورت', 'both', ['red', 'blue', 'green', 'black', 'white', 'orange', 'yellow', 'navy'], (h, k) => ({ c1: h, len: 0.95, fit: 'straight', hemBand: true, c2: sh(h, -0.22), waist: sh(h, -0.25) }));
+  fam('bottom', 'b_sshort', 'شورت جينز', 'both', ['sky'], h => ({ c1: '#6f9ad4', len: 0.85, fit: 'straight', hemBand: true, c2: '#9ab9e3', det: 'denim' }));
+  fam('bottom', 'b_board', 'شورت بحر', 'both', ['teal', 'orange', 'purple', 'red', 'sky'], h => ({ c1: h, len: 1.15, fit: 'baggy', hemBand: true, c2: '#f8fafc', waist: sh(h, -0.2) }));
+  fam('bottom', 'b_cshort', 'شورت كارجو', 'both', ['beige', 'olive', 'black', 'navy'], h => ({ c1: h, len: 1.1, fit: 'baggy', det: 'cargo', hemBand: true, c2: sh(h, -0.2) }));
+  fam('bottom', 'b_capri', 'كابري', 'both', ['black', 'navy', 'beige', 'pink', 'olive'], h => ({ c1: h, len: 1.55, fit: 'straight', hemBand: true, c2: sh(h, -0.2), sock: '#f8fafc' }));
+  fam('bottom', 'b_legging', 'ليجن', 'girl', ['black', 'navy', 'grey', 'purple', 'pink', 'maroon'], h => ({ c1: h, fit: 'tight', waist: sh(h, -0.25) }));
+  fam('bottom', 'b_wide', 'بنطلون واسع', 'girl', ['cream', 'black', 'rose', 'sky', 'olive', 'lilac'], h => ({ c1: h, fit: 'wide', waist: sh(h, -0.2), det: 'crease' }));
+  fam('bottom', 'b_sport', 'شورت جري ستات', 'girl', ['black', 'pink', 'purple', 'sky', 'red'], h => ({ c1: h, len: 0.8, fit: 'tight', hemBand: true, c2: '#f8fafc', waist: '#f8fafc' }));
+  // جيبات
+  fam('bottom', 'b_pleat', 'جيبة بليسيه', 'girl', ['navy', 'red', 'black', 'pink', 'cream', 'purple'], (h, k) => ({ kind: 'skirt', c1: h, pat: 'pleat', hem: -12, flare: 5, c2: sh(h, 0.3) }));
+  fam('bottom', 'b_plaid', 'جيبة كاروهات', 'girl', ['red', 'navy', 'green', 'black'], (h, k) => ({ kind: 'skirt', c1: k === 'black' ? '#374151' : sh(h, -0.1), c2: k === 'black' ? '#9ca3af' : sh(h, 0.4), pat: 'plaid', hem: -12, flare: 5, band: sh(h, -0.35) }));
+  fam('bottom', 'b_mini', 'جيبة ميني', 'girl', ['pink', 'black', 'red', 'white', 'sky', 'yellow', 'purple'], h => ({ kind: 'skirt', c1: h, hem: -14.5, flare: 4.2 }));
+  fam('bottom', 'b_tutu', 'جيبة توتو', 'girl', ['pink', 'white', 'lilac', 'sky', 'mint', 'yellow'], h => ({ kind: 'skirt', c1: h, c2: sh(h, 0.22), pat: 'tutu', hem: -12.5, flare: 7.4, scallop: true, band: sh(h, -0.2) }));
+  fam('bottom', 'b_dskirt', 'جيبة جينز', 'girl', ['sky', 'navy'], (h, k) => ({ kind: 'skirt', c1: k === 'sky' ? '#5f8fcf' : '#2f4f8a', pat: 'denim', hem: -13, flare: 4.2, band: '#274575' }));
+  fam('bottom', 'b_maxi', 'جيبة طويلة', 'girl', ['black', 'cream', 'purple', 'maroon', 'teal', 'rose'], h => ({ kind: 'skirt', c1: h, hem: -6.6, flare: 6.6, pat: 'pleat' }));
+  fam('bottom', 'b_tier', 'جيبة بطبقات', 'girl', ['white', 'red', 'mint', 'beige'], h => ({ kind: 'skirt', c1: h, pat: 'tier', hem: -9, flare: 6, bulge: 2.4 }));
+  fam('bottom', 'b_dots', 'جيبة بونتيات', 'girl', ['red', 'navy', 'black'], (h, k) => ({ kind: 'skirt', c1: h, c2: '#f8fafc', pat: 'dots', hem: -11.5, flare: 5.4 }));
+  fam('bottom', 'b_flower', 'جيبة ورد', 'girl', ['cream', 'sky', 'rose'], h => ({ kind: 'skirt', c1: h, c2: '#ec4899', pat: 'flower', hem: -10, flare: 5.6 }));
+
+  // ------------- أحذية -------------
+  fam('shoes', 'sh_sneaker', 'كوتشي', 'both', ['white', 'black', 'red', 'blue', 'green', 'pink', 'yellow', 'orange'], (h, k) => ({ kind: 'sneaker', c1: h, c2: k === 'white' ? '#cbd5e1' : '#f8fafc', stripe: k === 'white' ? '#3b82f6' : '#f8fafc', c3: k === 'black' ? '#e2e8f0' : '#f1f5f9' }));
+  fam('shoes', 'sh_high', 'كوتشي رقبة عالية', 'both', ['black', 'white', 'red', 'navy', 'pink', 'green'], (h, k) => ({ kind: 'hightop', c1: h, c2: k === 'white' ? '#1f2937' : '#f8fafc', star: k === 'white' ? '#1f2937' : '#f8fafc' }));
+  fam('shoes', 'sh_boot', 'بوت جلد', 'both', ['brown', 'black', 'beige', 'maroon'], h => ({ kind: 'boot', c1: h, c2: sh(h, -0.28), c3: '#1f2937' }));
+  fam('shoes', 'sh_rain', 'بوت مطر', 'both', ['yellow', 'red', 'blue', 'green', 'pink'], h => ({ kind: 'rain', c1: h, c2: '#f1f5f9' }));
+  fam('shoes', 'sh_sandal', 'صندل', 'girl', ['gold', 'pink', 'white', 'brown', 'sky'], (h, k) => ({ kind: 'sandal', c1: h, c3: '#92400e', flower: k === 'white' ? '#f472b6' : '#fff' }));
+  fam('shoes', 'sh_flip', 'شبشب', 'boy', ['blue', 'black', 'green', 'red'], h => ({ kind: 'sandal', c1: h, c3: sh(h, -0.3) }));
+  fam('shoes', 'sh_loafer', 'جزمة كلاسيك', 'boy', ['black', 'brown', 'maroon', 'navy'], h => ({ kind: 'loafer', c1: h, c2: sh(h, 0.2) }));
+  fam('shoes', 'sh_heel', 'كعب عالي', 'girl', ['red', 'black', 'pink', 'white', 'purple', 'gold'], h => ({ kind: 'heel', c1: h, strap: sh(h, -0.2) }));
+  fam('shoes', 'sh_flat', 'باليرينا', 'girl', ['pink', 'black', 'red', 'white', 'lilac', 'mint'], (h, k) => ({ kind: 'flat', c1: h, bow: sh(h, -0.18) }));
+  fam('shoes', 'sh_mj', 'حذاء ماري جين', 'girl', ['black', 'red', 'white', 'navy'], (h, k) => ({ kind: 'maryjane', c1: h, c2: k === 'white' ? '#9ca3af' : '#f8fafc' }));
+  fam('shoes', 'sh_slip', 'شبشب بيت', 'both', ['pink', 'grey', 'sky', 'yellow'], (h, k) => ({ kind: 'slipper', c1: h, c2: '#f8fafc', nose: k === 'pink' ? '#ec4899' : '#1f2937' }));
+  fam('shoes', 'sh_cleat', 'كوتشي كورة', 'boy', ['green', 'blue', 'red', 'black', 'yellow'], h => ({ kind: 'cleat', c1: h, c2: '#f8fafc' }));
+  fam('shoes', 'sh_plat', 'كوتشي بنعل عالي', 'girl', ['white', 'black', 'pink', 'lilac'], (h, k) => ({ kind: 'platform', c1: h, c2: k === 'white' ? '#f9a8d4' : '#f8fafc', c3: '#f1f5f9' }));
+
+  // ------------- شعر -------------
+  const HCOL = { black: '#25201e', brown: '#6b3b1e', chest: '#8b5a2b', blond: '#e1b04a', red: '#c2331f', ginger: '#d9622b', silver: '#b8c0cc', white: '#eceff4', blue: '#2563eb', pink: '#ec4899', purple: '#8b5cf6', green: '#16a34a', teal: '#0d9488' };
+  const HN = { black: 'أسود', brown: 'بني', chest: 'كستنائي', blond: 'أشقر', red: 'أحمر', ginger: 'نحاسي', silver: 'فضي', white: 'أبيض', blue: 'أزرق', pink: 'وردي', purple: 'بنفسجي', green: 'أخضر', teal: 'تركواز' };
+  const BH = [['crop', 'قصة قصيرة', 'boy'], ['sweep', 'قصة على جنب', 'boy'], ['spiky', 'شعر منكوش', 'boy'], ['quiff', 'كوف عالي', 'boy'], ['slick', 'شعر مسحوب', 'boy'], ['afro', 'أفرو', 'both'], ['curly', 'كيرلي', 'both'], ['mohawk', 'موهوك', 'boy'], ['manbun', 'كحكة ولاد', 'boy'], ['buzz', 'حلاقة ماكينة', 'boy'], ['undercut', 'أندر كات', 'boy'], ['longboy', 'شعر طويل ولاد', 'boy']];
+  const GH = [['glong', 'شعر طويل ناعم', 'girl'], ['gwave', 'شعر طويل مموج', 'girl'], ['bob', 'كاريه', 'girl'], ['pony', 'ذيل حصان', 'girl'], ['twinbun', 'كحكتين', 'girl'], ['pig', 'ضفيرتين', 'girl'], ['braid', 'ضفيرة جنب', 'girl'], ['puffs', 'بافين', 'girl'], ['pixie', 'بيكسي', 'girl'], ['topbun', 'كحكة فوق', 'girl'], ['gbangs', 'غرة مع شعر طويل', 'girl']];
+  const natural = ['black', 'brown', 'chest', 'blond', 'red', 'silver'];
+  BH.forEach(([st, nm, g]) => (g === 'both' ? ['black', 'brown', 'blond', 'red', 'blue', 'pink'] : natural.slice(0, 4).concat(['blue', 'green'])).forEach(k => D('hair', 'h_' + st + '_' + k, nm + ' ' + HN[k], g, { st, col: HCOL[k] }, { fam: 'h_' + st, col: k })));
+  GH.forEach(([st, nm, g]) => ['black', 'brown', 'blond', 'red', 'pink', 'purple', 'blue'].forEach(k => D('hair', 'h_' + st + '_' + k, nm + ' ' + HN[k], g, { st, col: HCOL[k] }, { fam: 'h_' + st, col: k })));
+
+  // ------------- قبعات -------------
+  fam('hat', 'hat_cap', 'كاب', 'both', ['red', 'blue', 'black', 'white', 'green', 'orange'], (h, k) => ({ k: 'cap', c1: h, c2: k === 'white' ? '#1f2937' : '#f8fafc', hideHair: true, logo: 'star', c3: '#fde047' }));
+  fam('hat', 'hat_beanie', 'طاقية صوف', 'both', ['red', 'black', 'navy', 'grey', 'pink', 'green'], (h, k) => ({ k: 'beanie', c1: h, c2: '#f8fafc', pom: '#f8fafc', hideHair: true }));
+  fam('hat', 'hat_bucket', 'برنيطة', 'both', ['green', 'beige', 'blue', 'pink', 'black'], h => ({ k: 'bucket', c1: h, c2: sh(h, -0.3), hideHair: true }));
+  fam('hat', 'hat_beret', 'بيريه', 'girl', ['maroon', 'black', 'navy', 'pink', 'cream'], h => ({ k: 'beret', c1: h }));
+  fam('hat', 'hat_cowboy', 'قبعة كاوبوي', 'both', ['brown', 'black', 'beige'], h => ({ k: 'cowboy', c1: h, hideHair: true }));
+  fam('hat', 'hat_top', 'قبعة سيرك', 'boy', ['black', 'purple', 'red'], h => ({ k: 'tophat', c1: h, hideHair: true }));
+  fam('hat', 'hat_crown', 'تاج ملكي', 'both', ['gold', 'silver'], (h, k) => ({ k: 'crown', c1: h }));
+  fam('hat', 'hat_tiara', 'تاج أميرات', 'girl', ['silver', 'gold', 'pink'], (h, k) => ({ k: 'tiara', c1: h, gem: '#f472b6', gem2: '#7dd3fc' }));
+  fam('hat', 'hat_band', 'بندانة بفيونكة', 'girl', ['pink', 'red', 'white', 'purple', 'black', 'sky'], (h, k) => ({ k: 'headband', c1: h, bow: k === 'white' ? '#ec4899' : '#f8fafc' }));
+  fam('hat', 'hat_cat', 'ودان قطة', 'both', ['black', 'white', 'pink', 'grey'], h => ({ k: 'ears', c1: h }));
+  fam('hat', 'hat_bunny', 'ودان أرنب', 'girl', ['white', 'pink', 'grey', 'lilac'], h => ({ k: 'ears', c1: h, bunny: 1 }));
+  fam('hat', 'hat_phones', 'سماعات راس', 'both', ['purple', 'black', 'red', 'sky', 'white', 'pink'], h => ({ k: 'phones', c1: h }));
+  fam('hat', 'hat_scarf', 'طرحة', 'girl', ['black', 'white', 'rose', 'navy', 'beige', 'lilac', 'mint', 'maroon', 'grey', 'sky'], h => ({ k: 'scarf', c1: h, hideHair: true, fold: true, pin: '#fbbf24' }));
+  D('hat', 'hat_party', 'قبعة حفلة', 'both', { k: 'party', c1: '#ec4899', hideHair: true });
+  D('hat', 'hat_santa', 'قبعة بابا نويل', 'both', { k: 'santa', c1: '#dc2626', hideHair: true });
+  D('hat', 'hat_chef', 'قبعة شيف', 'both', { k: 'chef', c1: '#f8fafc', hideHair: true });
+  D('hat', 'hat_grad', 'قبعة التخرج', 'both', { k: 'grad', c1: '#111827', hideHair: true });
+  D('hat', 'hat_helmet', 'خوذة عمال', 'both', { k: 'helmet', c1: '#facc15', hideHair: true });
+  D('hat', 'hat_flowers', 'إكليل ورد', 'girl', { k: 'flowers', c1: '#16a34a' });
+  fam('hat', 'hat_bow', 'فيونكة كبيرة', 'girl', ['pink', 'red', 'white', 'purple', 'sky'], h => ({ k: 'bowhair', c1: h }));
+
+  // ------------- أقنعة -------------
+  fam('mask', 'm_surg', 'كمامة', 'both', ['sky', 'white', 'pink', 'black', 'green'], (h) => ({ k: 'surgical', c1: h === PAL.sky[1] ? '#bfdbfe' : h }));
+  fam('mask', 'm_ninja', 'قناع نينجا', 'both', ['black', 'red', 'navy'], (h, k) => ({ k: 'ninja', c1: h, band: k === 'red' ? '#111827' : '#dc2626' }));
+  fam('mask', 'm_bandit', 'لثام', 'both', ['red', 'black', 'blue', 'orange'], h => ({ k: 'bandana', c1: h, c2: '#f8fafc' }));
+  fam('mask', 'm_domino', 'قناع عيون', 'both', ['black', 'red', 'gold'], h => ({ k: 'domino', c1: h }));
+  fam('mask', 'm_hero', 'قناع سوبر هيرو', 'both', ['blue', 'red', 'green', 'purple', 'black'], h => ({ k: 'hero', c1: h }));
+  fam('mask', 'm_cat', 'قناع قطة', 'both', ['black', 'pink', 'white'], h => ({ k: 'cat', c1: h }));
+  fam('mask', 'm_bfly', 'قناع فراشة', 'girl', ['purple', 'pink', 'gold', 'sky'], h => ({ k: 'butterfly', c1: h, glitter: '#fff' }));
+  fam('mask', 'm_paint', 'رسمة وش قطة', 'both', ['black', 'orange'], (h, k) => ({ k: 'paint', c1: k === 'orange' ? '#7c2d12' : '#111827', blush: '#f472b6' }));
+
+  // ------------- نظارات -------------
+  fam('glasses', 'g_round', 'نظارة دايرة', 'both', ['black', 'gold', 'red', 'blue'], h => ({ shape: 'round', c1: h }));
+  fam('glasses', 'g_square', 'نظارة مربعة', 'both', ['black', 'blue', 'red', 'green', 'white'], h => ({ shape: 'square', c1: h, thick: 1.4 }));
+  fam('glasses', 'g_aviator', 'نظارة شمس طيار', 'both', ['gold', 'silver', 'black'], h => ({ shape: 'aviator', c1: h, c2: 'rgba(30,41,59,.78)' }));
+  fam('glasses', 'g_heart', 'نظارة قلب', 'girl', ['pink', 'red', 'purple'], h => ({ shape: 'heart', c1: h, c2: 'rgba(251,207,232,.6)' }));
+  fam('glasses', 'g_star', 'نظارة نجمة', 'both', ['gold', 'pink', 'blue'], h => ({ shape: 'star', c1: h, c2: 'rgba(30,41,59,.7)' }));
+  fam('glasses', 'g_cat', 'نظارة كات آي', 'girl', ['maroon', 'black', 'pink', 'white'], h => ({ shape: 'cat', c1: h }));
+
+  // ------------- أطقم كاملة -------------
+  const SET = (id, name, g, top, bot, shoe, extra) => D('set', id, name, g, { top, bot, shoe: shoe || null }, Object.assign({ fam: id }, extra || {}));
+  // بدل
+  [['black', 'سوداء', '#ef4444'], ['navy', 'كحلي', '#fbbf24'], ['grey', 'رمادي', '#2563eb'], ['white', 'بيضا', '#7c3aed'], ['maroon', 'خمري', '#111827']].forEach(([k, n, tie]) => SET('s_suit_' + k, 'بدلة ' + n, 'boy', { c1: PAL[k][1], neck: 'suit', sleeve: 'long', tie, hem: false, cuff: '#f8fafc', pocket: 'chest', px: -3.6, hank: '#f8fafc' }, { c1: sh(PAL[k][1], -0.08), fit: 'straight', det: 'crease', belt: '#111827' }, { kind: 'loafer', c1: k === 'white' ? '#7c2d12' : '#111827', c2: '#374151' }));
+  [['black', 'سوداء'], ['navy', 'كحلي'], ['white', 'بيضا']].forEach(([k, n]) => SET('s_tux_' + k, 'تكسيدو ' + n, 'boy', { c1: PAL[k][1], neck: 'suit', sleeve: 'long', bowtie: k === 'white' ? '#111827' : '#dc2626', cuff: '#f8fafc', hem: false }, { c1: sh(PAL[k][1], -0.08), fit: 'straight', det: 'stripe', c2: sh(PAL[k][1], 0.18), belt: '#111827' }, { kind: 'loafer', c1: '#0b0f19', c2: '#374151' }));
+  // رياضة
+  [['red', 'أحمر'], ['blue', 'أزرق'], ['black', 'أسود'], ['green', 'أخضر'], ['navy', 'كحلي'], ['white', 'أبيض']].forEach(([k, n]) => SET('s_track_' + k, 'ترينج ' + n, 'both', { c1: PAL[k][1], neck: 'zipcol', sleeve: 'long', zip: true, hem: true, c3: k === 'white' ? '#cbd5e1' : '#f8fafc', cuff: sh(PAL[k][1], -0.22), slv: 'stripes', c2: k === 'white' ? '#3b82f6' : '#f8fafc', pat: 'side' }, { c1: sh(PAL[k][1], -0.05), fit: 'jogger', cuff: true, det: 'stripe', c2: k === 'white' ? '#3b82f6' : '#f8fafc', waist: sh(PAL[k][1], -0.25) }, { kind: 'sneaker', c1: '#f8fafc', c2: PAL[k][1], stripe: PAL[k][1] }));
+  [['red', 'أحمر'], ['blue', 'أزرق'], ['green', 'أخضر'], ['yellow', 'أصفر'], ['white', 'أبيض'], ['black', 'أسود']].forEach(([k, n]) => SET('s_kit_' + k, 'طقم كورة ' + n, 'both', { c1: PAL[k][1], c2: k === 'white' || k === 'yellow' ? '#1f2937' : '#f8fafc', neck: 'v', sleeve: 'short', pat: 'side', slv: 'stripes', c3: k === 'white' ? '#cbd5e1' : '#f8fafc', num: '9', numCol: k === 'white' || k === 'yellow' ? '#1f2937' : '#fff' }, { c1: k === 'white' ? '#1f2937' : '#f8fafc', len: 0.95, fit: 'straight', hemBand: true, c2: PAL[k][1], waist: PAL[k][1], sock: PAL[k][1] }, { kind: 'cleat', c1: '#111827', c2: PAL[k][1] }));
+  // مدرسة
+  SET('s_school_b', 'يونيفورم مدرسة ولاد', 'boy', { c1: '#f8fafc', neck: 'collar', sleeve: 'short', buttons: 4, c3: '#e2e8f0', pocket: 'chest', px: -3.6 }, { c1: '#1e3a8a', fit: 'straight', det: 'crease', belt: '#111827' }, { kind: 'sneaker', c1: '#111827', c2: '#f8fafc', c3: '#e2e8f0' });
+  SET('s_school_g', 'يونيفورم مدرسة بنات', 'girl', { c1: '#f8fafc', neck: 'bow', bow: '#1e3a8a', sleeve: 'short', c3: '#e2e8f0' }, { kind: 'skirt', c1: '#1e3a8a', pat: 'pleat', hem: -12, flare: 5, c2: '#93c5fd' }, { kind: 'maryjane', c1: '#111827', c2: '#f8fafc' });
+  // بيجامة
+  [['sky', 'أزرق'], ['pink', 'وردي'], ['lilac', 'ليلكي'], ['mint', 'نعناع']].forEach(([k, n]) => SET('s_pj_' + k, 'بيجامة ' + n, 'both', { c1: PAL[k][1], neck: 'polo', sleeve: 'long', c3: '#f8fafc', c2: '#f8fafc', pat: 'dots', cuff: '#f8fafc', hem: false }, { c1: PAL[k][1], fit: 'straight', hemBand: false, c2: '#f8fafc', pat: 'dots', waist: '#f8fafc' }, { kind: 'slipper', c1: '#f8fafc', c2: PAL[k][1], c3: '#cbd5e1' }));
+  // ملابس شغل / تنكّر
+  SET('s_ninja', 'زي نينجا', 'both', { c1: '#1f2937', neck: 'crew', sleeve: 'long', cuff: '#111827', c3: '#111827', hem: false }, { c1: '#1f2937', fit: 'straight', cuff: true, c2: '#111827', belt: '#dc2626' }, { kind: 'boot', c1: '#111827', c2: '#374151' });
+  SET('s_chef', 'زي شيف', 'both', { c1: '#f8fafc', neck: 'collar', sleeve: 'long', buttons: 6, c3: '#e2e8f0', cuff: '#e2e8f0', hem: false }, { c1: '#374151', fit: 'straight', pat: 'checker' }, { kind: 'loafer', c1: '#111827', c2: '#374151' });
+  SET('s_doctor', 'زي دكتور', 'both', { c1: '#f8fafc', neck: 'collar', sleeve: 'long', buttons: 4, c3: '#e2e8f0', cuff: '#e2e8f0', pocket: 'chest', px: -3.6, hem: false }, { c1: '#0ea5e9', fit: 'straight', waist: '#0284c7' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#0ea5e9' });
+  SET('s_hero', 'زي سوبر هيرو', 'both', { c1: '#2563eb', neck: 'crew', sleeve: 'long', cuff: '#dc2626', c3: '#dc2626', gfx: { n: 'shield', y: -30, s: 3.6, a: '#fde047', b: '#dc2626' }, hem: '#dc2626' }, { c1: '#dc2626', fit: 'skinny', belt: '#fde047' }, { kind: 'boot', c1: '#dc2626', c2: '#fde047' });
+  SET('s_pirate', 'زي قرصان', 'boy', { c1: '#f8fafc', neck: 'v', sleeve: 'long', cuff: '#e2e8f0', pat: 'stripeH', c2: '#dc2626', hem: false }, { c1: '#1f2937', fit: 'straight', belt: '#92400e' }, { kind: 'boot', c1: '#1f2937', c2: '#92400e' });
+  [['sky', 'أزرق'], ['denim', 'جينز']].forEach(([k]) => 0);
+  SET('s_over_b', 'أفرول جينز ولاد', 'boy', { c1: '#f8fafc', c2: '#3f6db3', neck: 'crew', sleeve: 'short', pat: 'bib' }, { c1: '#3f6db3', fit: 'straight', det: 'denim', cuff: true }, { kind: 'sneaker', c1: '#dc2626', c2: '#f8fafc' });
+  SET('s_over_g', 'أفرول جينز بنات', 'girl', { c1: '#fbcfe8', c2: '#3f6db3', neck: 'crew', sleeve: 'puff', pat: 'bib' }, { c1: '#3f6db3', fit: 'straight', det: 'denim', cuff: true }, { kind: 'sneaker', c1: '#f8fafc', c2: '#ec4899' });
+  // جلابية وعباية
+  [['white', 'بيضا'], ['cream', 'كريمي'], ['grey', 'رمادي'], ['navy', 'كحلي'], ['brown', 'بني']].forEach(([k, n]) => SET('s_galabeya_' + k, 'جلابية ' + n, 'boy', { c1: PAL[k][1], neck: 'polo', sleeve: 'long', c3: sh(PAL[k][1], -0.1), c2: sh(PAL[k][1], -0.2), cuff: sh(PAL[k][1], -0.1), hem: false, buttons: 0 }, { kind: 'skirt', c1: PAL[k][1], hem: -6.2, flare: 3.6, band: false, bulge: 1.2 }, { kind: 'loafer', c1: '#6b4423', c2: '#8b5e34' }));
+  [['black', 'سودا'], ['navy', 'كحلي'], ['maroon', 'خمري'], ['teal', 'تركواز']].forEach(([k, n]) => SET('s_abaya_' + k, 'عباية ' + n, 'girl', { c1: PAL[k][1], neck: 'crew', sleeve: 'long', c3: sh(PAL[k][1], 0.18), cuff: sh(PAL[k][1], 0.18), hem: false, pat: 'sparkle', c2: '#fde68a' }, { kind: 'skirt', c1: PAL[k][1], hem: -5.8, flare: 4.8, band: false, pat: 'sparkle', c2: '#fde68a', bulge: 1.4 }, { kind: 'flat', c1: '#111827', bow: '#fde68a' }));
+  // فساتين
+  const DRESS = (id, name, k, top, bot, shoe) => SET(id, name, 'girl', top, bot, shoe);
+  CG.slice(0, 7).forEach(k => DRESS('s_sun_' + k, 'فستان صيفي ' + PAL[k][0], k, { c1: PAL[k][1], neck: 'square', sleeve: 'none', c3: sh(PAL[k][1], -0.15), hem: false }, { kind: 'skirt', c1: PAL[k][1], hem: -11, flare: 5.4, band: sh(PAL[k][1], -0.22) }, { kind: 'sandal', c1: '#fff', c3: '#92400e' }));
+  ['pink', 'red', 'lilac', 'sky', 'yellow'].forEach(k => DRESS('s_party_' + k, 'فستان حفلات ' + PAL[k][0], k, { c1: PAL[k][1], neck: 'bow', bow: '#f8fafc', sleeve: 'puff', c3: sh(PAL[k][1], -0.15), hem: false }, { kind: 'skirt', c1: PAL[k][1], c2: sh(PAL[k][1], 0.25), pat: 'tutu', hem: -10.5, flare: 7.4, scallop: true, band: sh(PAL[k][1], -0.25), bow: '#f8fafc' }, { kind: 'maryjane', c1: '#f8fafc', c2: PAL[k][1] }));
+  ['white', 'pink', 'lilac', 'sky', 'gold', 'red'].forEach(k => DRESS('s_gown_' + k, 'فستان أميرة ' + PAL[k][0], k, { c1: PAL[k][1], neck: 'boat', sleeve: 'puff', c3: sh(PAL[k][1], -0.12), pat: 'sparkle', c2: '#fff', hem: false }, { kind: 'skirt', c1: PAL[k][1], c2: '#fff', pat: 'sparkle', hem: -6.4, flare: 8.4, band: sh(PAL[k][1], -0.2), bulge: 2.6 }, { kind: 'heel', c1: sh(PAL[k][1], -0.1) }));
+  ['black', 'red', 'navy', 'maroon'].forEach(k => DRESS('s_evening_' + k, 'فستان سهرة ' + PAL[k][0], k, { c1: PAL[k][1], neck: 'scoop', sleeve: 'none', c3: sh(PAL[k][1], 0.2), hem: false, pat: 'sparkle', c2: '#fde68a' }, { kind: 'skirt', c1: PAL[k][1], hem: -5.6, flare: 5.2, band: sh(PAL[k][1], 0.18), pat: 'sparkle', c2: '#fde68a', bulge: 1.6 }, { kind: 'heel', c1: '#111827' }));
+  ['red', 'navy', 'black'].forEach(k => DRESS('s_dot_' + k, 'فستان بونتيات ' + PAL[k][0], k, { c1: PAL[k][1], c2: '#f8fafc', neck: 'boat', sleeve: 'three', pat: 'dots', hem: false }, { kind: 'skirt', c1: PAL[k][1], c2: '#f8fafc', pat: 'dots', hem: -10, flare: 5.6, band: sh(PAL[k][1], -0.2) }, { kind: 'flat', c1: '#111827', bow: '#f8fafc' }));
+  ['cream', 'sky', 'rose'].forEach(k => DRESS('s_floral_' + k, 'فستان ورد ' + PAL[k][0], k, { c1: PAL[k][1], neck: 'scoop', sleeve: 'cap', pat: 'dots', c2: sh(PAL[k][1], 0.35), hem: false }, { kind: 'skirt', c1: PAL[k][1], c2: '#ec4899', pat: 'flower', hem: -9.6, flare: 5.8, band: sh(PAL[k][1], -0.2) }, { kind: 'sandal', c1: '#f472b6', c3: '#92400e' }));
+
+  // ------------- أطقم الكابلز (ماتشينج) -------------
+  const PAIRS = [];
+  function pair(pid, name, boy, girl, shoeB, shoeG) {
+    const b = SET('s_' + pid + '_b', name + ' (ولد)', 'boy', boy[0], boy[1], shoeB || boy[2], { pair: pid, pairName: name });
+    const g = SET('s_' + pid + '_g', name + ' (بنت)', 'girl', girl[0], girl[1], shoeG || girl[2], { pair: pid, pairName: name });
+    PAIRS.push({ id: pid, name, boy: b.id, girl: g.id });
+  }
+  pair('cpl_wed', 'فرح — عريس وعروسة',
+    [{ c1: '#111827', neck: 'suit', sleeve: 'long', bowtie: '#111827', cuff: '#f8fafc', hem: false, hank: '#f8fafc' }, { c1: '#111827', fit: 'straight', det: 'stripe', c2: '#374151', belt: '#111827' }, { kind: 'loafer', c1: '#0b0f19', c2: '#374151' }],
+    [{ c1: '#f8fafc', neck: 'boat', sleeve: 'puff', c3: '#e2e8f0', pat: 'sparkle', c2: '#cbd5e1', hem: false }, { kind: 'skirt', c1: '#f8fafc', c2: '#cbd5e1', pat: 'sparkle', hem: -5.8, flare: 9, band: '#e2e8f0', bulge: 2.8 }, { kind: 'heel', c1: '#f8fafc' }]);
+  pair('cpl_red', 'أحمر شيك',
+    [{ c1: '#b91c1c', neck: 'suit', sleeve: 'long', tie: '#111827', cuff: '#f8fafc', hem: false }, { c1: '#111827', fit: 'straight', det: 'crease', belt: '#111827' }, { kind: 'loafer', c1: '#111827', c2: '#374151' }],
+    [{ c1: '#b91c1c', neck: 'boat', sleeve: 'long', c3: '#fecaca', hem: false }, { kind: 'skirt', c1: '#111827', hem: -11, flare: 5.4, band: '#b91c1c' }, { kind: 'heel', c1: '#b91c1c' }]);
+  pair('cpl_hood', 'هودي توأم',
+    [{ c1: '#1f2937', neck: 'hood', sleeve: 'long', pocket: 'kang', hem: true, string: '#f8fafc', cuff: '#111827', gfx: { n: 'heart', y: -30, s: 2.6, a: '#ef4444', b: '#7f1d1d' } }, { c1: '#3f6db3', fit: 'straight', det: 'denim', belt: '#5b3a1e' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#ef4444' }],
+    [{ c1: '#1f2937', neck: 'hood', sleeve: 'long', pocket: 'kang', hem: true, string: '#f8fafc', cuff: '#111827', gfx: { n: 'heart', y: -30, s: 2.6, a: '#ef4444', b: '#7f1d1d' } }, { kind: 'skirt', c1: '#3f6db3', pat: 'denim', hem: -13, flare: 4.2, band: '#274575' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#ef4444' }]);
+  pair('cpl_denim', 'جينز في جينز',
+    [{ c1: '#4a78b8', neck: 'collar', sleeve: 'long', buttons: 4, c3: '#6a96d2', pocket: 'chest', px: -3.4, cuff: '#2b4a82' }, { c1: '#27457f', fit: 'straight', det: 'denim', belt: '#5b3a1e' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#4a78b8' }],
+    [{ c1: '#4a78b8', neck: 'collar', sleeve: 'long', buttons: 4, c3: '#6a96d2', pocket: 'chest', px: -3.4, cuff: '#2b4a82' }, { kind: 'skirt', c1: '#27457f', pat: 'denim', hem: -13, flare: 4.2, band: '#1d3560' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#4a78b8' }]);
+  pair('cpl_track', 'ترينج توأم',
+    [{ c1: '#f8fafc', neck: 'zipcol', sleeve: 'long', zip: true, hem: true, c3: '#cbd5e1', cuff: '#3b82f6', slv: 'stripes', c2: '#3b82f6', pat: 'side' }, { c1: '#f8fafc', fit: 'jogger', cuff: true, det: 'stripe', c2: '#3b82f6', waist: '#3b82f6' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#3b82f6', stripe: '#3b82f6' }],
+    [{ c1: '#f8fafc', neck: 'zipcol', sleeve: 'long', zip: true, hem: true, c3: '#cbd5e1', cuff: '#ec4899', slv: 'stripes', c2: '#ec4899', pat: 'side' }, { c1: '#f8fafc', fit: 'jogger', cuff: true, det: 'stripe', c2: '#ec4899', waist: '#ec4899' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#ec4899', stripe: '#ec4899' }]);
+  pair('cpl_gala', 'أبيض تقليدي',
+    [{ c1: '#f8fafc', neck: 'polo', sleeve: 'long', c3: '#e2e8f0', c2: '#cbd5e1', cuff: '#e2e8f0', hem: false }, { kind: 'skirt', c1: '#f8fafc', hem: -6.2, flare: 3.6, band: false, bulge: 1.2 }, { kind: 'loafer', c1: '#6b4423', c2: '#8b5e34' }],
+    [{ c1: '#f8fafc', neck: 'scoop', sleeve: 'long', c3: '#e2e8f0', cuff: '#e2e8f0', hem: false, pat: 'sparkle', c2: '#fde68a' }, { kind: 'skirt', c1: '#f8fafc', hem: -5.8, flare: 5, band: false, pat: 'sparkle', c2: '#fde68a', bulge: 1.4 }, { kind: 'flat', c1: '#f8fafc', bow: '#fde68a' }]);
+  pair('cpl_royal', 'أمير وأميرة',
+    [{ c1: '#1d4ed8', neck: 'suit', sleeve: 'long', tie: '#fbbf24', cuff: '#fbbf24', hem: false, pat: 'pinstripe', c2: '#93c5fd' }, { c1: '#f8fafc', fit: 'straight', det: 'crease', belt: '#fbbf24' }, { kind: 'boot', c1: '#7c2d12', c2: '#fbbf24' }],
+    [{ c1: '#1d4ed8', neck: 'boat', sleeve: 'puff', c3: '#fbbf24', pat: 'sparkle', c2: '#fde68a', hem: false }, { kind: 'skirt', c1: '#1d4ed8', c2: '#fde68a', pat: 'sparkle', hem: -6.2, flare: 8.6, band: '#fbbf24', bulge: 2.6 }, { kind: 'heel', c1: '#fbbf24' }]);
+  pair('cpl_pj', 'بيجامة كابل',
+    [{ c1: '#a78bfa', neck: 'polo', sleeve: 'long', c3: '#f8fafc', pat: 'stripeH', c2: '#7c3aed', cuff: '#f8fafc', hem: false }, { c1: '#a78bfa', fit: 'straight', pat: 'stripe', waist: '#f8fafc' }, { kind: 'slipper', c1: '#f8fafc', c2: '#a78bfa' }],
+    [{ c1: '#a78bfa', neck: 'polo', sleeve: 'long', c3: '#f8fafc', pat: 'stripeH', c2: '#7c3aed', cuff: '#f8fafc', hem: false }, { c1: '#a78bfa', fit: 'straight', pat: 'stripe', waist: '#f8fafc' }, { kind: 'slipper', c1: '#f8fafc', c2: '#ec4899' }]);
+  pair('cpl_team', 'فريق واحد',
+    [{ c1: '#dc2626', c2: '#f8fafc', neck: 'v', sleeve: 'short', pat: 'side', slv: 'stripes', c3: '#f8fafc', num: '7', numCol: '#fff' }, { c1: '#f8fafc', len: 0.95, fit: 'straight', hemBand: true, c2: '#dc2626', waist: '#dc2626', sock: '#dc2626' }, { kind: 'cleat', c1: '#111827', c2: '#dc2626' }],
+    [{ c1: '#dc2626', c2: '#f8fafc', neck: 'v', sleeve: 'short', pat: 'side', slv: 'stripes', c3: '#f8fafc', num: '7', numCol: '#fff' }, { kind: 'skirt', c1: '#f8fafc', hem: -13.5, flare: 4.6, pat: 'pleat', band: '#dc2626' }, { kind: 'cleat', c1: '#111827', c2: '#dc2626' }]);
+  pair('cpl_black', 'أسود في أسود',
+    [{ c1: '#111827', neck: 'zipcol', sleeve: 'long', zip: true, hem: true, c3: '#1f2937', cuff: '#1f2937', gfx: { n: 'star', x: 3.6, y: -31, s: 2, a: '#fbbf24', b: '#92400e' } }, { c1: '#111827', fit: 'skinny', belt: '#374151' }, { kind: 'hightop', c1: '#111827', c2: '#fbbf24' }],
+    [{ c1: '#111827', neck: 'zipcol', sleeve: 'long', zip: true, hem: true, c3: '#1f2937', cuff: '#1f2937', gfx: { n: 'star', x: 3.6, y: -31, s: 2, a: '#fbbf24', b: '#92400e' } }, { kind: 'skirt', c1: '#111827', hem: -13.5, flare: 4.4, band: '#374151' }, { kind: 'hightop', c1: '#111827', c2: '#fbbf24' }]);
+  pair('cpl_pink', 'وردي وأزرق',
+    [{ c1: '#38bdf8', neck: 'hood', sleeve: 'long', pocket: 'kang', hem: true, string: '#f8fafc', cuff: '#0ea5e9' }, { c1: '#f8fafc', fit: 'jogger', cuff: true, c2: '#38bdf8', waist: '#38bdf8' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#38bdf8' }],
+    [{ c1: '#f472b6', neck: 'hood', sleeve: 'long', pocket: 'kang', hem: true, string: '#f8fafc', cuff: '#ec4899' }, { c1: '#f8fafc', fit: 'jogger', cuff: true, c2: '#f472b6', waist: '#f472b6' }, { kind: 'sneaker', c1: '#f8fafc', c2: '#f472b6' }]);
+  const PAIRS_LIST = PAIRS;
+
+  // =====================================================================
+  // 💇 الشعر — بيترسم بنفس نظام الأصلي (باصص يمين وبيتقلب بـ scale(fx))
+  // =====================================================================
+  const crown = (T, sy) => 'M-13.6 ' + sy + ' C-16.4 ' + (T + 8) + ' -7 ' + (T - 0.6) + ' 1 ' + (T - 0.4) + ' C10.6 ' + (T - 0.2) + ' 16.6 ' + (T + 9) + ' 13.8 ' + (sy + 3.4);
+  const FR = {
+    crop: 'L12.8 -52.5 Q8 -56.3 2 -57 Q-5 -57.5 -10 -54.4 Q-12.4 -52.4 -12.8 -46.5Z',
+    sweep: 'Q11.8 -55.5 5 -58.2 Q-2.5 -60.8 -9 -55 Q-12.4 -52 -12.8 -46.5Z',
+    bangs: 'L12.8 -53.8 Q6 -56.6 0 -56.4 Q-7 -56.2 -12.6 -53.4 L-12.8 -46.5Z',
+    spike: 'L12.4 -52.8 L10.5 -56 L8.8 -53.6 L6.2 -57 L4.4 -54.2 L1.6 -57.6 L-0.6 -54.6 L-3.6 -57.8 L-5.8 -55 L-8.8 -58 L-9.8 -54.6 L-12.2 -54.6 L-12.8 -46.5Z',
+    high: 'L13 -55.5 Q8 -61.5 0 -62.4 Q-8 -61.5 -12.8 -55.5 L-12.8 -46.5Z',
+    part: 'Q11.4 -53.4 5 -56.6 Q1.4 -58.2 0 -52.6 Q-1.2 -58 -7 -56.6 Q-12 -54.6 -12.8 -46.5Z',
+    wavy: 'Q12 -55 7 -57.4 Q4 -52.6 0.8 -57.6 Q-3 -53 -6.4 -57 Q-10.5 -54 -12.8 -46.5Z'
+  };
+  function hcol(S) { const col = S.col; return { col, HL: sh(col, 0.32), HD: sh(col, -0.32), LN: sh(col, -0.58) }; }
+  function hgrad(c, C) { const g = c.createRadialGradient(-1, -62, 2, -2, -52, 24); g.addColorStop(0, sh(C.col, 0.2)); g.addColorStop(0.55, C.col); g.addColorStop(1, C.HD); return g; }
+  function hfill(c, C, d, lw) { fl(c, d, hgrad(c, C), C.LN, lw || 0.9); }
+  function hshine(c, C, d) { c.strokeStyle = C.HL; c.globalAlpha = 0.75; c.lineWidth = 0.9; c.lineCap = 'round'; c.stroke(P(d)); c.globalAlpha = 1; }
+  function backHead(c, C, low, wid) {
+    c.beginPath(); c.ellipse(-1.6, -51.4, 12.9, 13.3, 0, 0, TAU); c.fillStyle = hgrad(c, C); c.fill(); c.strokeStyle = C.LN; c.lineWidth = 0.9; c.stroke();
+    if (low) {
+      const w = wid || 0, d = 'M-12.9 -50 L' + (-12.2 - w) + ' ' + low + ' Q-1 ' + (low + 3.6) + ' ' + (11 + w) + ' ' + low + ' L11.4 -50Z';
+      c.fillStyle = hgrad(c, C); c.fill(P(d)); c.strokeStyle = C.LN; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-12.9, -50); c.lineTo(-12.2 - w, low); c.quadraticCurveTo(-1, low + 3.6, 11 + w, low); c.lineTo(11.4, -50); c.stroke();
+    }
+  }
+  function blob(c, C, cs) { cs.forEach(p => { c.beginPath(); c.arc(p[0], p[1], p[2], 0, TAU); c.strokeStyle = C.LN; c.lineWidth = 2; c.stroke(); }); cs.forEach(p => { c.beginPath(); c.arc(p[0], p[1], p[2], 0, TAU); c.fillStyle = hgrad(c, C); c.fill(); }); }
+  const strand = (c, C, d) => hshine(c, C, d);
+  function sideburn(c, C) { hfill(c, C, 'M-13.6 -52 L-11.2 -52 L-11.6 -45.8 L-13.4 -45.6Z', 0.6); }
+
+  const HS = {
+    // ---------- أولاد ----------
+    crop(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -42); return; } hfill(c, C, crown(-69.5, -47) + FR.crop); strand(c, C, 'M-8 -62 Q-2 -67 6 -65'); sideburn(c, C); },
+    sweep(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -42); return; } hfill(c, C, crown(-71, -47) + FR.sweep); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); strand(c, C, 'M-10 -57.5 Q-5 -62 2 -61'); sideburn(c, C); },
+    spiky(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -42); hfill(c, C, 'M-9 -62 L-7 -73 L-3.4 -65 L0 -75 L3.4 -65 L7 -73 L9 -62Z', 0.8); return; } hfill(c, C, crown(-70, -47) + FR.spike); hfill(c, C, 'M-8 -65 L-6.6 -74 L-3 -67 L0 -76 L3.2 -67 L7 -74 L8.4 -65Z', 0.8); strand(c, C, 'M-7 -63 Q-3 -67 3 -65'); sideburn(c, C); },
+    quiff(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -42); hfill(c, C, 'M-9 -63 Q0 -78 12 -66 L12 -60Z', 0.8); return; } hfill(c, C, crown(-70, -47) + FR.sweep); hfill(c, C, 'M-8 -60 C-6 -75 8 -80 15 -67 C10 -68 4 -66 -2 -61Z', 0.9); strand(c, C, 'M-4 -66 Q4 -75 12 -69'); sideburn(c, C); },
+    slick(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -43); return; } hfill(c, C, crown(-69, -47) + FR.high); strand(c, C, 'M-9 -61 Q0 -67 9 -62'); strand(c, C, 'M-11 -56.6 Q-4 -63 5 -62'); sideburn(c, C); },
+    afro(K, C, v) {
+      const c = K.c; c.beginPath(); c.ellipse(-1, -58.5, 18, 16.5, 0, 0, TAU);
+      if (v !== 'b') { c.ellipse(1.2, -47.6, 10.4, 10.6, 0, 0, TAU); c.fillStyle = hgrad(c, C); c.fill('evenodd'); c.beginPath(); c.ellipse(-1, -58.5, 18, 16.5, 0, Math.PI * 0.9, Math.PI * 2.1); c.strokeStyle = C.LN; c.lineWidth = 0.9; c.stroke(); c.beginPath(); c.ellipse(1.2, -47.6, 10.4, 10.6, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); }
+      else { c.fillStyle = hgrad(c, C); c.fill(); c.strokeStyle = C.LN; c.lineWidth = 0.9; c.stroke(); }
+      c.strokeStyle = C.HL; c.globalAlpha = 0.5; c.lineWidth = 0.8; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.08 + i * 0.13); c.beginPath(); c.arc(-1 + Math.cos(a) * 12.5, -58.5 + Math.sin(a) * 11.5, 1.6, 0, TAU); c.stroke(); } c.globalAlpha = 1;
+    },
+    curly(K, C, v) { const c = K.c, cs = []; for (let a = 190; a <= 350; a += 24) cs.push([-1 + Math.cos(a * Math.PI / 180) * 11.8, -54 + Math.sin(a * Math.PI / 180) * 13, 5.4]); cs.push([-12.2, -50, 4], [12.2, -50, 4]); if (v === 'b') { cs.push([-1, -50, 12]); blob(c, C, cs); return; } cs.push([6, -57, 3.4], [-1, -58, 3.6], [-8, -56, 3.4], [10.5, -55, 3]); blob(c, C, cs); },
+    mohawk(K, C, v) { const c = K.c; if (v !== 'b') { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(-8.2, -56, 4.6, 6.8, -0.4, 0, TAU); c.ellipse(9.4, -56, 3.4, 6.2, 0.4, 0, TAU); c.fill(); } hfill(c, C, 'M-5.4 -52 Q-7 -68 -4 -76 L-1.6 -71 L0.6 -80 L3 -71 L5.6 -77 Q6.6 -66 5.4 -52 Q0 -56 -5.4 -52Z', 0.9); strand(c, C, 'M-1 -58 L-0.6 -72'); },
+    manbun(K, C, v) { const c = K.c; if (v !== 'b') { hfill(c, C, crown(-70, -47) + FR.sweep); sideburn(c, C); strand(c, C, 'M-8 -63 Q-2 -68 6 -65'); } else backHead(c, C, -43); blob(c, C, [[-7, -73.5, 5.3]]); c.strokeStyle = '#ef4444'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-10.4, -71); c.lineTo(-3.8, -72); c.stroke(); },
+    buzz(K, C, v) { const c = K.c; c.globalAlpha = 0.88; if (v === 'b') backHead(c, C, -44); else { hfill(c, C, crown(-66.5, -47) + FR.high, 0.6); } c.globalAlpha = 1; },
+    undercut(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -44); hfill(c, C, 'M-10 -62 Q0 -76 11 -62 L10 -56 L-9 -56Z', 0.8); return; } c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(-9, -52, 4.2, 6, 0, 0, TAU); c.fill(); hfill(c, C, 'M-10.4 -55 C-13 -68 -2 -76 8 -73 C15 -70 15 -60 13.4 -54 Q10 -56.6 4 -57.6 Q-4 -59 -10.4 -55Z'); strand(c, C, 'M-6 -66 Q2 -73 10 -68'); },
+    longboy(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -33, 2); return; } hfill(c, C, crown(-70, -47) + FR.sweep); hfill(c, C, 'M-13.6 -52 C-16.5 -44 -16 -37 -13.6 -33 L-10.6 -34.6 C-11.4 -40 -11.4 -46 -11.6 -52Z', 0.8); strand(c, C, 'M-8 -63 Q-2 -68 6 -65'); },
+    // ---------- بنات ----------
+    glong(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -26, 3); return; } hfill(c, C, crown(-70.5, -46) + FR.sweep); hfill(c, C, 'M-13.6 -53 C-18 -44 -17.4 -34 -13.6 -28 L-9.4 -30 C-11.2 -37 -11 -46 -11.4 -53Z', 0.8); hfill(c, C, 'M12 -55 C16.4 -49 15.6 -39 13 -31.5 L9.6 -33 C11.4 -40 11 -48 10.4 -54Z', 0.8); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); strand(c, C, 'M-10 -57.5 Q-5 -62 2 -61'); },
+    gwave(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -27, 3); c.strokeStyle = C.HL; c.globalAlpha = .5; c.lineWidth = .8; for (let x = -9; x <= 9; x += 4.5) { c.beginPath(); c.moveTo(x, -44); c.bezierCurveTo(x + 3, -40, x - 3, -35, x, -30); c.stroke(); } c.globalAlpha = 1; return; } hfill(c, C, crown(-70.5, -46) + FR.wavy); hfill(c, C, 'M-13.6 -53 C-19 -46 -16 -40 -18 -34 C-19 -30 -15 -27 -13 -29 C-11 -33 -13 -38 -11 -42 C-10.6 -46 -11.2 -50 -11.4 -53Z', 0.8); hfill(c, C, 'M12 -55 C17.4 -50 14 -43 16 -37 C17 -33 13 -30 11.4 -32 C10 -36 12 -40 10.4 -44Z', 0.8); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); },
+    bob(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -40, 2.4); return; } hfill(c, C, crown(-70.5, -46) + FR.bangs); hfill(c, C, 'M-13.8 -53 C-17.4 -49 -17 -43 -15.4 -40 Q-12 -38.4 -10.6 -41 C-11.4 -45 -11.4 -49 -11.6 -53Z', 0.8); hfill(c, C, 'M12 -55 C16.4 -51 16.4 -44 14.6 -40.4 Q11.6 -39 10 -41.4 C11 -45 10.8 -50 10.4 -54Z', 0.8); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); },
+    pony(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -43); hfill(c, C, 'M-3.4 -60 C-8 -56 -8 -42 -4.6 -33 Q0 -30 4.6 -33 C8 -42 8 -56 3.4 -60Z', 0.8); K.rr(-4.2, -62.4, 8.4, 2.6, 1); K.fs('#ef4444', '#7f1d1d', 0.5); return; } hfill(c, C, 'M-8 -64 C-21 -66 -24 -48 -19 -37 C-17.4 -33.6 -14 -33 -13.4 -36.4 C-15 -45 -14.2 -57 -8.6 -60Z', 0.8); hfill(c, C, crown(-70.5, -46) + FR.sweep); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); K.rr(-12.2, -67.6, 4.2, 6.2, 1.8); K.fs('#ef4444', '#7f1d1d', 0.5); },
+    twinbun(K, C, v) { const c = K.c; if (v === 'b') backHead(c, C, -42); else { hfill(c, C, crown(-70, -46) + FR.bangs); strand(c, C, 'M-8 -63 Q-2 -68 7 -65'); } blob(c, C, [[-9.6, -72, 5.4], [9.6, -72, 5.4]]); c.fillStyle = '#ec4899'; c.fillRect(-12.5, -68.2, 5.8, 1.3); c.fillRect(6.8, -68.2, 5.8, 1.3); },
+    pig(K, C, v) { const c = K.c; if (v === 'b') { hfill(c, C, 'M-14 -60 C-22 -56 -22 -42 -19 -34 Q-15.6 -31 -13.4 -36 C-13.6 -44 -13 -52 -11.6 -58Z', 0.8); hfill(c, C, 'M14 -60 C22 -56 22 -42 19 -34 Q15.6 -31 13.4 -36 C13.6 -44 13 -52 11.6 -58Z', 0.8); backHead(c, C, -43); } else { hfill(c, C, 'M-13 -58 C-23 -54 -22 -40 -19 -33 Q-15.6 -30 -13.4 -36 C-13.6 -44 -13 -52 -11.6 -57Z', 0.8); hfill(c, C, 'M13 -58 C22 -54 22 -41 19 -34 Q15.6 -31 13.4 -37 C13.6 -45 13 -52 11.6 -57Z', 0.8); hfill(c, C, crown(-70, -46) + FR.bangs); strand(c, C, 'M-8 -63 Q-2 -68 7 -65'); } c.fillStyle = '#ec4899'; [[-14.6, -55.6], [14.6, -55.6]].forEach(p => { c.beginPath(); c.ellipse(p[0], p[1], 2.2, 1.6, 0, 0, TAU); c.fill(); }); },
+    braid(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -41); for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(0, -40 + i * 3.2, 2.9 - i * 0.2, 2.1, 0, 0, TAU); c.fillStyle = hgrad(c, C); c.fill(); c.strokeStyle = C.LN; c.lineWidth = 0.6; c.stroke(); } return; } hfill(c, C, crown(-70.5, -46) + FR.sweep); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(11.8 + i * 0.5, -44 + i * 3.3, 2.7 - i * 0.18, 2.1, i % 2 ? 0.5 : -0.5, 0, TAU); c.fillStyle = hgrad(c, C); c.fill(); c.strokeStyle = C.LN; c.lineWidth = 0.6; c.stroke(); } K.circ(14.2, -24, 1.1, '#ec4899', null); },
+    puffs(K, C, v) { const c = K.c; if (v === 'b') backHead(c, C, -42); else { hfill(c, C, crown(-69.5, -46) + FR.part); strand(c, C, 'M-8 -63 Q-2 -68 7 -65'); } blob(c, C, [[-11.2, -69.4, 6.6], [11.2, -69.4, 6.6]]); c.fillStyle = '#facc15'; c.fillRect(-13.4, -65, 4.6, 1.3); c.fillRect(8.8, -65, 4.6, 1.3); },
+    pixie(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -44); return; } hfill(c, C, crown(-70, -46) + FR.sweep); hfill(c, C, 'M10 -55 C14 -52 14.4 -47 12.6 -44 L10.6 -46 Z', 0.6); hfill(c, C, 'M-13.6 -52 L-11.2 -52 L-11.6 -42 L-13.8 -43Z', 0.6); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); },
+    topbun(K, C, v) { const c = K.c; if (v === 'b') backHead(c, C, -43); else { hfill(c, C, crown(-70, -46) + FR.sweep); strand(c, C, 'M-8 -63 Q-2 -68 7 -65'); } blob(c, C, [[-0.5, -75, 5.6]]); c.fillStyle = '#a78bfa'; c.fillRect(-5, -70.6, 8.4, 1.8); },
+    gbangs(K, C, v) { const c = K.c; if (v === 'b') { backHead(c, C, -27, 3); return; } hfill(c, C, crown(-70.5, -46) + FR.bangs); hfill(c, C, 'M-13.6 -53 C-18 -44 -17.4 -34 -13.6 -28 L-9.4 -30 C-11.2 -37 -11 -46 -11.4 -53Z', 0.8); hfill(c, C, 'M12 -55 C16.4 -49 15.6 -39 13 -31.5 L9.6 -33 C11.4 -40 11 -48 10.4 -54Z', 0.8); strand(c, C, 'M-8 -63 Q-2 -68.5 7 -66'); }
+  };
+  // الشعر اللي بيتحط ورا الجسم (لما الشخصية بتبص لقدام)
+  const HBACK = {
+    glong: 'M-14 -52 C-19.4 -40 -18.4 -30 -13.6 -25 L13.6 -25 C18.4 -30 19.4 -40 14 -52Z',
+    gwave: 'M-14 -52 C-20 -42 -17 -34 -19 -28 C-17 -24 -14 -26 -10 -23 Q0 -21 10 -23 C14 -26 17 -24 19 -28 C17 -34 20 -42 14 -52Z',
+    gbangs: 'M-14 -52 C-19.4 -40 -18.4 -30 -13.6 -25 L13.6 -25 C18.4 -30 19.4 -40 14 -52Z',
+    bob: 'M-14.4 -52 L-15.6 -41 Q0 -36.4 15.6 -41 L14.4 -52Z',
+    longboy: 'M-14 -52 C-18 -42 -17 -35 -13.6 -31 L13.6 -31 C17 -35 18 -42 14 -52Z'
+  };
+  const hairBack = guard('hairBack', function (K) {
+    const S = K.hairSpec; if (!S || K.back || !HBACK[S.st]) return false;
+    const c = K.c, C = hcol(S); c.save(); if (!K.girl) { c.translate(0, -38); c.scale(1.04, 1.04); c.translate(0, 38); } c.scale(K.fx, 1);
+    hfill(c, C, HBACK[S.st], 0.9); c.restore(); return true;
+  });
+  const hair = guard('hair', function (K) {
+    const S = K.hairSpec; if (!S) return false; const f = HS[S.st]; if (!f) return false;
+    const c = K.c, C = hcol(S), v = K.back ? 'b' : (K.fxs ? 'f' : 's');
+    c.save(); c.scale(K.fx, 1); c.lineJoin = 'round'; f(K, C, v); c.restore(); return true;
+  });
+
+  // =====================================================================
+  // 🎩🎭🕶️ قبعات / أقنعة / نظارات
+  // =====================================================================
+  const vg = (c, y0, y1, a, b) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+  const HAT = {
+    cap(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || sh(c1, -0.3), ln = sh(c1, -0.62), cr = 'M-13.4 -55 Q-14.8 -74 0 -74 Q14.8 -74 13.4 -55Z';
+      fl(c, cr, vg(c, -74, -55, sh(c1, 0.2), c1), ln, 0.9);
+      c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(0, -73.6); c.lineTo(0, -55.4); c.moveTo(-0.5, -73.6); c.quadraticCurveTo(-9, -66, -13, -57); c.moveTo(0.5, -73.6); c.quadraticCurveTo(9, -66, 13, -57); c.stroke();
+      K.circ(0, -73.8, 1.5, c2, ln, 0.5);
+      if (v === 'b') { c.fillStyle = c2; c.fillRect(-9, -56.4, 18, 2.6); c.strokeStyle = ln; c.lineWidth = 0.5; c.strokeRect(-9, -56.4, 18, 2.6); K.circ(0, -55.1, 1.2, '#fbbf24', ln, 0.3); return; }
+      if (S.logo) { c.save(); c.translate(v === 's' ? 0 : 5.5, -64); c.scale(2.6, 2.6); if (GFX[S.logo]) GFX[S.logo](c, S.c3 || '#fde047', ln); c.restore(); }
+      if (v === 's') fl(c, 'M-11.6 -55.4 Q0 -51 11.6 -55.4 Q0 -58.8 -11.6 -55.4Z', c2, ln, 0.9);
+      else fl(c, 'M3.6 -57.6 Q17 -57.8 22.6 -52.6 Q12.6 -51 2.6 -54.2Z', c2, ln, 0.9);
+    },
+    beanie(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || sh(c1, -0.25), ln = sh(c1, -0.62);
+      fl(c, 'M-13.8 -52 Q-15.4 -75 0 -75 Q15.4 -75 13.8 -52Z', vg(c, -75, -52, sh(c1, 0.2), c1), ln, 0.9);
+      c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 0.6; for (let x = -9; x <= 9; x += 3) { c.beginPath(); c.moveTo(x * 0.5, -74.4); c.quadraticCurveTo(x * 1.05, -64, x * 1.4, -57); c.stroke(); }
+      fl(c, 'M-14.2 -57.6 Q0 -54.4 14.2 -57.6 L13.8 -51.4 Q0 -48.4 -13.8 -51.4Z', c2, ln, 0.9);
+      c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.5; for (let x = -11; x <= 11; x += 2.4) { c.beginPath(); c.moveTo(x, -55.4 + Math.abs(x) * 0.02); c.lineTo(x, -50.8); c.stroke(); }
+      if (S.pom) { c.beginPath(); c.arc(0, -76.2, 3.6, 0, TAU); c.fillStyle = S.pom; c.fill(); c.strokeStyle = sh(S.pom, -0.45); c.lineWidth = 0.7; c.stroke(); }
+    },
+    bucket(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || sh(c1, -0.3), ln = sh(c1, -0.62);
+      c.beginPath(); c.ellipse(0, -56.4, 18, 5, 0, 0, TAU); c.fillStyle = sh(c1, -0.08); c.fill(); c.strokeStyle = ln; c.lineWidth = 0.9; c.stroke();
+      fl(c, 'M-12 -56 Q-12.6 -71 0 -71 Q12.6 -71 12 -56 Q0 -52.4 -12 -56Z', vg(c, -71, -54, sh(c1, 0.2), c1), ln, 0.9);
+      c.fillStyle = c2; c.beginPath(); c.moveTo(-12.1, -58.8); c.quadraticCurveTo(0, -55.2, 12.1, -58.8); c.lineTo(12, -56); c.quadraticCurveTo(0, -52.4, -12, -56); c.closePath(); c.fill();
+    },
+    beret(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.62);
+      c.save(); c.rotate(-0.1); fl(c, 'M-15.6 -62.4 Q-17 -70 -4 -73 Q10 -75.4 16 -68 Q17.6 -62 8 -59.6 Q-6 -57.6 -15.6 -62.4Z', vg(c, -75, -58, sh(c1, 0.22), c1), ln, 0.9); c.restore();
+      fl(c, 'M-1 -74 L1 -74 L0.6 -77 L-0.6 -77Z', sh(c1, -0.2), ln, 0.5);
+      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(0, -74); c.quadraticCurveTo(-6, -68, -11, -62.6); c.moveTo(0, -74); c.quadraticCurveTo(7, -68, 12, -61); c.stroke();
+    },
+    cowboy(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || '#fde68a', ln = sh(c1, -0.62);
+      fl(c, 'M-22 -58 Q-12 -50.5 0 -51.8 Q12 -50.5 22 -58 Q14 -62.4 0 -61.4 Q-14 -62.4 -22 -58Z', vg(c, -62, -50, sh(c1, 0.12), sh(c1, -0.12)), ln, 0.9);
+      fl(c, 'M-10 -58.4 Q-11 -73 -4.6 -72.4 Q0 -69.6 4.6 -72.4 Q11 -73 10 -58.4Q0 -56 -10 -58.4Z', vg(c, -73, -57, sh(c1, 0.2), c1), ln, 0.9);
+      fl(c, 'M-10 -59.6 Q0 -57 10 -59.6 L10 -62.6 Q0 -60 -10 -62.6Z', c2, ln, 0.6);
+    },
+    tophat(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || '#dc2626', ln = sh(c1, -0.6);
+      c.beginPath(); c.ellipse(0, -58.6, 17, 4.4, 0, 0, TAU); c.fillStyle = sh(c1, -0.05); c.fill(); c.strokeStyle = ln; c.lineWidth = 0.9; c.stroke();
+      fl(c, 'M-9.6 -59 L-9 -86 Q0 -88.4 9 -86 L9.6 -59 Q0 -56 -9.6 -59Z', vg(c, -88, -57, sh(c1, 0.25), c1), ln, 0.9);
+      c.beginPath(); c.ellipse(0, -86.4, 9, 2.4, 0, 0, TAU); c.fillStyle = sh(c1, 0.12); c.fill(); c.stroke();
+      fl(c, 'M-9.6 -64.4 Q0 -62 9.6 -64.4 L9.7 -60.4 Q0 -58 -9.7 -60.4Z', c2, ln, 0.5);
+    },
+    crown(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.6);
+      fl(c, 'M-11.4 -61.5 L-12.6 -75 L-6.2 -69 L0 -78 L6.2 -69 L12.6 -75 L11.4 -61.5 Q0 -58.4 -11.4 -61.5Z', vg(c, -78, -60, sh(c1, 0.3), c1), ln, 0.9);
+      [[-10.6, -74.6], [0, -77.4], [10.6, -74.6]].forEach(p => K.circ(p[0], p[1], 1.3, S.gem || '#ef4444', ln, 0.4));
+      [[-5, -63.4], [0, -62.8], [5, -63.4]].forEach(p => K.circ(p[0], p[1], 1.1, S.gem2 || '#38bdf8', ln, 0.4));
+    },
+    tiara(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.6);
+      c.strokeStyle = ln; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -56); c.quadraticCurveTo(0, -70, 12, -56); c.stroke();
+      c.strokeStyle = c1; c.lineWidth = 1.9; c.beginPath(); c.moveTo(-12, -56); c.quadraticCurveTo(0, -70, 12, -56); c.stroke();
+      fl(c, 'M-3 -64.4 L0 -71.6 L3 -64.4 Q0 -63 -3 -64.4Z', S.gem || '#f472b6', ln, 0.5);
+      [-7.4, 7.4].forEach(x => K.circ(x, -62.4 + Math.abs(x) * 0.1, 1.2, S.gem2 || '#fde68a', ln, 0.3));
+    },
+    headband(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.6);
+      c.strokeStyle = ln; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-13.2, -50); c.quadraticCurveTo(-15, -70.5, 0, -70.5); c.quadraticCurveTo(15, -70.5, 13.2, -50); c.stroke();
+      c.strokeStyle = c1; c.lineWidth = 2.3; c.stroke();
+      if (S.bow && v !== 'b') { const bx = -8, by = -69; fl(c, 'M' + bx + ' ' + by + ' L' + (bx - 6) + ' ' + (by - 3.6) + ' L' + (bx - 6) + ' ' + (by + 3.6) + 'Z', S.bow, ln, 0.5); fl(c, 'M' + bx + ' ' + by + ' L' + (bx + 6) + ' ' + (by - 3.6) + ' L' + (bx + 6) + ' ' + (by + 3.6) + 'Z', S.bow, ln, 0.5); K.circ(bx, by, 1.5, sh(S.bow, 0.15), ln, 0.4); }
+    },
+    ears(K, S, v) {   // ودان قطة / أرنب على بند
+      const c = K.c, c1 = S.c1, c2 = S.c2 || '#fbcfe8', ln = sh(c1, -0.6);
+      if (S.bunny) { [[-6, 1], [6, 1]].forEach(p => { c.save(); c.translate(p[0], -69); c.rotate(p[0] * 0.04); c.beginPath(); c.ellipse(0, -9, 3.6, 10, 0, 0, TAU); c.fillStyle = c1; c.fill(); c.strokeStyle = ln; c.lineWidth = 0.8; c.stroke(); c.beginPath(); c.ellipse(0, -8.6, 1.8, 7, 0, 0, TAU); c.fillStyle = c2; c.fill(); c.restore(); }); }
+      else { [[-8.4, -1], [8.4, 1]].forEach(p => { fl(c, 'M' + (p[0] - 4.6) + ' -66 L' + (p[0] + p[1] * 0.4) + ' -77.6 L' + (p[0] + 4.6) + ' -66Z', c1, ln, 0.8); fl(c, 'M' + (p[0] - 2.4) + ' -66.6 L' + (p[0] + p[1] * 0.3) + ' -73.6 L' + (p[0] + 2.4) + ' -66.6Z', c2, null); }); }
+      c.strokeStyle = ln; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-13, -52); c.quadraticCurveTo(-14, -68.5, 0, -68.5); c.quadraticCurveTo(14, -68.5, 13, -52); c.stroke(); c.strokeStyle = c1; c.lineWidth = 2; c.stroke();
+    },
+    phones(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || '#e2e8f0', ln = sh(c1, -0.6);
+      c.strokeStyle = ln; c.lineWidth = 3.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-13.6, -50); c.quadraticCurveTo(-15.4, -72.4, 0, -72.4); c.quadraticCurveTo(15.4, -72.4, 13.6, -50); c.stroke(); c.strokeStyle = c1; c.lineWidth = 2.4; c.stroke();
+      [[-13.6, 1], [13.6, 1]].forEach(p => { c.beginPath(); c.ellipse(p[0], -49.6, 3.6, 5.6, 0, 0, TAU); c.fillStyle = c1; c.fill(); c.strokeStyle = ln; c.lineWidth = 0.9; c.stroke(); c.beginPath(); c.ellipse(p[0] + (p[0] < 0 ? 0.8 : -0.8), -49.6, 2, 3.8, 0, 0, TAU); c.fillStyle = c2; c.fill(); });
+    },
+    scarf(K, S, v) {   // طرحة / حجاب
+      const c = K.c, c1 = S.c1, c2 = S.c2 || sh(c1, -0.22), ln = sh(c1, -0.55), fox = K.ox * K.fx;
+      const outer = 'M0 -73 C-16.4 -73 -18 -53 -16 -42 C-14.6 -35.4 -12.6 -30.6 -9 -29.4 L9 -29.4 C12.6 -30.6 14.6 -35.4 16 -42 C18 -53 16.4 -73 0 -73Z';
+      const g = vg(c, -73, -29, sh(c1, 0.18), sh(c1, -0.12));
+      if (v === 'b') { fl(c, outer, g, ln, 0.9); c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 0.7; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 3, -66); c.quadraticCurveTo(i * 4.6, -48, i * 3.6, -31); c.stroke(); } return; }
+      const cx = fox * 0.85 - 0.4, f = P(outer);
+      const pp = new Path2D(); pp.addPath(f); pp.ellipse(cx, -47.4, 9.7, 11.3, 0, 0, TAU); c.fillStyle = g; c.fill(pp, 'evenodd');
+      c.strokeStyle = ln; c.lineWidth = 0.9; c.stroke(f);
+      c.beginPath(); c.ellipse(cx, -47.4, 9.7, 11.3, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke(); c.beginPath(); c.ellipse(cx, -47.4, 9.7, 11.3, 0, 0.04 * Math.PI, 0.96 * Math.PI); c.stroke();
+      c.strokeStyle = c2; c.lineWidth = 1.5; c.beginPath(); c.ellipse(cx, -47.4, 10.8, 12.4, 0, Math.PI * 1.04, Math.PI * 1.96); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-10, -62); c.quadraticCurveTo(-14, -50, -12.4, -38); c.stroke();
+      if (S.pin) K.circ(cx - 9.6, -38, 1.3, S.pin, ln, 0.4);
+      if (S.fold) { c.fillStyle = c2; c.beginPath(); c.moveTo(-11, -34); c.quadraticCurveTo(0, -29.4, 11, -34); c.lineTo(10, -31.6); c.quadraticCurveTo(0, -27.4, -10, -31.6); c.closePath(); c.globalAlpha = 0.6; c.fill(); c.globalAlpha = 1; }
+    },
+    party(K, S, v) {
+      const c = K.c, c1 = S.c1, c2 = S.c2 || '#fde047', ln = sh(c1, -0.6);
+      fl(c, 'M-8.6 -60 L0.6 -89 L9 -60 Q0 -57 -8.6 -60Z', vg(c, -89, -58, sh(c1, 0.2), c1), ln, 0.9);
+      c.save(); c.clip(P('M-8.6 -60 L0.6 -89 L9 -60 Q0 -57 -8.6 -60Z')); c.strokeStyle = c2; c.lineWidth = 1.5; [-66, -72, -78].forEach(y => { c.beginPath(); c.moveTo(-12, y + 3); c.lineTo(12, y - 2); c.stroke(); }); c.restore();
+      K.circ(0.6, -89.4, 2.4, c2, ln, 0.5);
+    },
+    santa(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.6);
+      fl(c, 'M-13.6 -56 Q-14.6 -74 -2 -75 Q8 -76 14 -68 Q17 -62 20 -60 Q18 -56 14 -56Z', vg(c, -76, -56, sh(c1, 0.2), c1), ln, 0.9);
+      fl(c, 'M-14.4 -58.6 Q0 -55 14.6 -58.6 L14 -52.4 Q0 -49 -14 -52.4Z', '#f8fafc', '#94a3b8', 0.7); K.circ(20.4, -60.6, 3.4, '#f8fafc', '#94a3b8', 0.7);
+    },
+    chef(K, S, v) {
+      const c = K.c, ln = '#94a3b8', w = S.c1;
+      [[-7, -75, 6], [0, -78, 7], [7, -75, 6]].forEach(p => K.circ(p[0], p[1], p[2], w, ln, 0.8));
+      fl(c, 'M-11.6 -56 L-12.2 -72 Q0 -66 12.2 -72 L11.6 -56 Q0 -52.6 -11.6 -56Z', w, ln, 0.8); c.strokeStyle = 'rgba(0,0,0,.1)'; c.lineWidth = 0.6; [-5, 0, 5].forEach(x => { c.beginPath(); c.moveTo(x, -70); c.lineTo(x * 1.05, -55); c.stroke(); });
+    },
+    grad(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.6);
+      fl(c, 'M-10 -65 L-10 -57 Q0 -53.6 10 -57 L10 -65Z', sh(c1, -0.1), ln, 0.8);
+      fl(c, 'M-18 -67.6 L0 -75 L18 -67.6 L0 -60Z', vg(c, -75, -60, sh(c1, 0.15), c1), ln, 0.9);
+      c.strokeStyle = S.c2 || '#fbbf24'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(0, -67.6); c.lineTo(15.4, -64.4); c.lineTo(15.4, -57); c.stroke(); K.circ(15.4, -56, 1.4, S.c2 || '#fbbf24', ln, 0.3);
+    },
+    helmet(K, S, v) {
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.6);
+      fl(c, 'M-13.8 -54 Q-15 -74 0 -74 Q15 -74 13.8 -54Z', vg(c, -74, -54, sh(c1, 0.22), c1), ln, 0.9);
+      fl(c, 'M-2 -74 Q0 -75.4 2 -74 L2.4 -60 L-2.4 -60Z', sh(c1, -0.15), ln, 0.5);
+      if (v === 'b') { fl(c, 'M-15 -56 L15 -56 L15 -53.4 L-15 -53.4Z', sh(c1, -0.1), ln, 0.7); return; }
+      if (v === 's') fl(c, 'M-15.4 -55.6 Q0 -51.4 15.4 -55.6 L15.4 -53.4 Q0 -49 -15.4 -53.4Z', sh(c1, -0.12), ln, 0.8); else fl(c, 'M-15.4 -56 L19 -56 Q20 -53.6 18 -53 L-15.4 -53.6Z', sh(c1, -0.12), ln, 0.8);
+    },
+    flowers(K, S, v) {
+      const c = K.c, cols = S.cols || ['#f472b6', '#fde047', '#a78bfa', '#fb7185', '#fff'];
+      c.strokeStyle = '#15803d'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-13.2, -51); c.quadraticCurveTo(-15, -69, 0, -69); c.quadraticCurveTo(15, -69, 13.2, -51); c.stroke();
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (1.05 + i * 0.113), x = Math.cos(a) * 13.4, y = -52 + Math.sin(a) * 17, col = cols[i % cols.length]; c.fillStyle = col; for (let k = 0; k < 5; k++) { const g = k * TAU / 5; c.beginPath(); c.arc(x + Math.cos(g) * 1.5, y + Math.sin(g) * 1.5, 1.2, 0, TAU); c.fill(); } K.circ(x, y, 0.9, '#f59e0b', null); }
+    },
+    bowhair(K, S, v) {   // فيونكة كبيرة فوق الراس
+      const c = K.c, bc = S.c1, ln = sh(bc, -0.5), bx = S.x == null ? 7 : S.x, by = -69.4;
+      fl(c, 'M' + bx + ' ' + by + ' L' + (bx - 9) + ' ' + (by - 5) + ' Q' + (bx - 11) + ' ' + by + ' ' + (bx - 9) + ' ' + (by + 5) + 'Z', bc, ln, 0.7); fl(c, 'M' + bx + ' ' + by + ' L' + (bx + 9) + ' ' + (by - 5) + ' Q' + (bx + 11) + ' ' + by + ' ' + (bx + 9) + ' ' + (by + 5) + 'Z', bc, ln, 0.7); K.circ(bx, by, 2.2, sh(bc, 0.15), ln, 0.5);
+    }
+  };
+
+  // أقنعة الوش
+  function faceCtx(K) { const mx = K.ox + K.fxs * 0.4, fx = K.fx, side = K.side || 0; return { mx, xL: mx - fx * 6.8, xR: mx + fx * 6.8 * (1 - 0.3 * side), fx, side }; }
+  const MASK = {
+    surgical(K, S, F) {
+      const c = K.c, c1 = S.c1 || '#bfdbfe', ln = sh(c1, -0.5);
+      c.strokeStyle = 'rgba(100,116,139,.8)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(F.xL, -45); c.lineTo(F.xL - F.fx * 4.6, -48.6); c.moveTo(F.xR, -45); c.lineTo(F.xR + F.fx * 4.2, -48.6); c.stroke();
+      const d = [F.xL, -46.6, F.mx, -48.6, F.xR, -46.8];
+      c.beginPath(); c.moveTo(d[0], d[1]); c.quadraticCurveTo(d[2], d[3], d[4], d[5]); c.lineTo(F.xR, -40.6); c.quadraticCurveTo(F.mx, -35.8, F.xL, -40.4); c.closePath(); c.fillStyle = vg(c, -48, -36, sh(c1, 0.25), c1); c.fill(); c.strokeStyle = ln; c.lineWidth = 0.7; c.stroke();
+      c.strokeStyle = sh(c1, -0.22); c.lineWidth = 0.45; [-44.6, -42.6, -40.6].forEach((y, i) => { c.beginPath(); c.moveTo(F.xL + F.fx * 0.4, y); c.quadraticCurveTo(F.mx, y + 1.4, F.xR - F.fx * 0.4, y); c.stroke(); });
+    },
+    cloth(K, S, F) {   // قماش فوق الأنف تحت العينين (ninja / bandit)
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.55);
+      c.beginPath(); c.moveTo(F.xL, -46.2); c.quadraticCurveTo(F.mx, -48.6, F.xR, -46.4); c.lineTo(F.xR + F.fx * 0.6, -39.6); c.quadraticCurveTo(F.mx, -34.4, F.xL - F.fx * 0.6, -39.4); c.closePath(); c.fillStyle = vg(c, -48, -35, sh(c1, 0.15), sh(c1, -0.1)); c.fill(); c.strokeStyle = ln; c.lineWidth = 0.8; c.stroke();
+      if (S.c2) { c.save(); c.clip(); c.fillStyle = S.c2; for (let y = -46; y < -35; y += 3.4) for (let x = F.mx - 8 + (((y + 46) / 3.4 | 0) % 2) * 1.7; x < F.mx + 8; x += 3.4) { c.beginPath(); c.arc(x, y, 0.65, 0, TAU); c.fill(); } c.restore(); }
+      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(F.mx - 4, -42.8); c.quadraticCurveTo(F.mx, -41.4, F.mx + 4, -42.8); c.stroke();
+    },
+    eye(K, S, F) {   // قناع عيون (دومينو / سوبر هيرو / قطة / فراشة)
+      const c = K.c, c1 = S.c1, ln = sh(c1, -0.55), sdd = [-1, 1], ox = K.ox, side = K.side || 0, ey = -48.2;
+      c.beginPath();
+      const k = S.shape || 'domino', y0 = k === 'butterfly' ? -56.4 : -54.4, y1 = k === 'butterfly' ? -42 : -44.8;
+      if (k === 'butterfly') { c.moveTo(F.xL - F.fx * 1.8, -50); c.bezierCurveTo(F.xL - F.fx * 4, -57, F.mx - F.fx * 3, -56.4, F.mx, -51); c.bezierCurveTo(F.mx + F.fx * 3, -56.4, F.xR + F.fx * 4, -57, F.xR + F.fx * 1.8, -50); c.bezierCurveTo(F.xR + F.fx * 3, -43, F.mx + F.fx * 4, -42.6, F.mx, -47.4); c.bezierCurveTo(F.mx - F.fx * 4, -42.6, F.xL - F.fx * 3, -43, F.xL - F.fx * 1.8, -50); }
+      else { c.moveTo(F.xL - F.fx * 1.6, y0 + 1.2); c.quadraticCurveTo(F.mx, y0 - 1.6, F.xR + F.fx * 1.2, y0 + 1.2); if (k === 'hero') { c.lineTo(F.xR + F.fx * 4.2, y0 - 1.4); c.lineTo(F.xR + F.fx * 3.4, y1 + 1); } c.lineTo(F.xR + F.fx * 1.2, y1); c.quadraticCurveTo(F.mx, y1 - 2, F.xL - F.fx * 1.6, y1); if (k === 'hero') { c.lineTo(F.xL - F.fx * 3.4, y1 + 1); c.lineTo(F.xL - F.fx * 4.2, y0 - 1.4); } c.closePath(); }
+      sdd.forEach(sd => { const far = K.fxs && sd === K.fx; if (far && side > 0.7) return; const ex = ox + sd * 4.9 * (1 - 0.3 * side); c.moveTo(ex + 3.1, ey); c.ellipse(ex, ey, 3.1, 2.6, 0, 0, TAU); });
+      c.fillStyle = vg(c, -56, -42, sh(c1, 0.2), sh(c1, -0.12)); c.fill('evenodd'); c.strokeStyle = ln; c.lineWidth = 0.7; c.stroke();
+      if (S.shape === 'cat') [[F.xL - F.fx * 0.4, -1], [F.xR, 1]].forEach(p => fl(c, 'M' + (p[0] - 3) + ' -54.6 L' + (p[0] + p[1] * 0.4) + ' -60.4 L' + (p[0] + 3) + ' -54.8Z', c1, ln, 0.6));
+      if (S.glitter) { c.fillStyle = S.glitter; [[-3, -53], [4, -54.4], [-6.4, -49.6], [7, -50]].forEach(p => { c.beginPath(); c.arc(F.mx + p[0] * F.fx, p[1], 0.5, 0, TAU); c.fill(); }); }
+    },
+    paint(K, S, F) {   // رسمة وش (قطة / نمر)
+      const c = K.c, col = S.c1 || '#111827';
+      c.strokeStyle = col; c.lineWidth = 0.6; c.lineCap = 'round';
+      [[-1, 1], [1, 1]].forEach(([s]) => { const bx = F.mx + s * 6.4 * (s === K.fx ? (1 - 0.3 * F.side) : 1); [[-1.2, -0.4], [0, 0.6], [1.2, 1.7]].forEach(p => { c.beginPath(); c.moveTo(bx - s * 2.2, -43.6 + p[0] * 0.5); c.lineTo(bx + s * 4.6, -43.6 + p[0] * 2 + p[1] * 0.4); c.stroke(); }); });
+      K.circ(F.mx + K.fxs * 0.5, -44.6, 1.5, S.nose || '#f472b6', col, 0.4);
+      if (S.blush) { c.fillStyle = S.blush; c.globalAlpha = 0.5; [-1, 1].forEach(s => { c.beginPath(); c.ellipse(F.mx + s * 6.4, -43, 2.2, 1.4, 0, 0, TAU); c.fill(); }); c.globalAlpha = 1; }
+    }
+  };
+  const MASK_ST = { surgical: 'surgical', ninja: 'cloth', bandana: 'cloth', domino: 'eye', hero: 'eye', cat: 'eye', butterfly: 'eye', paint: 'paint' };
+
+  // النظارات
+  const GL = {
+    round(c, r, K, fill) { c.beginPath(); c.arc(0, 0, r, 0, TAU); },
+    square(c, r) { c.beginPath(); c.roundRect(-r, -r * 0.82, r * 2, r * 1.64, r * 0.32); },
+    aviator(c, r) { c.beginPath(); c.moveTo(-r, -r * 0.8); c.lineTo(r, -r * 0.8); c.quadraticCurveTo(r * 1.05, r * 0.95, 0, r * 0.95); c.quadraticCurveTo(-r * 1.05, r * 0.95, -r, -r * 0.8); c.closePath(); },
+    heart(c, r) { c.beginPath(); c.moveTo(0, r * 0.95); c.bezierCurveTo(-r * 1.45, 0, -r * 1.05, -r * 1.1, 0, -r * 0.42); c.bezierCurveTo(r * 1.05, -r * 1.1, r * 1.45, 0, 0, r * 0.95); c.closePath(); },
+    star(c, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.5 : r * 1.12, g = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(g) * rr, Math.sin(g) * rr); } c.closePath(); },
+    cat(c, r) { c.beginPath(); c.moveTo(-r, -r * 0.5); c.lineTo(-r * 0.7, -r * 1.05); c.lineTo(r * 0.3, -r * 0.55); c.lineTo(r, -r * 0.7); c.quadraticCurveTo(r * 1.05, r * 0.9, 0, r * 0.9); c.quadraticCurveTo(-r * 1.05, r * 0.9, -r, -r * 0.5); c.closePath(); }
+  };
+  function glasses(K, S) {
+    const c = K.c, side = K.side || 0, ey = -48.2, kind = S.shape || 'round', fr = S.c1, lens = S.c2 || 'rgba(186,230,253,.45)', r = S.r || 3.5;
+    const eyes = []; [-1, 1].forEach(sd => { const far = K.fxs && sd === K.fx; if (far && side > 0.7) return; eyes.push({ sd, x: K.ox + sd * 4.9 * (1 - 0.3 * side), far }); });
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    if (eyes.length === 2) { c.strokeStyle = fr; c.lineWidth = 0.9; c.beginPath(); c.moveTo(eyes[0].x + r * 0.7, ey - 0.4); c.lineTo(eyes[1].x - r * 0.7, ey - 0.4); c.stroke(); }
+    eyes.forEach(e => { if (!e.far && K.fxs) { c.strokeStyle = fr; c.lineWidth = 0.9; c.beginPath(); c.moveTo(e.x + e.sd * r, ey - 0.6); c.lineTo(e.x + e.sd * (r + 4.6), ey - 0.6); c.stroke(); } else if (!K.fxs) { c.strokeStyle = fr; c.lineWidth = 0.9; c.beginPath(); c.moveTo(e.x + e.sd * r, ey - 0.6); c.lineTo(e.x + e.sd * (r + 2.6), ey - 0.2); c.stroke(); } });
+    eyes.forEach(e => { const rr = e.far ? r * 0.88 : r; c.save(); c.translate(e.x, ey); (GL[kind] || GL.round)(c, rr); c.fillStyle = lens; c.fill(); c.strokeStyle = fr; c.lineWidth = S.thick || 1.1; c.stroke(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(-rr * 0.35, -rr * 0.35, rr * 0.22, rr * 0.12, -0.6, 0, TAU); c.fill(); c.restore(); });
+  }
+
+  const head = guard('head', function (K) {
+    const c = K.c; let did = false;
+    const brOx = K.fxs * 1.3, v = K.back ? 'b' : (K.fxs ? 'f' : 's');
+    if (K.maskSpec && !K.back) { const M = K.maskSpec, fn = MASK[MASK_ST[M.k] || M.k]; if (fn) { c.save(); c.lineJoin = 'round'; if (M.k === 'ninja') { /* العصبة تتحط مع القبعات */ } fn(K, Object.assign({ shape: M.k }, M), faceCtx(K)); c.restore(); did = true; } }
+    if (K.maskSpec && K.maskSpec.k === 'ninja') { const S = K.maskSpec, ln = sh(S.c1, -0.55); c.save(); c.translate(brOx, 0); c.scale(K.fx, 1); const d = v === 'b' ? 'M-13.6 -57.6 Q0 -54 13.6 -57.6 L13.6 -52.4 Q0 -49 -13.6 -52.4Z' : 'M-13.6 -57.8 Q0 -53.8 13.6 -57.8 L13.2 -52.6 Q0 -48.8 -13.2 -52.6Z'; fl(c, d, S.band || '#dc2626', sh(S.band || '#dc2626', -0.55), 0.8); fl(c, 'M-13 -56 L-18.6 -52 L-14.4 -51.4 L-19 -47 L-12 -51Z', S.band || '#dc2626', sh(S.band || '#dc2626', -0.55), 0.6); c.restore(); did = true; }
+    if (K.glassSpec && !K.back) { c.save(); glasses(K, K.glassSpec); c.restore(); did = true; }
+    if (K.hatSpec) { const H = K.hatSpec, f = HAT[H.k]; if (f) { c.save(); c.translate(brOx, 0); c.scale(K.fx, 1); c.lineJoin = 'round'; f(K, H, v); c.restore(); did = true; } }
+    return did;
+  });
+
+  const thumbEnt = function () { return null; };
+
+
+  return { SLOT_KEY, KEYS, SLOTS, SLOT_AR, SLOT_ICON, REG, ORDER, INK, P, sh, has, get, add, list, lookup, cleanInto, prep, ctx, guard, errs,
+    top, sleeve, lower, leg, shoe, hairBack, hair, head, thumbEnt, defs: DEFS, D, add, PAL, PAIRS: PAIRS_LIST };
+})();
+
+</script>
+<script id="wstoreUi">
+/* =========================================================================
+   🛍️ WSTORE — متجر اللبس الخارجي (للأدمن بس)
+   بيعرض كل تصميمات اللبس (ولاد/بنات/مشترك + أطقم الكابلز) بمعاينة حية على الشخصية،
+   وبينشرها في أي متجر في اللعبة (أو المتجر الخارجي) بسعر ومدة وتسليم يحددهم الأدمن.
+   ========================================================================= */
+const WSTORE = (function () {
+  'use strict';
+  const PLACES = [['fashion', '👗', 'تاجر الأزياء'], ['burhan', '🎭', 'دكان برهان'], ['barber', '💈', 'الكوافير'], ['fisher', '🎣', 'الصياد'], ['main', '🌐', 'متجر مرحب (الشوب الخارجي)']];
+  const DEF_PLACE = { set: 'fashion', top: 'fashion', bottom: 'fashion', shoes: 'fashion', hair: 'barber', hat: 'burhan', mask: 'burhan', glasses: 'burhan' };
+  const DEF_PRICE = { set: 300, top: 120, bottom: 120, shoes: 100, hair: 150, hat: 90, mask: 80, glasses: 70 };
+  const SLOT_ORDER = ['set', 'top', 'bottom', 'shoes', 'hair', 'hat', 'mask', 'glasses'];
+  const GL = { boy: 'ولد', girl: 'بنت', both: 'مشترك' };
+  const HEAD_SLOTS = { hair: 1, hat: 1, mask: 1, glasses: 1 };
+  const st = { q: '', slot: 'all', g: 'all', status: 'all', pairs: false, view: 'grid', page: 0, per: 30, sel: new Set() };
+  let root = null, io = null, viewer = null;
+  const $ = (s, r) => (r || root).querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+  const toast = m => { try { showToast(m); } catch (e) { } };
+  const isAdmin = () => { try { return !!isAdminUser(); } catch (e) { return false; } };
+
+  const CSS = `
+#wsRoot{position:fixed;inset:0;z-index:100000;background:#0b1220;color:#e5e7eb;font-family:'Cairo','Tajawal',system-ui,sans-serif;direction:rtl;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#wsRoot *{box-sizing:border-box}
+#wsRoot .ws-wrap{max-width:1400px;margin:0 auto;padding:14px 16px 90px}
+#wsRoot .ws-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#wsRoot .ws-top h1{font-size:20px;font-weight:900;margin:0;color:#fff;flex:1}
+#wsRoot .ws-top h1 small{display:block;font-size:11px;font-weight:700;color:#94a3b8}
+#wsRoot .ws-x{width:38px;height:38px;border-radius:12px;background:#1e293b;border:1px solid #334155;color:#fff;font-weight:900;cursor:pointer;font-size:16px}
+#wsRoot .ws-x:hover{background:#e11d48}
+#wsRoot .ws-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+#wsRoot .ws-stat{background:#111a2e;border:1px solid #1f2b45;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+#wsRoot .ws-stat i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:19px}
+#wsRoot .ws-stat b{display:block;font-size:22px;color:#fff;line-height:1.1}
+#wsRoot .ws-stat span{font-size:11px;color:#94a3b8;font-weight:700}
+#wsRoot .ws-filters{background:#111a2e;border:1px solid #1f2b45;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+#wsRoot .ws-filters input,#wsRoot .ws-filters select{background:#1a2540;border:1px solid #2b3a5c;color:#e5e7eb;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-width:0}
+#wsRoot .ws-filters input{flex:1 1 220px}
+#wsRoot .ws-chip{background:#1a2540;border:1px solid #2b3a5c;color:#cbd5e1;border-radius:10px;padding:8px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+#wsRoot .ws-chip.on{background:#f97316;border-color:#f97316;color:#fff}
+#wsRoot .ws-vt{display:flex;gap:4px}
+#wsRoot .ws-vt button{width:36px;height:34px;border-radius:9px;background:#1a2540;border:1px solid #2b3a5c;color:#94a3b8;cursor:pointer}
+#wsRoot .ws-vt button.on{background:#f97316;color:#fff;border-color:#f97316}
+#wsRoot .ws-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+#wsRoot .ws-grid.list{grid-template-columns:1fr}
+#wsRoot .ws-card{background:#162036;border:1px solid #243452;border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column;transition:.15s}
+#wsRoot .ws-card:hover{border-color:#f97316;transform:translateY(-2px)}
+#wsRoot .ws-card.sel{outline:2px solid #38bdf8}
+#wsRoot .ws-img{height:190px;background:linear-gradient(180deg,#26324d,#1d2740);display:grid;place-items:center;cursor:pointer;position:relative}
+#wsRoot .ws-img canvas{width:100%;height:100%;display:block}
+#wsRoot .ws-badge{position:absolute;top:8px;left:8px;background:#16a34a;color:#fff;font-size:10px;font-weight:900;border-radius:7px;padding:3px 7px;display:flex;gap:4px;align-items:center}
+#wsRoot .ws-pairb{position:absolute;top:8px;right:8px;background:#be185d;color:#fff;font-size:10px;font-weight:900;border-radius:7px;padding:3px 7px}
+#wsRoot .ws-ck{position:absolute;bottom:8px;right:8px;width:22px;height:22px;accent-color:#38bdf8;cursor:pointer}
+#wsRoot .ws-body{padding:9px 11px 6px}
+#wsRoot .ws-nm{font-size:13px;font-weight:900;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wsRoot .ws-code{font:11px ui-monospace,Menlo,monospace;color:#7c8aa8;direction:ltr;text-align:right;margin:2px 0 6px}
+#wsRoot .ws-tags{display:flex;gap:5px;flex-wrap:wrap}
+#wsRoot .ws-tag{font-size:10px;font-weight:800;border-radius:6px;padding:2px 7px;background:#1e3a8a55;color:#93c5fd;border:1px solid #1e40af}
+#wsRoot .ws-tag.g-boy{background:#0c4a6e55;color:#7dd3fc;border-color:#0369a1}
+#wsRoot .ws-tag.g-girl{background:#83184355;color:#f9a8d4;border-color:#be185d}
+#wsRoot .ws-tag.g-both{background:#3b076455;color:#d8b4fe;border-color:#7e22ce}
+#wsRoot .ws-act{display:flex;gap:6px;padding:8px 10px 10px;margin-top:auto}
+#wsRoot .ws-btn{flex:1;border:0;border-radius:9px;padding:8px 6px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;color:#fff;background:#334155;white-space:nowrap}
+#wsRoot .ws-btn.or{background:#f97316}.ws-btn.or:hover{background:#ea580c}
+#wsRoot .ws-btn.gr{background:#1f2b45;color:#e5e7eb}
+#wsRoot .ws-btn.gn{background:#16a34a}.ws-btn.rd{background:#be123c}
+#wsRoot .ws-in{font-size:10px;color:#4ade80;font-weight:800;padding:0 11px 8px}
+#wsRoot .ws-grid.list .ws-card{flex-direction:row;align-items:center}
+#wsRoot .ws-grid.list .ws-img{width:110px;height:100px;flex:none}
+#wsRoot .ws-grid.list .ws-body{flex:1}
+#wsRoot .ws-grid.list .ws-act{margin:0;width:260px}
+#wsRoot .ws-pager{display:flex;justify-content:center;gap:10px;align-items:center;margin:16px 0;font-weight:800}
+#wsRoot .ws-bar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0f172a;border:2px solid #38bdf8;border-radius:16px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:5;box-shadow:0 10px 40px #000a}
+#wsRoot .ws-empty{padding:60px 10px;text-align:center;color:#64748b;font-weight:800}
+#wsRoot .ws-modal{position:fixed;inset:0;background:#020617cc;display:grid;place-items:center;z-index:10;padding:12px;overflow-y:auto}
+#wsRoot .ws-box{background:#111a2e;border:1px solid #2b3a5c;border-radius:18px;max-width:560px;width:100%;padding:16px;max-height:94vh;overflow-y:auto}
+#wsRoot .ws-box h3{margin:0 0 4px;font-size:17px;color:#fff;font-weight:900}
+#wsRoot .ws-box p.s{margin:0 0 12px;font-size:12px;color:#94a3b8}
+#wsRoot .ws-f{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+#wsRoot .ws-f label{font-size:11px;font-weight:800;color:#94a3b8;display:block;margin-bottom:3px}
+#wsRoot .ws-f input,#wsRoot .ws-f select{width:100%;background:#1a2540;border:1px solid #2b3a5c;color:#fff;border-radius:9px;padding:8px;font:inherit;font-size:13px}
+#wsRoot .ws-pl{display:grid;gap:6px;margin:8px 0}
+#wsRoot .ws-pl label{display:flex;align-items:center;gap:9px;background:#1a2540;border:1px solid #2b3a5c;border-radius:10px;padding:9px 11px;font-weight:800;font-size:13px;cursor:pointer}
+#wsRoot .ws-pl label.has{border-color:#16a34a}
+#wsRoot .ws-pl input{accent-color:#f97316;width:17px;height:17px}
+#wsRoot .ws-pl em{margin-right:auto;font-style:normal;font-size:10px;color:#4ade80}
+#wsRoot .ws-mrow{display:flex;gap:8px;margin-top:12px}
+#wsRoot .ws-vcv{background:linear-gradient(180deg,#2b3a5c,#1d2740);border-radius:14px;display:block;margin:0 auto 10px;width:100%;max-width:420px;height:340px}
+#wsRoot .ws-tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+@media(max-width:760px){#wsRoot .ws-stats{grid-template-columns:repeat(2,1fr)}#wsRoot .ws-grid{grid-template-columns:repeat(2,1fr)}#wsRoot .ws-img{height:160px}#wsRoot .ws-grid.list .ws-act{width:150px;flex-direction:column}}
+`;
+
+  // ---------------------------------------------------------------- بيانات
+  function published() {   // design → [docs]
+    const m = {};
+    Object.values(SHOP_ITEM_DEFS || {}).forEach(d => { if (d && d.custom && d.design) (m[d.design] = m[d.design] || []).push(d); });
+    return m;
+  }
+  const liveCount = (m, id) => (m[id] || []).filter(d => d.active !== false).length;
+  function allCards() {   // قطع + أطقم كابلز كبطاقة واحدة
+    const out = [], seen = new Set();
+    WRD.defs.forEach(d => {
+      if (d.pair) {
+        if (seen.has(d.pair)) return; seen.add(d.pair);
+        const P = WRD.PAIRS.find(p => p.id === d.pair); if (!P) return;
+        out.push({ key: 'pair:' + P.id, pair: P, d: WRD.get(P.boy), d2: WRD.get(P.girl), name: d.pairName, designs: [WRD.get(P.boy), WRD.get(P.girl)] });
+      } else out.push({ key: d.id, d, designs: [d], name: d.name });
+    });
+    return out;
+  }
+  function filtered() {
+    const m = published(), q = st.q.trim().toLowerCase();
+    return allCards().filter(c => {
+      if (st.pairs && !c.pair) return false;
+      if (st.slot !== 'all' && !c.designs.some(x => x.slot === st.slot)) return false;
+      if (st.g !== 'all') { if (c.pair) { if (st.g !== 'both') return false; } else if (c.d.g !== st.g) return false; }
+      const live = c.designs.every(x => liveCount(m, x.id) > 0);
+      if (st.status === 'in' && !c.designs.some(x => liveCount(m, x.id) > 0)) return false;
+      if (st.status === 'out' && c.designs.some(x => liveCount(m, x.id) > 0)) return false;
+      if (q && !(c.name.toLowerCase().includes(q) || c.designs.some(x => x.id.includes(q) || x.name.toLowerCase().includes(q)))) return false;
+      return true;
+    });
+  }
+
+  // ---------------------------------------------------------------- رسم المعاينة
+  const NEUTRAL = (g, skin) => ({ gender: g, skin: skin || '#F2C29B', hairStyle: 1, hairColor: '#1E1B18', shirt: '#94A3B8', pants: '#475569', outfitStyle: 'casual', hatStyle: 'none' });
+  const KEY = k => WRD.SLOT_KEY[k];
+  function entFor(designs, g, dir, walk, skin) {
+    const av = NEUTRAL(g, skin);
+    designs.forEach(d => { if (d && (d.g === 'both' || d.g === g || designs.length === 1)) av[KEY(d.slot)] = d.id; });
+    return { id: 'ws', avatar: av, dir: dir || 'SE', scale: 1, path: walk ? [1, 2] : [], walkBlend: walk ? 1 : 0, isSitting: false };
+  }
+  function drawPrev(cv, c, opts) {
+    opts = opts || {};
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 190, H = cv.clientHeight || 190;
+    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    const head = c.designs.length === 1 && HEAD_SLOTS[c.designs[0].slot];
+    const sc = Math.min(W / 150, H / 190);
+    const t = opts.t || 0, dir = opts.dir || 'SE', walk = !!opts.walk;
+    const gens = c.pair ? ['boy', 'girl'] : (c.d.g === 'both' ? ['boy', 'girl'] : [c.d.g]);
+    gens.forEach((g, i) => {
+      const dsg = c.pair ? [g === 'boy' ? c.d : c.d2] : c.designs;
+      const ent = entFor(dsg, g, dir, walk);
+      const n = gens.length, cx = n === 1 ? W / 2 : W * (i === 0 ? 0.3 : 0.7);
+      try {
+        if (head) drawCartoonCharacterNS(x, cx, H * 0.5 + 52 * sc * (n === 1 ? 3.1 : 2.3), ent, sc * (n === 1 ? 3.1 : 2.3), t);
+        else drawCartoonCharacterNS(x, cx, H - 16, ent, sc * (n === 1 ? 2.25 : 1.85), t);
+      } catch (e) { }
+    });
+  }
+
+  // ---------------------------------------------------------------- واجهة
+  function build() {
+    if (root) return;
+    const sty = document.createElement('style'); sty.id = 'wsCss'; sty.textContent = CSS; document.head.appendChild(sty);
+    root = document.createElement('div'); root.id = 'wsRoot'; root.style.display = 'none';
+    root.innerHTML = `<div class="ws-wrap">
+      <div class="ws-top"><button class="ws-x" id="wsClose" title="إغلاق">✕</button><h1>🛍️ متجر اللبس الخارجي<small>للأدمن فقط — انشر اللبس في أي متجر داخل اللعبة وهيظهر للاعبين فوراً</small></h1><button class="ws-chip" id="wsSync">🔄 مزامنة مع اللعبة</button></div>
+      <div class="ws-stats" id="wsStats"></div>
+      <div class="ws-filters">
+        <input id="wsQ" placeholder="🔍 ابحث بالاسم أو الكود (مثال: جينز، hoodie)…">
+        <select id="wsSlot"><option value="all">كل الأنواع</option>${SLOT_ORDER.map(s => `<option value="${s}">${WRD.SLOT_ICON[s]} ${WRD.SLOT_AR[s]}</option>`).join('')}</select>
+        <select id="wsG"><option value="all">ولد وبنت</option><option value="boy">ولاد 👦</option><option value="girl">بنات 👧</option><option value="both">مشترك 👫</option></select>
+        <select id="wsSt"><option value="all">كل الحالات</option><option value="in">✅ في متجر</option><option value="out">⬜ مش في متجر</option></select>
+        <button class="ws-chip" id="wsPairs">💞 أطقم الكابلز</button>
+        <div class="ws-vt"><button id="wsVg" class="on" title="شبكة">▦</button><button id="wsVl" title="قائمة">☰</button></div>
+        <button class="ws-chip" id="wsClr">🧹 مسح الفلاتر</button>
+      </div>
+      <div id="wsGrid"></div><div class="ws-pager" id="wsPager"></div>
+    </div><div id="wsBar" class="ws-bar" style="display:none"></div><div id="wsModalHost"></div>`;
+    document.body.appendChild(root);
+    $('#wsClose').onclick = close;
+    $('#wsSync').onclick = () => { toast('🔄 بنحدّث من السيرفر…'); cwLoad(() => { render(); toast('✅ اتحدّث'); }, true); };
+    $('#wsQ').oninput = e => { st.q = e.target.value; st.page = 0; render(); };
+    $('#wsSlot').onchange = e => { st.slot = e.target.value; st.page = 0; render(); };
+    $('#wsG').onchange = e => { st.g = e.target.value; st.page = 0; render(); };
+    $('#wsSt').onchange = e => { st.status = e.target.value; st.page = 0; render(); };
+    $('#wsPairs').onclick = () => { st.pairs = !st.pairs; st.page = 0; render(); };
+    $('#wsVg').onclick = () => { st.view = 'grid'; render(); };
+    $('#wsVl').onclick = () => { st.view = 'list'; render(); };
+    $('#wsClr').onclick = () => { Object.assign(st, { q: '', slot: 'all', g: 'all', status: 'all', pairs: false, page: 0 }); $('#wsQ').value = ''; $('#wsSlot').value = 'all'; $('#wsG').value = 'all'; $('#wsSt').value = 'all'; render(); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && root && root.style.display !== 'none') { const mh = $('#wsModalHost'); if (mh.firstChild) closeModal(); else close(); } });
+    if ('IntersectionObserver' in window) io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { const cv = en.target; io.unobserve(cv); const c = cv.__card; if (c) drawPrev(cv, c); } }), { root, rootMargin: '200px' });
+  }
+
+  function render() {
+    if (!root) return;
+    const m = published(), cards = filtered(), all = allCards();
+    const inShop = all.filter(c => c.designs.some(x => liveCount(m, x.id) > 0)).length;
+    $('#wsStats').innerHTML = [
+      ['#f97316', '📦', all.length, 'إجمالي المنتجات'], ['#22c55e', '🏪', inShop, 'في المتاجر'], ['#a855f7', '🗃️', all.length - inShop, 'مش في متاجر'], ['#ec4899', '💞', WRD.PAIRS.length, 'أطقم كابلز']
+    ].map(s => `<div class="ws-stat"><i style="background:${s[0]}22;color:${s[0]}">${s[1]}</i><div><b>${s[2]}</b><span>${s[3]}</span></div></div>`).join('');
+    $('#wsPairs').classList.toggle('on', st.pairs); $('#wsVg').classList.toggle('on', st.view === 'grid'); $('#wsVl').classList.toggle('on', st.view === 'list');
+    const pages = Math.max(1, Math.ceil(cards.length / st.per)); st.page = Math.max(0, Math.min(pages - 1, st.page));
+    const slice = cards.slice(st.page * st.per, (st.page + 1) * st.per);
+    const g = $('#wsGrid');
+    g.className = 'ws-grid' + (st.view === 'list' ? ' list' : '');
+    if (!slice.length) { g.innerHTML = '<div class="ws-empty">مفيش منتجات بالفلاتر دي 🔎</div>'; }
+    else {
+      g.innerHTML = '';
+      slice.forEach(c => g.appendChild(cardEl(c, m)));
+    }
+    $('#wsPager').innerHTML = `<button class="ws-chip" id="wsPv" ${st.page === 0 ? 'disabled' : ''}>◀ السابق</button><span>${st.page + 1} / ${pages} — ${cards.length} منتج</span><button class="ws-chip" id="wsNx" ${st.page >= pages - 1 ? 'disabled' : ''}>التالي ▶</button>`;
+    $('#wsPv').onclick = () => { st.page--; render(); root.scrollTo(0, 0); }; $('#wsNx').onclick = () => { st.page++; render(); root.scrollTo(0, 0); };
+    bar();
+  }
+  function cardEl(c, m) {
+    const el = document.createElement('div'); el.className = 'ws-card' + (st.sel.has(c.key) ? ' sel' : '');
+    const live = c.designs.reduce((a, x) => a + liveCount(m, x.id), 0), shops = new Set(); c.designs.forEach(x => (m[x.id] || []).forEach(d => d.active !== false && shops.add(d.vendor)));
+    const slotName = c.pair ? 'طقم كابلز' : WRD.SLOT_AR[c.d.slot], g = c.pair ? 'both' : c.d.g;
+    el.innerHTML = `<div class="ws-img">${live ? `<span class="ws-badge">🏪 في المتجر</span>` : ''}${c.pair ? '<span class="ws-pairb">💞 كابلز</span>' : ''}<canvas></canvas><input type="checkbox" class="ws-ck" ${st.sel.has(c.key) ? 'checked' : ''} title="تحديد"></div>
+      <div class="ws-body"><div class="ws-nm" title="${esc(c.name)}">${esc(c.name)}</div><div class="ws-code">${esc(c.pair ? c.pair.id : c.d.id)}</div>
+      <div class="ws-tags"><span class="ws-tag">${c.pair ? '💞' : WRD.SLOT_ICON[c.d.slot]} ${esc(slotName.split(' ')[0])}</span><span class="ws-tag">v0</span><span class="ws-tag g-${g}">${c.pair ? 'ولد + بنت' : GL[g]}</span></div></div>
+      ${shops.size ? `<div class="ws-in">✓ في ${shops.size} متجر</div>` : ''}
+      <div class="ws-act"><button class="ws-btn or" data-a="add">＋ إضافة لمتجر</button><button class="ws-btn gr" data-a="web">🌐 متجر الويب</button></div>`;
+    const cv = el.querySelector('canvas'); cv.__card = c; if (io) io.observe(cv); else setTimeout(() => drawPrev(cv, c), 0);
+    el.querySelector('.ws-img').onclick = e => { if (e.target.classList.contains('ws-ck')) return; openViewer(c); };
+    el.querySelector('.ws-ck').onchange = e => { e.target.checked ? st.sel.add(c.key) : st.sel.delete(c.key); el.classList.toggle('sel', e.target.checked); bar(); };
+    el.querySelector('[data-a=add]').onclick = () => openPublish([c]);
+    el.querySelector('[data-a=web]').onclick = () => openPublish([c], 'main');
+    return el;
+  }
+  function bar() {
+    const b = $('#wsBar'); if (!st.sel.size) { b.style.display = 'none'; return; }
+    b.style.display = 'flex';
+    b.innerHTML = `<b>✔ ${st.sel.size} محدد</b><button class="ws-btn or" id="wsBAdd">＋ إضافة المحدد لمتجر</button><button class="ws-btn gr" id="wsBPage">تحديد الصفحة كلها</button><button class="ws-btn gr" id="wsBClr">إلغاء التحديد</button>`;
+    $('#wsBAdd').onclick = () => { const all = allCards().filter(c => st.sel.has(c.key)); openPublish(all); };
+    $('#wsBPage').onclick = () => { filtered().slice(st.page * st.per, (st.page + 1) * st.per).forEach(c => st.sel.add(c.key)); render(); };
+    $('#wsBClr').onclick = () => { st.sel.clear(); render(); };
+  }
+
+  // ---------------------------------------------------------------- مودالات
+  function closeModal() { const mh = $('#wsModalHost'); if (viewer && viewer.raf) cancelAnimationFrame(viewer.raf); viewer = null; mh.innerHTML = ''; }
+  function openModal(html) { const mh = $('#wsModalHost'); mh.innerHTML = `<div class="ws-modal"><div class="ws-box">${html}</div></div>`; mh.firstChild.addEventListener('mousedown', e => { if (e.target === mh.firstChild) closeModal(); }); return mh.firstChild.firstChild; }
+
+  function openViewer(c) {
+    const box = openModal(`<h3>${esc(c.name)}</h3><p class="s">${esc(c.pair ? 'طقم كابلز — ولد وبنت متماتشين' : c.d.id)}</p><canvas class="ws-vcv" id="wsVcv"></canvas>
+      <div class="ws-tools"><button class="ws-chip" id="wsVr">🔄 لف</button><button class="ws-chip on" id="wsVw">🚶 مشي</button>${c.pair || c.d.g === 'both' ? '' : ''}</div>
+      <div class="ws-mrow"><button class="ws-btn or" id="wsVadd">＋ إضافة لمتجر</button><button class="ws-btn gr" id="wsVc">إغلاق</button></div>`);
+    const cv = $('#wsVcv', box); viewer = { dir: 0, walk: true, raf: 0 };
+    const DIRS = ['SE', 'SW', 'NW', 'NE'];
+    const loop = () => { if (!viewer) return; drawPrev(cv, c, { dir: DIRS[viewer.dir], walk: viewer.walk, t: performance.now() / 1000 }); viewer.raf = requestAnimationFrame(loop); };
+    loop();
+    $('#wsVr', box).onclick = () => { viewer.dir = (viewer.dir + 1) % 4; };
+    $('#wsVw', box).onclick = e => { viewer.walk = !viewer.walk; e.target.classList.toggle('on', viewer.walk); };
+    $('#wsVc', box).onclick = closeModal; $('#wsVadd', box).onclick = () => { closeModal(); openPublish([c]); };
+  }
+
+  const docId = (design, vendor) => { let s = design + '__' + vendor; if (s.length > 40) s = s.slice(0, 40); return s; };
+  function openPublish(cards, onlyPlace) {
+    const designs = []; cards.forEach(c => c.designs.forEach(d => designs.push(d)));
+    if (!designs.length) return;
+    const m = published(), one = designs.length === 1 ? designs[0] : null;
+    const slot0 = designs[0].slot;
+    const defPlace = onlyPlace || DEF_PLACE[slot0];
+    const defPrice = designs.length === 1 || designs.every(d => d.slot === slot0) ? DEF_PRICE[slot0] : '';
+    const title = cards.length === 1 ? cards[0].name : `${cards.length} منتج (${designs.length} قطعة)`;
+    const placesHtml = PLACES.map(p => {
+      const has = designs.filter(d => (m[d.id] || []).some(x => x.vendor === p[0] && x.active !== false)).length;
+      return `<label class="${has ? 'has' : ''}"><input type="checkbox" value="${p[0]}" ${p[0] === defPlace ? 'checked' : ''}>${p[1]} ${p[2]}${has ? `<em>✓ منشور (${has}/${designs.length})</em>` : ''}</label>`;
+    }).join('');
+    const box = openModal(`<h3>＋ إضافة لمتجر</h3><p class="s">${esc(title)}</p>
+      <div style="font-size:12px;font-weight:900;color:#cbd5e1">انشر فين؟ (ممكن أكتر من مكان)</div><div class="ws-pl">${placesHtml}</div>
+      <div class="ws-f">
+        <div><label>السعر ${defPrice === '' ? '(فاضي = تلقائي حسب النوع)' : ''}</label><input id="wsPrice" type="number" min="1" max="10000000" value="${defPrice}" placeholder="تلقائي"></div>
+        <div><label>العملة</label><select id="wsCur"><option value="coins">🪙 سنيل</option><option value="gems">💎 جواهر</option></select></div>
+        <div><label>مدة اللبس (يوم)</label><input id="wsDays" type="number" min="1" max="3650" value="30"></div>
+        <div><label>التسليم</label><select id="wsDel"><option value="open">⚡ يتلبس فوراً بعد الشراء</option><option value="locked">🔒 يوصل ملابسي مقفول</option></select></div>
+        ${one ? `<div style="grid-column:1/3"><label>الاسم اللي هيظهر للاعبين</label><input id="wsName" maxlength="40" value="${esc(one.name)}"></div>` : ''}
+      </div>
+      <div id="wsMsg" style="font-size:12px;color:#fbbf24;min-height:16px"></div>
+      <div class="ws-mrow"><button class="ws-btn gn" id="wsGo">🚀 نشر الآن</button><button class="ws-btn gr" id="wsJson">📋 نسخ JSON</button><button class="ws-btn gr" id="wsCancel">إلغاء</button></div>
+      ${designs.some(d => (m[d.id] || []).length) ? `<div style="margin-top:14px;border-top:1px solid #243452;padding-top:10px"><div style="font-size:12px;font-weight:900;color:#cbd5e1;margin-bottom:6px">المنشور حالياً</div><div id="wsPub" style="display:grid;gap:6px"></div></div>` : ''}`);
+    const get = () => {
+      const places = [...box.querySelectorAll('.ws-pl input:checked')].map(i => i.value);
+      const pr = $('#wsPrice', box).value, days = Math.max(1, Math.min(3650, parseInt($('#wsDays', box).value, 10) || 30));
+      return { places, price: pr === '' ? null : Math.round(Number(pr)), cur: $('#wsCur', box).value, days, del: $('#wsDel', box).value, name: one ? $('#wsName', box).value.trim() : '' };
+    };
+    const docs = f => { const out = []; f.places.forEach(v => designs.forEach(d => { const price = f.price || DEF_PRICE[d.slot]; out.push({ id: docId(d.id, v), data: { cat: 'wear', wkind: d.slot, design: d.id, gender: d.g, vendor: v, name: (one && f.name) ? f.name : d.name, price, currency: f.cur, days: f.days, delivery: f.del, active: true, store: true, ts: Date.now(), by: String((player && player.name) || 'admin').slice(0, 20) } }); })); return out; };
+    $('#wsCancel', box).onclick = closeModal;
+    $('#wsJson', box).onclick = () => { const f = get(); if (!f.places.length) { $('#wsMsg', box).textContent = 'اختار مكان واحد على الأقل'; return; } const j = JSON.stringify(docs(f).map(x => Object.assign({ _id: x.id }, x.data)), null, 1); try { navigator.clipboard.writeText(j); toast('📋 اتنسخ JSON'); } catch (e) { prompt('انسخ:', j); } };
+    $('#wsGo', box).onclick = async () => {
+      const f = get(), msg = $('#wsMsg', box);
+      if (!f.places.length) { msg.textContent = 'اختار مكان واحد على الأقل'; return; }
+      if (f.price !== null && (!Number.isInteger(f.price) || f.price < 1)) { msg.textContent = 'السعر لازم رقم صحيح أكبر من صفر'; return; }
+      if (!isAdmin()) { msg.textContent = 'مسموح للأدمن بس'; return; }
+      let db = null; try { db = AuthSys.db(); } catch (e) { }
+      if (!db) { msg.textContent = '⚠️ مفيش اتصال بقاعدة البيانات — استخدم "نسخ JSON" وضيفها يدوي.'; return; }
+      const list = docs(f); let ok = 0, fail = 0; $('#wsGo', box).disabled = true; msg.textContent = 'بنرفع…';
+      for (const x of list) {
+        try { await db.collection('shop_items').doc(x.id).set(x.data); const d = cwNorm(x.id, x.data); if (d) SHOP_ITEM_DEFS[d.id] = d; ok++; }
+        catch (e) { fail++; console.warn('wstore publish', x.id, e); }
+      }
+      try { cwSaveCache(); } catch (e) { }
+      $('#wsGo', box).disabled = false;
+      if (fail) { msg.textContent = `⚠️ اتنشر ${ok} وفشل ${fail} — اتأكد إن حسابك أدمن وصلاحيات shop_items`; }
+      else { toast(`🎉 اتنشر ${ok} منتج للاعبين`); st.sel.clear(); closeModal(); render(); }
+    };
+    const pubBox = $('#wsPub', box);
+    if (pubBox) {
+      designs.forEach(d => (m[d.id] || []).forEach(x => {
+        const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;background:#1a2540;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:800';
+        const vn = (PLACES.find(p => p[0] === x.vendor) || [0, '', x.vendor])[2];
+        row.innerHTML = `<span style="flex:1">${esc(d.name)} — ${esc(vn)} • ${x.price}${x.cur === 'gems' ? '💎' : '🪙'} • ${x.days}ي ${x.active === false ? '<b style="color:#f87171">(موقوف)</b>' : ''}</span><button class="ws-btn ${x.active === false ? 'gn' : 'gr'}" style="flex:none;padding:5px 9px" data-t>${x.active === false ? 'تشغيل' : 'إيقاف البيع'}</button><button class="ws-btn rd" style="flex:none;padding:5px 9px" data-d>حذف</button>`;
+        row.querySelector('[data-t]').onclick = async () => { await setActive(x, x.active === false); closeModal(); render(); };
+        row.querySelector('[data-d]').onclick = async () => { if (confirm('حذف نهائي؟ اللاعبين اللي اشتروها هتختفي عندهم. الأفضل "إيقاف البيع".')) { await removeDoc(x); closeModal(); render(); } };
+        pubBox.appendChild(row);
+      }));
+    }
+  }
+  async function setActive(x, on) {
+    let db = null; try { db = AuthSys.db(); } catch (e) { }
+    if (!db) { toast('مفيش اتصال بقاعدة البيانات'); return; }
+    try { await db.collection('shop_items').doc(x.id).update({ active: on }); x.active = on; cwSaveCache(); toast(on ? '✅ اتشغّل' : '⏸️ اتوقف البيع (اللي اشتراه محتفظ بيه)'); } catch (e) { toast('⚠️ فشل التحديث — الصلاحيات؟'); }
+  }
+  async function removeDoc(x) {
+    let db = null; try { db = AuthSys.db(); } catch (e) { }
+    if (!db) { toast('مفيش اتصال بقاعدة البيانات'); return; }
+    try { await db.collection('shop_items').doc(x.id).delete(); wearRemove(x.id); delete SHOP_ITEM_DEFS[x.id]; cwSaveCache(); toast('🗑️ اتحذف'); } catch (e) { toast('⚠️ فشل الحذف — الصلاحيات؟'); }
+  }
+
+  // ---------------------------------------------------------------- فتح/قفل
+  function open() {
+    if (!isAdmin()) { toast('🔒 متجر اللبس للأدمن فقط'); return false; }
+    build(); root.style.display = 'block'; document.body.style.overflow = 'hidden'; window.__wrAllGenders = true;
+    try { history.replaceState(null, '', '#wstore'); } catch (e) { }
+    render(); try { cwLoad(() => { if (root.style.display !== 'none') render(); }, true); } catch (e) { }
+    return true;
+  }
+  function close() { if (!root) return; closeModal(); root.style.display = 'none'; document.body.style.overflow = ''; window.__wrAllGenders = false; try { if (location.hash === '#wstore') history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  // فتح مباشر بالرابط  …/index.html#wstore  (للأدمن بس بعد تسجيل الدخول)
+  function autoOpen() {
+    if (!/[#&?]wstore\b/.test(location.hash + location.search)) return;
+    let n = 0; const t = setInterval(() => { n++; if (isAdmin() && typeof AuthSys !== 'undefined') { clearInterval(t); open(); } else if (n > 120) clearInterval(t); }, 500);
+  }
+  window.addEventListener('load', autoOpen);
+  window.addEventListener('hashchange', () => { if (/#wstore\b/.test(location.hash) && isAdmin() && (!root || root.style.display === 'none')) open(); });
+  return { open, close, render, _state: st };
+})();
+function openWardrobeStore() { return WSTORE.open(); }
+
+</script>
 <style id="maintStyle">
 html.mt-gate{background:#0a0f20}
 html.mt-gate body>*:not(#maintOverlay):not(#banScreen),body.maint-on>*:not(#maintOverlay):not(#banScreen),html.ban-on body>*:not(#banScreen){visibility:hidden!important;pointer-events:none!important}
@@ -1242,6 +2492,7 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
           <div class="bg-slate-800/80 border border-amber-400/60 rounded-2xl p-3.5">
             <p class="text-xs text-slate-300 font-bold mb-2">الإعلانات، الطقس، اللاعبين (طرد/حظر/كتم)، الخصومات، الفعاليات، الموسيقى والمنح بقت في موقع الأدمن المنفصل.</p>
             <button onclick="openAdminSite()" class="game-btn bg-amber-400 text-slate-950 font-black px-4 py-2.5 rounded-xl text-sm w-full">🌐 فتح موقع التحكم الكامل</button>
+            <button onclick="toggleAdminPanel(); openWardrobeStore()" class="game-btn bg-gradient-to-r from-orange-500 to-pink-500 text-white font-black px-4 py-2.5 rounded-xl text-sm w-full mt-2">🛍️ متجر اللبس (أدمن)</button>
           </div>
           <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3.5">
             <label class="block text-xs font-black text-emerald-300 mb-2">⚡ قدراتي الشخصية:</label>
@@ -6606,7 +7857,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     // =========================================================================
     // 👕 ملابسي — نافذة الخزانة: كل نوع في لوحة لوحده (يمين: تيشرتات/بنطلونات/جزم/أطقم — شمال: قبعات/أقنعة/باروكات/أغراض)
     // =========================================================================
-    const MC_WEAR_KINDS = ['outfit', 'hat', 'wig', 'mask', 'glasses'];   // بتظهر في ملابسي مش في الحقيبة
+    const MC_WEAR_KINDS = ['outfit', 'hat', 'wig', 'mask', 'glasses', 'top', 'bottom', 'shoes', 'hair', 'set'];   // بتظهر في ملابسي مش في الحقيبة
     const MC_SHOES = ['#F8FAFC', '#111827', '#7C2D12', '#DC2626', '#2563EB', '#16A34A', '#6B7280', '#D4A017'];
     const MC_NAMES = {
       '#EF4444': 'أحمر', '#3B82F6': 'أزرق', '#10B981': 'أخضر', '#F59E0B': 'ذهبي', '#8B5CF6': 'بنفسجي', '#EC4899': 'وردي',
@@ -6627,13 +7878,13 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       outfit: '<svg viewBox="0 0 48 48"><path d="M24 5a3 3 0 0 1 3 3c0 2-3 3-3 5" fill="none" stroke="#d97706" stroke-width="2.4" stroke-linecap="round"/><path d="M6 31l18-17 18 17z" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 20l9-3 9 3 6 7-4 3-3-4v14H16V26l-3 4-4-3z" fill="#a855f7" stroke="#6b21a8" stroke-width="1.8" stroke-linejoin="round"/></svg>'
     };
     const MC_CATS = {
-      hat: { side: 'l', title: 'قبعات وباروكات ونظارات', kind: ['hat', 'wig', 'glasses'] },
+      hat: { side: 'l', title: 'قبعات وشعر ونظارات', kind: ['hat', 'wig', 'glasses', 'hair'] },
       mask: { side: 'l', title: 'أقنعة', kind: 'mask' },
       prop: { side: 'l', title: 'أغراض', kind: 'prop' },
       shirt: { side: 'r', title: 'تيشرتات' },
       pants: { side: 'r', title: 'بنطلونات' },
       shoes: { side: 'r', title: 'جزم' },
-      outfit: { side: 'l', title: 'أطقم', kind: 'outfit' }
+      outfit: { side: 'l', title: 'أطقم وفساتين', kind: ['outfit', 'set'] }
     };
     const MC_ORDER = { l: ['hat', 'mask', 'outfit'], r: ['shirt', 'pants', 'shoes'] };   // لبس بس — الأغراض/الحاجات اللي بتتمسك في الإيد في الحقيبة
 
@@ -6650,6 +7901,10 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       return (player.inventory || []).filter(e => SHOP_ITEM_DEFS[e.id] && [].concat(kind).includes(SHOP_ITEM_DEFS[e.id].kind));
     }
     function mcCount(cat) {
+      const k = { shirt: 'top', pants: 'bottom', shoes: 'shoes' }[cat];
+      return mcCount0(cat) + (k ? mcOwned(k).length : 0);
+    }
+    function mcCount0(cat) {
       if (cat === 'shirt') return SHIRT_COLORS.length;
       if (cat === 'pants') return PANTS_COLORS.length;
       if (cat === 'shoes') return MC_SHOES.length;
@@ -6661,9 +7916,10 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
     // ---- لبس لون (تيشرت/بنطلون/جزمة) ----
     function mcSetColor(key, col) {
       const av = player.avatar;
-      if (key === 'shoes') { if (col) av.shoes = col; else delete av.shoes; }
+      if (key === 'shoes') { wrClearForColor('shoes'); if (col) av.shoes = col; else delete av.shoes; }
       else {
         if (mcOutfitWorn()) { player._worn.outfit = null; wearApply(); }   // اللون بيشيل الطقم الكامل الأول
+        wrClearForColor(key);
         av[key] = col;
         if (player._outfitBackup) player._outfitBackup[key] = col;
       }
@@ -6679,12 +7935,16 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
 
     // ---- عناصر كل فئة ----
     function mcItems(cat) {
+      const base = mcItems0(cat), k = { shirt: 'top', pants: 'bottom', shoes: 'shoes' }[cat];
+      return k ? base.concat(wrOwnedMc(k)) : base;
+    }
+    function mcItems0(cat) {
       const out = [], av = player.avatar;
       if (cat === 'shirt' || cat === 'pants') {
         const list = cat === 'shirt' ? SHIRT_COLORS : PANTS_COLORS, key = cat === 'shirt' ? 'shirt' : 'pants';
         list.forEach(col => out.push({
           name: MC_NAMES[col.toUpperCase()] || 'لون', svg: mcShape(cat, col),
-          on: !mcOutfitWorn() && mcLow(av[key]) === mcLow(col), click: () => mcSetColor(key, col)
+          on: !mcOutfitWorn() && !wrSlotWorn(key) && mcLow(av[key]) === mcLow(col), click: () => mcSetColor(key, col)
         }));
       } else if (cat === 'shoes') {
         out.push({ name: 'الأصلية', svg: mcShape('shoes', '#cbd5e1'), on: !av.shoes, click: () => mcSetColor('shoes', null) });
@@ -10328,7 +11588,8 @@ function drawFountain(time) {
       const hat = av.hatStyle || 'none';
       const hStyle = av.hairStyle || 1;
       // الشعر المشترى أو الطاقية بيحلّوا مكان الشعر القديم
-      const noHair = !!(av.wigStyle || av.cwWig || av.cwHat || /^(cap$|br_)/.test(av.hatStyle || ''));
+      const WR = (typeof WRD !== 'undefined') ? WRD.prep(av, girl) : null;
+      const noHair = !!(av.wigStyle || av.cwWig || av.cwHat || /^(cap$|br_)/.test(av.hatStyle || '') || (WR && WR.noHair));
       const dir = ent.dir || 'SE';
       const back = dir[0] === 'N';
       const fx = (dir === 'SE' || dir === 'NE') ? 1 : -1;
@@ -10346,16 +11607,16 @@ function drawFountain(time) {
       const skinD = shadeColor(skin, -0.2);
       const skinL = shadeColor(skin, 0.14);
       const skinLine = shadeColor(skin, -0.42);
-      const shirt = outfit === 'royal' ? '#F59E0B' : (av.shirt || '#3B82F6');
-      const pants = av.pants || '#1E3A8A';
-      const hair = (girl && hStyle === 1 && av.hairColor === '#D6AE62') ? '#D92265' : (av.hairColor || '#1E1B18');
+      const shirt = outfit === 'royal' ? '#F59E0B' : ((WR && WR.shirt) || av.shirt || '#3B82F6');
+      const pants = (WR && WR.pants) || av.pants || '#1E3A8A';
+      const hair = (WR && WR.hairCol) ? WR.hairCol : (girl && hStyle === 1 && av.hairColor === '#D6AE62') ? '#D92265' : (av.hairColor || '#1E1B18');
       const hairL = shadeColor(hair, 0.28);
       const hairD = shadeColor(hair, -0.32);
       const hairLine = shadeColor(hair, -0.55);
 
       const topCol = outfit === 'suit' ? shadeColor(shirt, -0.12) : shirt;
       const topL = shadeColor(topCol, 0.18), topD = shadeColor(topCol, -0.22), topLine = shadeColor(topCol, -0.5);
-      const longSleeve = (outfit === 'suit' || outfit === 'hoodie' || outfit === 'royal' || outfit === 'sweater') || (girl && outfit === 'casual' && hStyle === 1);
+      const longSleeve = (WR && WR.slLen != null) ? (WR.slLen > 11) : (outfit === 'suit' || outfit === 'hoodie' || outfit === 'royal' || outfit === 'sweater') || (girl && outfit === 'casual' && hStyle === 1);
 
       const tw = girl ? 7.6 : 8.6;      // نصف عرض الكتف (قبل ضغط BX)
       const hw = girl ? 7.0 : 7.8;     // نصف عرض الخصر (قبل ضغط BX)
@@ -10403,6 +11664,7 @@ function drawFountain(time) {
       const circ = (px, py, r, fill, stroke, lw) => { c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); fs(fill, stroke, lw); };
       const ell = (px, py, rx, ry, fill, stroke, lw, rot = 0) => { c.beginPath(); c.ellipse(px, py, rx, ry, rot, 0, Math.PI * 2); fs(fill, stroke, lw); };
 
+      const K = WR ? WRD.ctx({ c, ent, av, girl, back, fx, fxs, dir, tn, turn, BX, hw, tw, time, wb, skin, skinD, skinL, skinLine, hair, hairL, hairD, hairLine, lin, lin3, rr, fs, circ, ell, topCol, topL, topD, topLine, shirt, pants, mvX, mvY, wp, TAU: Math.PI * 2 }, WR) : null;
       // الجزء العلوي ثابت (لا تنفّس ولا تمايل)
       const upperXform = () => { };
 
@@ -10467,13 +11729,14 @@ function drawFountain(time) {
         rr(-14.2, -62, 28.4, 21, 9);
         fs(lin(0, -62, 0, -41, hair, hairD), hairLine, 1);
       }
+      if (K) WRD.hairBack(K);
 
       c.restore();
 
       // ---------- الرجلين والحذاء ----------
       const shortsOn = outfit === 'summer';
       const dressOn = outfit === 'dress';
-      const legsSkin = shortsOn || dressOn;
+      const legsSkin = shortsOn || dressOn || !!(WR && WR.legsSkin);
       const _shoeOvB = (typeof av.shoes === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(av.shoes)) ? av.shoes : null;
       const shoeCol = _shoeOvB ? _shoeOvB : outfit === 'sweater' ? '#2f2f33' : outfit === 'suit' ? '#111827'
         : outfit === 'royal' ? '#7c2d12'
@@ -10533,6 +11796,7 @@ function drawFountain(time) {
         path(0); c.fillStyle = fill; c.fill();
       };
 
+      if (K) { K.limb = limb; K.poses = poses; K.gA = gA; K.gB = gB; K.legCol1 = legCol1; K.legCol2 = legCol2; K.legLine = legLine; K.sitting = !!ent.isSitting; }
       // عصاية الحصان: بتترسم بين الرجلين (بعد الرجل البعيدة وقبل القريبة) كأن الشخصية راكبة عليها
       const drawHorseStick = () => {
         const sx0 = (back && !hSide) ? 0 : fx * 1.1, sy0 = (back && !hSide) ? -18 : -16;
@@ -10568,6 +11832,7 @@ function drawFountain(time) {
           const q = 0.8, ex = L.hx + (L.kx - L.hx) * q, ey = L.hy + (L.ky - L.hy) * q;
           limb(L.hx, L.hy, ex, ey, 6.6, 5.8, lin(L.hx - 3, 0, L.hx + 3, 0, shadeColor(pants, 0.15), shadeColor(pants, -0.25)), shadeColor(pants, -0.5));
         }
+        if (K) WRD.leg(K, L, li);
         // الحذاء (كوتشي: وش أبيض + مقدمة وكعب ملونين + نعل)
         c.save();
         c.translate(L.ax, L.ay); c.rotate(L.pitch); c.scale(fx, 1);
@@ -10578,6 +11843,7 @@ function drawFountain(time) {
           c.quadraticCurveTo(5.8, 0.8, 5.5, 3.2); c.quadraticCurveTo(5.3, 4.4, 3.6, 4.4);
           c.lineTo(-2.4, 4.4); c.quadraticCurveTo(-3.8, 4.2, -3.6, 2); c.quadraticCurveTo(-3.5, 0, -2.7, -0.8); c.closePath();
         };
+        if (K && K.shoeSpec && WRD.shoe(K, L, li)) { } else {
         shoePath(); fs(shoeCol, shadeColor(shoeCol, -0.55), 0.7);
         const accent = (!_shoeOvB && (outfit === 'casual' || outfit === 'summer' || outfit === 'hoodie')) ? (outfit === 'hoodie' ? topCol : '#cbd5e1') : null;
         if (accent) {
@@ -10588,6 +11854,7 @@ function drawFountain(time) {
           c.restore();
         }
         c.fillStyle = soleCol; c.fillRect(-3.2, 3.7, 8.2, 1);
+        }
         c.restore();
       });
       // الحوض (بيوصل الرجلين بالجذع من غير فراغ)
@@ -10616,16 +11883,17 @@ function drawFountain(time) {
         limb(side * 0.35, 9.2, side * 0.35 + rx, 9.2 + ry, 3.2, 2.5, sk, skinLine);
         ell(side * 0.35 + rx * 1.24, 9.2 + ry * 1.24, 1.8, 2.2, sk, skinLine, 0.6);
         // الكم: بيبدأ من جوه الكتف عشان يبقى حتة واحدة مع الجذع
-        const sl = longSleeve ? 14 : 6.2;
+        const sl = (K && K.slLen != null) ? K.slLen : (longSleeve ? 14 : 6.2);
         c.beginPath();
         c.moveTo(-side * 2.4, -2.6);
         c.quadraticCurveTo(side * 2.6, -2.4, side * 2.8, 1.6);
         c.lineTo(side * 2.35, sl); c.quadraticCurveTo(side * 0.1, sl + 0.9, -side * 1.9, sl - 0.3);
         c.lineTo(-side * 2.4, -2.6); c.closePath();
-        fs(lin(-3, 0, 3, 0, topL, topD), topLine, 0.7);
-        if (longSleeve) {
+        fs(lin(-3, 0, 3, 0, (K && K.sL) || topL, (K && K.sD) || topD), topLine, 0.7);
+        if (K && K.topSpec) WRD.sleeve(K, side, sl);
+        if (longSleeve || (K && K.slLen > 11)) {
           rr(-2.4, sl - 2.2, 4.8, 2.4, 1);
-          fs(outfit === 'royal' ? '#fff7ed' : (outfit === 'suit' ? '#f8fafc' : topD), topLine, 0.6);
+          fs((K && K.cuffCol) || (outfit === 'royal' ? '#fff7ed' : (outfit === 'suit' ? '#f8fafc' : topD)), topLine, 0.6);
         }
         c.restore();
       };
@@ -10664,7 +11932,7 @@ function drawFountain(time) {
         limb(ex, ey, hx2, hy2, 3.3, 2.6, sk, skinLine);            // الساعد
         ell(hx2, hy2, 1.9, 2.2, sk, skinLine, 0.6);                // الكف
         // الكم
-        const sl = longSleeve ? 14 : 6.4, up = Math.hypot(ex - sx, ey - sy), tt = Math.min(1, sl / up);
+        const sl = (K && K.slLen != null) ? K.slLen : (longSleeve ? 14 : 6.4), up = Math.hypot(ex - sx, ey - sy), tt = Math.min(1, sl / up);
         const mx = sx + (ex - sx) * tt, my = sy - 1.2 + (ey - sy + 1.2) * tt;
         limb(sx, sy - 1.2, mx, my, 4.9, 4.5, lin(sx - 3, 0, sx + 3, 0, topL, topD), topLine);
         if (longSleeve && sl > up) {
@@ -10748,7 +12016,8 @@ function drawFountain(time) {
         c.fillRect(tw - 5, -41, 6, 26);
         c.restore();
 
-        if (back) {
+        if (K && K.topSpec && WRD.top(K, { torsoPath, topCol, topL, topD, topLine, outfit })) {
+        } else if (back) {
           // ضهر الشخصية: من غير تفاصيل الوش (ياقة/كرافتة/أزرار/فتحة رقبة)
           if (outfit === 'hoodie') {
             c.beginPath(); c.ellipse(0, -40.5, 8.6, 4.4, 0, 0, Math.PI * 2); fs(topD, topLine, 0.9);
@@ -10825,6 +12094,7 @@ function drawFountain(time) {
           c.beginPath(); c.moveTo(-hw + 2, -27); c.quadraticCurveTo(-3, -25.6, 0, -26.4); c.moveTo(hw - 1.4, -23.4); c.quadraticCurveTo(3, -22, 1, -22.6); c.stroke();
         }
       }
+      if (K && !dressOn) WRD.lower(K, { topCol, topLine });
       c.restore();   // ===== نهاية الجذع =====
 
       // مقود الجنجر قدام الجسم + الذراع البعيدة فوقه
@@ -10949,6 +12219,7 @@ function drawFountain(time) {
       fs(hg, shadeColor(skin, -0.45), 0.9);
 
       const ox = fxs * 2.4 + fx * side * 4;
+      if (K) { K.ox = ox; K.side = side; K.FACE = FACE; }
       if (!back) {
         // العيون (ثابتة: من غير رمش)
         [-1, 1].forEach(sd => {
@@ -11150,7 +12421,7 @@ function drawFountain(time) {
         c.beginPath(); c.moveTo(-9, -63); c.quadraticCurveTo(-4, -68, 4, -67); c.moveTo(-11, -57); c.quadraticCurveTo(-8, -62, -4, -64); c.stroke();
         c.restore();
       };
-      if (noHair) { /* من غير الشعر القديم */ } else if (messy) {
+      if (noHair) { if (K) WRD.hair(K); } else if (messy) {
         mopHair();
       } else if (girl && hStyle === 1) {
         bunHair();
@@ -11215,6 +12486,7 @@ function drawFountain(time) {
         if (av.wigStyle) (av.wigStyle.startsWith('br_h_') ? drawCutHair(c, av.wigStyle, brOx, back) : BRX.wig(c, av.wigStyle, brOx, back, av));
         if (av.maskStyle && !back) (av.maskStyle.startsWith('br_bd_') ? drawBeard(c, av.maskStyle, brOx) : BRX.mask(c, av.maskStyle, brOx, fx));
         cwHead(c, av, back, brOx); }
+      if (K) WRD.head(K);
       c.restore(); // نهاية تكبير الراس
       // أغراض اليد (القلة/الغليون) برا تكبير الراس
       if (av.propStyle) BRX.prop(c, av.propStyle, fx * 10.5, -22, 1, time);
@@ -12486,6 +13758,7 @@ function drawFountain(time) {
           role: player.role, equippedItem: player.equippedItem || null,
           cards: Array.isArray(player.cards) ? player.cards.slice(0, 12) : [],
           avatar: Object.assign({}, player.avatar),
+          wrn: wrWornSnap(),
           sound: !!SoundFX.enabled,
           place: placeId(), r: Math.round(player.r), c: Math.round(player.c),
           owned: Array.isArray(player.storeOwned) ? player.storeOwned.slice(0, 200) : [],
@@ -12544,6 +13817,7 @@ function drawFountain(time) {
           ['skin', 'hairColor', 'shirt', 'pants', 'shoes'].forEach(k => { if (typeof a[k] === 'string' && HEX.test(a[k])) av[k] = a[k]; });
           if (Number.isInteger(a.hairStyle) && a.hairStyle >= 1 && a.hairStyle <= 4) av.hairStyle = a.hairStyle;
           ['outfitStyle', 'hatStyle'].forEach(k => { if (typeof a[k] === 'string' && ID.test(a[k])) av[k] = a[k]; });
+          if (typeof WRD !== 'undefined') { WRD.cleanInto(av, a); wrRestoreWorn(d); }
           // اللي لسه على اللبس الافتراضي القديم بيتنقل للشكل الجديد
           if (av.outfitStyle === 'sweater' && av.hairColor === '#2B2A6B' && av.shirt === '#1E3A8A' && av.pants === '#D9D3BF')
             Object.assign(av, { outfitStyle: 'casual', hairStyle: 1, hairColor: '#1E1B18', shirt: '#1B1B1F', pants: '#2A2A30' });
@@ -13694,6 +14968,8 @@ function drawFountain(time) {
       if (av.model === 1 || av.model === 2) base.model = av.model;
       ['outfitStyle', 'hatStyle'].forEach(k => { if (typeof av[k] === 'string' && /^\w{1,20}$/.test(av[k])) base[k] = av[k]; });
       ['maskStyle', 'wigStyle', 'propStyle'].forEach(k => { if (typeof av[k] === 'string' && /^br_[a-z_]{1,16}$/.test(av[k])) base[k] = av[k]; else delete base[k]; });
+      if (typeof WRD !== 'undefined') WRD.cleanInto(base, av);
+      ['cwOutfit', 'cwHat', 'cwGlasses', 'cwMask', 'cwWig', 'cwProp'].forEach(k => { if (typeof av[k] === 'string' && /^[\w-]{1,40}$/.test(av[k])) base[k] = av[k]; else delete base[k]; });
       return base;
     }
     function sanitizeRemoteCards(cards) {
@@ -17657,18 +18933,79 @@ const MYCAFE_PLACE = (() => {
     // =========================================================================
     // 👕 لبس بتصميم الأدمن (shop_items: cat='wear') — المتجر/النوع/السعر/المدة كلها بيحددها الأدمن
     // =========================================================================
+    // =========================================================================
+    // 👗 WRG — جسر محرك اللبس (WRD) بالمتجر/الخزانة/الحفظ/اللاعبين
+    // =========================================================================
+    const WEAR_ALL = ['outfit', 'hat', 'mask', 'wig', 'prop', 'glasses', 'top', 'bottom', 'shoes', 'hair', 'set'];
+    const WRG_DESIGN_KINDS = ['top', 'bottom', 'shoes', 'hair', 'set', 'hat', 'mask', 'glasses'];
+    function wrGenderOk(d) {
+      if (!d || !d.gender || d.gender === 'both') return true;
+      try { if (isAdminUser() && window.__wrAllGenders) return true; } catch (e) { }
+      return d.gender === ((player.avatar && player.avatar.gender) === 'girl' ? 'girl' : 'boy');
+    }
+    // معاينة: لو بنجرب قطعة من نوع بيتعارض مع طقم لابسه، الطقم بيتشال من المعاينة
+    function wrPreviewFix(av, look) {
+      if (!look) return;
+      if (look.wrSet) { delete av.wrTop; delete av.wrBot; }
+      if (look.wrTop || look.wrBot) delete av.wrSet;
+    }
+    // تغيير لون التيشرت/البنطلون/الجزمة بيشيل القطعة المصممة المقابلة
+    function wrClearForColor(key) {
+      const w = player._worn; if (!w) return;
+      let ch = false;
+      if (key === 'shirt') { if (w.top || w.set) { w.top = null; w.set = null; ch = true; } }
+      else if (key === 'pants') { if (w.bottom || w.set) { w.bottom = null; w.set = null; ch = true; } }
+      else if (key === 'shoes') { if (w.shoes) { w.shoes = null; ch = true; } }
+      if (ch) wearApply();
+    }
+    function wrSlotWorn(key) { const w = player._worn || {}; return key === 'shirt' ? !!(w.top || w.set) : key === 'pants' ? !!(w.bottom || w.set) : key === 'shoes' ? !!w.shoes : false; }
+    function wrThumbURL(d) {
+      if (!d) return '';
+      if (d._thumb) return d._thumb;
+      try { d._thumb = fshThumb(d.id, 96).toDataURL('image/png'); } catch (e) { d._thumb = ''; }
+      return d._thumb;
+    }
+    // استرجاع اللبس المصمم بعد إعادة التحميل
+    function wrRestoreWorn(d) {
+      try {
+        const w = {};
+        if (d && d.wrn && typeof d.wrn === 'object') WRG_DESIGN_KINDS.forEach(k => { const v = d.wrn[k]; if (typeof v === 'string' && /^[\w-]{1,40}$/.test(v)) w[k] = v; });
+        if (Object.keys(w).length) {
+          const a = player.avatar;
+          player._worn = Object.assign(player._worn || {}, w);
+          if (!player._outfitBackup) player._outfitBackup = { shirt: a.shirt, pants: a.pants, outfitStyle: a.outfitStyle, hatStyle: a.hatStyle, hairStyle: a.hairStyle, hairColor: a.hairColor };
+        }
+      } catch (e) { }
+    }
+    function wrWornSnap() {
+      const out = {}, w = player._worn || {};
+      WRG_DESIGN_KINDS.forEach(k => { const d = w[k] && SHOP_ITEM_DEFS[w[k]]; if (d && d.design) out[k] = d.id; });
+      return out;
+    }
+    function wrOwnedMc(kind) {
+      return mcOwned(kind).map(e => {
+        const d = SHOP_ITEM_DEFS[e.id], total = (e.days || d.days || 1) * DAY_MS;
+        return { name: d.name, sub: invLeftText(e), frac: Math.max(0, Math.min(1, (e.expiresAt - Date.now()) / total)), on: wearIsOn(d), thumb: () => { const th = fshThumb(d.id, 64); th.removeAttribute('class'); return th; }, click: () => { fishEquipOwned(d.id); mcRender(); } };
+      });
+    }
+
     const CW_KINDS = {
       outfit:  { tab: 'cw_outfit',  icon: '👕', name: 'زي',          key: 'cwOutfit' },
       hat:     { tab: 'cw_hat',     icon: '🎩', name: 'غطا راس',     key: 'cwHat' },
       glasses: { tab: 'cw_glasses', icon: '👓', name: 'نظارة',       key: 'cwGlasses' },
       mask:    { tab: 'cw_mask',    icon: '🎭', name: 'قناع',        key: 'cwMask' },
       wig:     { tab: 'cw_wig',     icon: '💇', name: 'باروكة/شعر',  key: 'cwWig' },
-      prop:    { tab: 'cw_prop',    icon: '🏺', name: 'إكسسوار يد',  key: 'cwProp' }
+      prop:    { tab: 'cw_prop',    icon: '🏺', name: 'إكسسوار يد',  key: 'cwProp' },
+      top:     { tab: 'cw_top',     icon: '👕', name: 'تيشيرت/قميص', key: 'wrTop' },
+      bottom:  { tab: 'cw_bottom',  icon: '👖', name: 'بنطلون/جيبة', key: 'wrBot' },
+      shoes:   { tab: 'cw_shoes',   icon: '👟', name: 'حذاء',        key: 'wrShoe' },
+      hair:    { tab: 'cw_hair',    icon: '💇', name: 'شعر',         key: 'wrHair' },
+      set:     { tab: 'cw_set',     icon: '👗', name: 'طقم/فستان',   key: 'wrSet' }
     };
     const CW_KEYS = Object.keys(CW_KINDS).map(k => CW_KINDS[k].key);
     const CW_SLOTS = Object.keys(CW_KINDS);
     const CW_KEY = 'marhab_custom_wear_v1';
-    const CW_TABMAP = { fashion: { outfit: 'fa_outfits', hat: 'fa_hats' }, burhan: { wig: 'br_wigs', mask: 'br_masks', hat: 'br_hats', prop: 'br_props' }, fisher: { outfit: 'outfits' } };
+    const CW_TABMAP = { fashion: { outfit: 'fa_outfits', set: 'fa_outfits', hat: 'fa_hats' }, burhan: { wig: 'br_wigs', mask: 'br_masks', hat: 'br_hats', prop: 'br_props' }, fisher: { outfit: 'outfits' } };
     function cwTabFor(vendor, kind) { return (CW_TABMAP[vendor] && CW_TABMAP[vendor][kind]) || CW_KINDS[kind].tab; }
     function cwAny(av) { return !!av && CW_KEYS.some(k => av[k]); }
     function cwNorm(id, x) {
@@ -17676,13 +19013,16 @@ const MYCAFE_PLACE = (() => {
       const kind = CW_KINDS[x.wkind] ? x.wkind : null, price = Number(x.price);
       const vendor = SHOP_VENDORS[x.vendor] ? x.vendor : 'main';
       if (!kind || !Number.isInteger(price) || price < 1 || price > 10000000) return null;
+      const dz = (typeof WRD !== 'undefined' && typeof x.design === 'string' && WRD.has(x.design)) ? WRD.get(x.design) : null;
+      if (dz && dz.slot !== kind) return null;
       const img = (typeof x.imageUrl === 'string' && x.imageUrl.indexOf('data:image/') === 0) ? x.imageUrl : '';
-      if (!img) return null;
+      if (!img && !dz) return null;
+      const gen = (x.gender === 'boy' || x.gender === 'girl' || x.gender === 'both') ? x.gender : (dz ? dz.g : 'both');
       const days = Math.max(1, Math.min(3650, Math.round(Number(x.days)) || 30));
-      const look = {}; look[CW_KINDS[kind].key] = id;
-      const nm = String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, 40) || 'منتج';
+      const look = {}; if (dz) look[WRD.SLOT_KEY[kind]] = dz.id; else look[CW_KINDS[kind].key] = id;
+      const nm = String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, 40) || (dz ? dz.name : 'منتج');
       return { id, vendor, kind, tab: cwTabFor(vendor, kind), name: nm, price, oldPrice: price, cur: x.currency === 'gems' ? 'gems' : 'coins',
-        days, delivery: x.delivery === 'open' ? 'open' : 'locked', custom: true, active: x.active !== false, img, look,
+        days, delivery: x.delivery === 'open' ? 'open' : 'locked', custom: true, design: dz ? dz.id : null, gender: gen, active: x.active !== false, img, look,
         sz: Math.max(40, Math.min(250, Number(x.sz) || 100)), dy: Math.max(-40, Math.min(40, Number(x.dy) || 0)), ts: Number(x.ts) || 0,
         desc: 'لبس من تصميم مرحب. البسه من ملابسي 👕 لمدة ' + days + ' يوم.' };
     }
@@ -17695,7 +19035,7 @@ const MYCAFE_PLACE = (() => {
     }
     function cwSaveCache() {
       try {
-        const arr = Object.values(SHOP_ITEM_DEFS).filter(d => d.custom).slice(0, 60).map(d => ({ id: d.id, cat: 'wear', wkind: d.kind, vendor: d.vendor, name: d.name, price: d.price, currency: d.cur, days: d.days, delivery: d.delivery, active: d.active, imageUrl: d.img, sz: d.sz, dy: d.dy, ts: d.ts }));
+        const arr = Object.values(SHOP_ITEM_DEFS).filter(d => d.custom).slice(0, 60).map(d => ({ id: d.id, cat: 'wear', wkind: d.kind, vendor: d.vendor, name: d.name, price: d.price, currency: d.cur, days: d.days, delivery: d.delivery, active: d.active, imageUrl: d.img, design: d.design || undefined, gender: d.gender, sz: d.sz, dy: d.dy, ts: d.ts }));
         const s = JSON.stringify(arr); if (s.length < 2500000) localStorage.setItem(CW_KEY, s);
       } catch (e) { }
     }
@@ -17715,14 +19055,15 @@ const MYCAFE_PLACE = (() => {
         Object.keys(SHOP_ITEM_DEFS).forEach(id => { if (SHOP_ITEM_DEFS[id].custom && !seen.has(id)) { wearRemove(id); delete SHOP_ITEM_DEFS[id]; gone = true; } });
         if (gone) { player.inventory = (player.inventory || []).filter(x => SHOP_ITEM_DEFS[x.id]); invSave(); try { renderAvatarPreview(); } catch (e) { } }
         cwSaveCache();
+        try { if (player._outfitBackup) { wearApply(); renderAvatarPreview(); } } catch (e) { }
         try { if (document.getElementById('discTarget')) initDiscountsTab(); } catch (e) { }
         try { discRefreshShop(); } catch (e) { }
         if (cb) cb();
       }).catch(() => { cwAt = 0; if (cb) cb(); });
     }
     function cwMainCards() {
-      return Object.values(SHOP_ITEM_DEFS).filter(d => d.custom && d.vendor === 'main' && d.active !== false).sort((a, b) => b.ts - a.ts).map(d => ({
-        id: d.id, cw: true, tag: CW_KINDS[d.kind].icon + ' ' + CW_KINDS[d.kind].name, name: d.name, price: shopPrice(d, d.days), cur: d.cur === 'gems' ? 'gems' : 'r', img: d.img,
+      return Object.values(SHOP_ITEM_DEFS).filter(d => d.custom && d.vendor === 'main' && d.active !== false && wrGenderOk(d)).sort((a, b) => b.ts - a.ts).map(d => ({
+        id: d.id, cw: true, tag: CW_KINDS[d.kind].icon + ' ' + CW_KINDS[d.kind].name, name: d.name, price: shopPrice(d, d.days), cur: d.cur === 'gems' ? 'gems' : 'r', img: d.img || (d.design ? wrThumbURL(d) : ''),
         sub: '⏳ ' + d.days + ' يوم • ' + (d.delivery === 'open' ? 'بيتلبس فوراً ⚡' : '🔒 بيوصل ملابسي مقفول')
       }));
     }
@@ -17854,7 +19195,8 @@ const MYCAFE_PLACE = (() => {
       av.shirt = b.shirt; av.pants = b.pants; av.outfitStyle = b.outfitStyle; av.hatStyle = b.hatStyle;
     if (b.hairColor !== undefined) { av.hairStyle = b.hairStyle; av.hairColor = b.hairColor; }
       delete av.maskStyle; delete av.wigStyle; delete av.propStyle; CW_KEYS.forEach(k => { delete av[k]; });
-      const WK = ['outfit', 'hat', 'mask', 'wig', 'prop', 'glasses'];
+      if (typeof WRD !== 'undefined') WRD.KEYS.forEach(k => { delete av[k]; });
+      const WK = WEAR_ALL;
       WK.forEach(k => { const d = w[k] && SHOP_ITEM_DEFS[w[k]]; if (d && d.look) Object.assign(av, d.look); });
     if (w.wig) av.hatStyle = 'none';
       if (!WK.some(k => w[k])) player._outfitBackup = null;
@@ -17864,10 +19206,16 @@ const MYCAFE_PLACE = (() => {
       if (!player._outfitBackup) { const a = player.avatar; player._outfitBackup = { shirt: a.shirt, pants: a.pants, outfitStyle: a.outfitStyle, hatStyle: a.hatStyle, hairStyle: a.hairStyle, hairColor: a.hairColor }; }
       player._worn[d.kind] = player._worn[d.kind] === d.id ? null : d.id;
     if (player._worn[d.kind] && (d.kind === 'hat' || d.kind === 'wig')) player._worn[d.kind === 'hat' ? 'wig' : 'hat'] = null;
+    if (player._worn[d.kind]) {
+      const W = player._worn, k = d.kind;
+      if (k === 'set') { W.top = null; W.bottom = null; W.outfit = null; }
+      else if (k === 'top' || k === 'bottom') { W.set = null; W.outfit = null; }
+      else if (k === 'outfit') { W.set = null; W.top = null; W.bottom = null; }
+    }
       wearApply();
       return player._worn[d.kind] === d.id;
     }
-    function wearRemove(id) { const w = player._worn; if (!w) return; ['outfit', 'hat', 'mask', 'wig', 'prop', 'glasses'].forEach(k => { if (w[k] === id) w[k] = null; }); wearApply(); }
+    function wearRemove(id) { const w = player._worn; if (!w) return; WEAR_ALL.forEach(k => { if (w[k] === id) w[k] = null; }); wearApply(); }
 
     // ---------- المخزون: انتهاء المدة ----------
     function invLeftText(e) {
@@ -17884,7 +19232,7 @@ const MYCAFE_PLACE = (() => {
       gone.forEach(g => {
         const d = SHOP_ITEM_DEFS[g.id]; if (!d) return;
         if (d.kind === 'rod' && player.equippedItem === d.id) { player.equippedItem = null; fishCancel(); }
-        if (['outfit', 'hat', 'mask', 'wig', 'prop', 'glasses'].includes(d.kind)) wearRemove(d.id);
+        if (WEAR_ALL.includes(d.kind)) wearRemove(d.id);
         if (notify) showToast(`⏳ انتهت مدة ${d.name}! ممكن تشتريها تاني من ${(SHOP_VENDORS[shopVendorOf(d)] || SHOP_VENDORS.main).name}.`);
       });
       try { renderAvatarPreview(); } catch (e) { }
@@ -17895,12 +19243,19 @@ const MYCAFE_PLACE = (() => {
     // ---------- رسم المنتجات المصغّرة ----------
     function fshEnt(look, dir, baseOverride) {
       const ent = { ...player, equippedItem: null, isSitting: false, scale: 1, path: [], walkBlend: 0, dir: dir || 'SE', spotlight: false, isGhost: false };
-      ent.avatar = Object.assign({}, baseOverride || player.avatar); if (look) Object.assign(ent.avatar, look);
+      ent.avatar = Object.assign({}, baseOverride || player.avatar); if (look) { Object.assign(ent.avatar, look); wrPreviewFix(ent.avatar, look); }
       return ent;
     }
     function fshThumb(id, size) {
       const cv = document.createElement('canvas'); cv.width = size; cv.height = size; cv.className = 'fsh-ico';
       const d = SHOP_ITEM_DEFS[id], k = size / 64, c = cv.getContext('2d');
+      if (d && d.design) {
+        const a = player.avatar, gg = d.gender === 'girl' ? 'girl' : (d.gender === 'boy' ? 'boy' : (a.gender === 'girl' ? 'girl' : 'boy'));
+        const base = { gender: gg, skin: a.skin, hairStyle: 1, hairColor: gg === a.gender ? a.hairColor : '#1E1B18', shirt: '#94A3B8', pants: '#475569', outfitStyle: 'casual', hatStyle: 'none' };
+        const ent = fshEnt(d.look, 'SE', base);
+        try { ['hat', 'mask', 'glasses', 'hair'].includes(d.kind) ? drawCartoonCharacterNS(c, 32 * k, 132 * k, ent, 1.55 * k, 0) : drawCartoonCharacterNS(c, 32 * k, 62 * k, ent, .84 * k, 0); } catch (e) { }
+        return cv;
+      }
       if (d && d.custom) {
         const im = cwImg(id);
         if (im) { const s = Math.min(size / im.naturalWidth, size / im.naturalHeight) * .9; c.drawImage(im, (size - im.naturalWidth * s) / 2, (size - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); }
@@ -17931,14 +19286,14 @@ const MYCAFE_PLACE = (() => {
     function fshList() {
       const q = (document.getElementById('fshSearch').value || '').trim();
       const sort = document.getElementById('fshSort').value;
-      let a = Object.values(SHOP_ITEM_DEFS).filter(d => shopVendorOf(d) === FSH.vendor && d.tab === FSH.tab && d.active !== false && (!q || d.name.includes(q)));
+      let a = Object.values(SHOP_ITEM_DEFS).filter(d => shopVendorOf(d) === FSH.vendor && d.tab === FSH.tab && d.active !== false && wrGenderOk(d) && (!q || d.name.includes(q)));
       if (sort === 'price') a = a.slice().sort((x, y) => shopPrice(x, 1) - shopPrice(y, 1));
       return a;
     }
     function fshRender() {
       const V = SHOP_VENDORS[FSH.vendor];
       const cats = document.getElementById('fshCats'); cats.innerHTML = '';
-      const used = new Set(Object.values(SHOP_ITEM_DEFS).filter(d => d.custom && d.active !== false && shopVendorOf(d) === FSH.vendor).map(d => d.tab));
+      const used = new Set(Object.values(SHOP_ITEM_DEFS).filter(d => d.custom && d.active !== false && wrGenderOk(d) && shopVendorOf(d) === FSH.vendor).map(d => d.tab));
       const tabs = V.tabs.concat(CW_SLOTS.map(k => CW_KINDS[k]).filter(kd => used.has(kd.tab) && !V.tabs.some(tb => tb.id === kd.tab)).map(kd => ({ id: kd.tab, icon: kd.icon })));
       tabs.forEach(tb => {
         const b = document.createElement('button'); b.className = 'fsh-cat' + (tb.id === FSH.tab ? ' on' : ''); b.textContent = tb.icon;
@@ -18008,6 +19363,7 @@ const MYCAFE_PLACE = (() => {
     function shopDoBuy(d) {
       invPrune(false);
       if (d.active === false) { showToast('المنتج ده مش متاح دلوقتي'); return false; }
+      if (!wrGenderOk(d)) { showToast('القطعة دي مش مناسبة لنوع شخصيتك 🙈'); return false; }
       const days = d.days || 30, ex = invFind(d.id), price = shopPrice(d, days);
       if ((player[d.cur] || 0) < price) { showToast(d.cur === 'gems' ? '💎 الجواهر مش كفاية!' : '🪙 السنيل مش كفاية!'); return false; }
       player[d.cur] -= price;
