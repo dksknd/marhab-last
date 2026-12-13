@@ -1089,7 +1089,7 @@ const WSTORE = (function () {
     const sty = document.createElement('style'); sty.id = 'wsCss'; sty.textContent = CSS; document.head.appendChild(sty);
     root = document.createElement('div'); root.id = 'wsRoot'; root.style.display = 'none';
     root.innerHTML = `<div class="ws-wrap">
-      <div class="ws-top"><button class="ws-x" id="wsClose" title="إغلاق">✕</button><h1>🛍️ متجر اللبس الخارجي<small>للأدمن فقط — انشر اللبس في أي متجر داخل اللعبة وهيظهر للاعبين فوراً</small></h1><button class="ws-chip" id="wsSync">🔄 مزامنة مع اللعبة</button></div>
+      <div class="ws-top"><button class="ws-x" id="wsClose" title="إغلاق / خروج">✕</button><h1>🛍️ متجر اللبس الخارجي<small>للأدمن فقط — انشر اللبس في أي متجر داخل اللعبة وهيظهر للاعبين فوراً</small></h1><button class="ws-chip" id="wsSync">🔄 مزامنة مع اللعبة</button></div>
       <div class="ws-stats" id="wsStats"></div>
       <div class="ws-filters">
         <input id="wsQ" placeholder="🔍 ابحث بالاسم أو الكود (مثال: جينز، hoodie)…">
@@ -1103,7 +1103,7 @@ const WSTORE = (function () {
       <div id="wsGrid"></div><div class="ws-pager" id="wsPager"></div>
     </div><div id="wsBar" class="ws-bar" style="display:none"></div><div id="wsModalHost"></div>`;
     document.body.appendChild(root);
-    $('#wsClose').onclick = close;
+    $('#wsClose').onclick = () => { if (window.__WS_STANDALONE) window.__wsLogout(); else close(); };
     $('#wsSync').onclick = () => { toast('🔄 بنحدّث من السيرفر…'); cwLoad(() => { render(); toast('✅ اتحدّث'); }, true); };
     $('#wsQ').oninput = e => { st.q = e.target.value; st.page = 0; render(); };
     $('#wsSlot').onchange = e => { st.slot = e.target.value; st.page = 0; render(); };
@@ -1113,7 +1113,7 @@ const WSTORE = (function () {
     $('#wsVg').onclick = () => { st.view = 'grid'; render(); };
     $('#wsVl').onclick = () => { st.view = 'list'; render(); };
     $('#wsClr').onclick = () => { Object.assign(st, { q: '', slot: 'all', g: 'all', status: 'all', pairs: false, page: 0 }); $('#wsQ').value = ''; $('#wsSlot').value = 'all'; $('#wsG').value = 'all'; $('#wsSt').value = 'all'; render(); };
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && root && root.style.display !== 'none') { const mh = $('#wsModalHost'); if (mh.firstChild) closeModal(); else close(); } });
+    document.addEventListener('keydown', e => { if (window.__WS_STANDALONE && !(e.key === 'Escape' && $('#wsModalHost').firstChild)) return; if (e.key === 'Escape' && root && root.style.display !== 'none') { const mh = $('#wsModalHost'); if (mh.firstChild) closeModal(); else close(); } });
     if ('IntersectionObserver' in window) io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { const cv = en.target; io.unobserve(cv); const c = cv.__card; if (c) drawPrev(cv, c); } }), { root, rootMargin: '200px' });
   }
 
