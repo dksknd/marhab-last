@@ -4153,17 +4153,16 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
         c.translate(50, 46);
         c.rotate(-0.35);
         c.lineJoin = 'round';
-        const _hg = c.createLinearGradient(-5, 0, 5, 0);
-        _hg.addColorStop(0, '#5B21B6'); _hg.addColorStop(0.45, '#A855F7'); _hg.addColorStop(1, '#6D28D9');
-        c.fillStyle = _hg; c.strokeStyle = '#2E1065'; c.lineWidth = 2.5;
-        c.beginPath(); c.roundRect(-5, 6, 10, 34, 4); c.fill(); c.stroke();
-        c.strokeStyle = '#4B5563'; c.lineWidth = 3;
-        c.fillStyle = '#9CA3AF';
-        c.beginPath(); c.moveTo(20, -20); c.lineTo(30, -30); c.lineTo(30, -2); c.lineTo(20, 8); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = '#FFFFFF';
-        c.beginPath(); c.moveTo(-26, -20); c.lineTo(-16, -30); c.lineTo(30, -30); c.lineTo(20, -20); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = '#E5E7EB';
-        c.beginPath(); c.roundRect(-26, -20, 46, 28, 3); c.fill(); c.stroke();
+        const _hg = c.createLinearGradient(-4, 0, 4, 0);
+        _hg.addColorStop(0, '#4C1D95'); _hg.addColorStop(0.5, '#9B5CF6'); _hg.addColorStop(1, '#5B21B6');
+        c.fillStyle = _hg; c.strokeStyle = '#2E1065'; c.lineWidth = 2.2;
+        c.beginPath(); c.roundRect(-4, 4, 8, 36, 3); c.fill(); c.stroke();
+        c.save(); c.shadowColor = 'rgba(70,225,235,.9)'; c.shadowBlur = 8; c.strokeStyle = 'rgba(120,235,240,.95)'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(-26, -18); c.lineTo(-16, -30); c.lineTo(24, -30); c.lineTo(28, -24); c.lineTo(28, -6); c.lineTo(16, 4); c.lineTo(-26, 4); c.closePath(); c.stroke(); c.restore();
+        c.strokeStyle = '#8A9099'; c.lineWidth = 1.6;
+        c.fillStyle = '#E4E7EB'; c.beginPath(); c.moveTo(14, -18); c.lineTo(26, -30); c.lineTo(28, -24); c.lineTo(28, -6); c.lineTo(14, 4); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#F4F6F8'; c.beginPath(); c.moveTo(-26, -18); c.lineTo(-16, -30); c.lineTo(24, -30); c.lineTo(14, -18); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#CDD1D7'; c.beginPath(); c.roundRect(-26, -18, 40, 22, 2); c.fill(); c.stroke();
         c.restore();
       } else if (theme.icon === 'newspaper') {
         c.save();
@@ -4280,7 +4279,12 @@ function horseStyleOf(id) { return id === 'guard_horse' ? 'guard' : id === 'knig
 function drawFirstMonthHorse(c) {   // نفس إحداثيات الصورة المرجعية (1200×1200) زي باقي الأحصنة
   const im = FIRST_HORSE_IMG; if (!im.complete || !im.naturalWidth) return;
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  c.drawImage(im, 349.5, 38.7, 644, 769);
+  // وصلة العصاية تحت الدرع (بنفس ميل عصاية باقي الأحصنة) عشان متبقاش سايبة
+  c.lineCap = 'round';
+  c.strokeStyle = '#3A1409'; c.lineWidth = 27; c.beginPath(); c.moveTo(452, 674); c.lineTo(376, 731); c.stroke();
+  c.strokeStyle = '#9A5329'; c.lineWidth = 19; c.beginPath(); c.moveTo(452, 674); c.lineTo(376, 731); c.stroke();
+  // نفس مساحة وموضع باقي الأحصنة بالظبط (x 388→1015 ، y 151→905)
+  c.drawImage(im, 388, 151, 627, 754);
   c.restore();
 }
 // حصان الحارس: نفس تصميم صورة الحارس (أصفر/أسود مدرّع) بوقفة ومسكة حصان المراقب من الجنب
@@ -4590,75 +4594,79 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         drawSegway(c, itemId, 0.894, -0.447, false, time, 'under', 0);
         drawSegway(c, itemId, 0.894, -0.447, false, time, 'bar', 0);
       } else if (itemId === 'admin_hammer') {
-        // 🔨 مطرقة الأدمن الجديدة: راس مكعب فضي/أبيض + إيد بنفسجي + كهربا وبرق حواليها (نفس المسكة والمقاس)
+        // 🔨 مطرقة الأدمن (زي الصورة): راس فضي مكعب ليه إطار سماوي منوّر + إيد بنفسجي رفيع — والكهربا بتطلع على دفعات
         const swing = Math.sin(time * 5) * 0.12;
         c.rotate(-0.35 + swing);
         c.lineJoin = 'round'; c.lineCap = 'round';
-        // الإيد البنفسجي
-        const hg = c.createLinearGradient(-3.5, 0, 3.5, 0);
-        hg.addColorStop(0, '#5B21B6'); hg.addColorStop(0.45, '#A855F7'); hg.addColorStop(1, '#6D28D9');
-        c.fillStyle = hg; c.strokeStyle = '#2E1065'; c.lineWidth = 1.2;
-        c.beginPath(); c.roundRect(-3.5, 2, 7, 26, 3); c.fill(); c.stroke();
-        c.strokeStyle = '#DDD6FE'; c.lineWidth = 1.1;
-        c.beginPath();
-        c.moveTo(-3.5, 9); c.lineTo(3.5, 11);
-        c.moveTo(-3.5, 15); c.lineTo(3.5, 17);
-        c.moveTo(-3.5, 21); c.lineTo(3.5, 23);
-        c.stroke();
-        c.fillStyle = '#C4B5FD'; c.strokeStyle = '#2E1065'; c.lineWidth = 1;
-        c.beginPath(); c.arc(0, 28.5, 3.2, 0, Math.PI * 2); c.fill(); c.stroke();
-        // الراس المكعب (وش أمامي + وش علوي + وش جانبي)
-        c.strokeStyle = '#4B5563'; c.lineWidth = 1.6;
-        c.fillStyle = '#9CA3AF';   // الجنب
-        c.beginPath(); c.moveTo(14, -15); c.lineTo(20, -21); c.lineTo(20, -3); c.lineTo(14, 4); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = '#FFFFFF';   // الوش العلوي
-        c.beginPath(); c.moveTo(-18, -15); c.lineTo(-12, -21); c.lineTo(20, -21); c.lineTo(14, -15); c.closePath(); c.fill(); c.stroke();
-        const fg = c.createLinearGradient(0, -15, 0, 4);
-        fg.addColorStop(0, '#F8FAFC'); fg.addColorStop(1, '#C3C8D1');
-        c.fillStyle = fg;          // الوش الأمامي
-        c.beginPath(); c.roundRect(-18, -15, 32, 19, 2); c.fill(); c.stroke();
-        c.strokeStyle = 'rgba(100,116,139,.55)'; c.lineWidth = 1;
-        c.beginPath(); c.moveTo(-14, -9); c.lineTo(10, -9); c.moveTo(-14, -2); c.lineTo(10, -2); c.stroke();
-        c.fillStyle = '#E2E8F0';
-        [[-15, -12], [11, -12], [-15, 1], [11, 1]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 0.9, 0, Math.PI * 2); c.fill(); });
-        // ⚡ كهربا وبرق: هالة + صواعق متقطعة حوالين الراس والإيد
-        try {
-          const tt = time || 0, slot = Math.floor(tt * 14);
-          const rnd = (n) => { const q = Math.sin((slot * 12.9898 + n * 78.233)) * 43758.5453; return q - Math.floor(q); };
-          c.save();
-          c.lineCap = 'round'; c.lineJoin = 'round';
-          const pulse = 0.6 + 0.3 * Math.sin(tt * 18);
-          const gl = c.createRadialGradient(0, -8, 3, 0, -8, 34);
-          gl.addColorStop(0, 'rgba(224,242,254,' + (0.55 * pulse) + ')');
-          gl.addColorStop(0.5, 'rgba(147,197,253,' + (0.28 * pulse) + ')');
-          gl.addColorStop(1, 'rgba(129,140,248,0)');
-          c.fillStyle = gl; c.beginPath(); c.arc(0, -8, 34, 0, Math.PI * 2); c.fill();
-          const bolts = 7;
-          for (let k = 0; k < bolts; k++) {
-            if (rnd(k + 40) < 0.2) continue;
-            const ang = (k / bolts) * Math.PI * 2 + rnd(k) * 1.0 + tt * 0.7;
-            const len = 14 + rnd(k + 10) * 18;
-            let x = Math.cos(ang) * 16, y = -8 + Math.sin(ang) * 11;
-            const pts = [[x, y]];
-            const segs = 4;
-            for (let q = 1; q <= segs; q++) {
-              const kk = q / segs;
-              x = Math.cos(ang) * (16 + len * kk) + (rnd(k * 7 + q) - 0.5) * 10;
-              y = -8 + Math.sin(ang) * (11 + len * kk * 0.85) + (rnd(k * 11 + q) - 0.5) * 10;
-              pts.push([x, y]);
+        const tt = time || 0;
+        const CYC = 2.8, ph = ((tt % CYC) + CYC) % CYC;
+        const burst = ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;     // 0 = مفيش كهربا ، 1 = ذروة الصاعقة
+        // الإيد البنفسجي (رفيع)
+        const hg = c.createLinearGradient(-2.6, 0, 2.6, 0);
+        hg.addColorStop(0, '#4C1D95'); hg.addColorStop(0.5, '#9B5CF6'); hg.addColorStop(1, '#5B21B6');
+        c.fillStyle = hg; c.strokeStyle = '#2E1065'; c.lineWidth = 1.1;
+        c.beginPath(); c.roundRect(-2.7, 1, 5.4, 27, 2.4); c.fill(); c.stroke();
+        c.fillStyle = '#C4B5FD'; c.strokeStyle = '#2E1065'; c.lineWidth = 0.9;
+        c.beginPath(); c.arc(0, 28.6, 2.7, 0, Math.PI * 2); c.fill(); c.stroke();
+        // الراس
+        c.save();
+        c.translate(-2, 0);
+        const P = (pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); };
+        const hull = [[-24, -17], [-14, -29], [20, -29], [24, -24], [24, -7], [13, 3], [-24, 3]];
+        // إطار سماوي منوّر حوالين الراس (دايماً خفيف، وبيقوى وقت الصاعقة)
+        c.save();
+        c.shadowColor = 'rgba(70,225,235,' + (0.55 + 0.45 * burst) + ')'; c.shadowBlur = 5 + 9 * burst;
+        c.strokeStyle = 'rgba(120,235,240,' + (0.7 + 0.3 * burst) + ')'; c.lineWidth = 3.4;
+        P(hull); c.stroke();
+        c.restore();
+        // الوش الجانبي اليمين (فاتح بخطوط رأسية)
+        c.fillStyle = '#E4E7EB'; c.strokeStyle = '#8A9099'; c.lineWidth = 1;
+        P([[12, -17], [22, -28], [23, -22], [23, -8], [12, 3]]); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(120,128,140,.7)'; c.lineWidth = 1;
+        c.beginPath(); for (let g = 0; g < 3; g++) { const gx = 14.5 + g * 3; c.moveTo(gx, -16 + g * -1.5); c.lineTo(gx, 1 - g * 1.4); } c.stroke();
+        // الوش العلوي
+        c.fillStyle = '#F4F6F8'; c.strokeStyle = '#8A9099'; c.lineWidth = 1;
+        P([[-24, -17], [-14, -29], [20, -29], [12, -17]]); c.fill(); c.stroke();
+        // النتوء اللي فوق
+        c.fillStyle = '#D4D8DE';
+        c.beginPath(); c.roundRect(-11, -30.5, 12, 4.5, 2); c.fill(); c.stroke();
+        // الوش الأمامي
+        const fg = c.createLinearGradient(-24, 0, 12, 0);
+        fg.addColorStop(0, '#B9BEC6'); fg.addColorStop(0.5, '#D6D9DE'); fg.addColorStop(1, '#C3C7CE');
+        c.fillStyle = fg; c.strokeStyle = '#8A9099'; c.lineWidth = 1;
+        c.beginPath(); c.roundRect(-24, -17, 36, 20, 1.5); c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.1;
+        c.beginPath(); c.moveTo(-21, -14); c.lineTo(9, -14); c.stroke();
+        c.restore();
+        // ⚡ الكهربا: بتظهر لحظات قصيرة وتختفي، وبعدين ترجع تاني
+        if (burst > 0.02) {
+          try {
+            const slot = Math.floor(tt * 16);
+            const rnd = (n) => { const q = Math.sin((slot * 12.9898 + n * 78.233)) * 43758.5453; return q - Math.floor(q); };
+            c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+            c.globalAlpha = Math.min(1, burst * 1.4);
+            const gl = c.createRadialGradient(-2, -13, 4, -2, -13, 36);
+            gl.addColorStop(0, 'rgba(224,250,255,' + (0.45 * burst) + ')'); gl.addColorStop(1, 'rgba(100,220,235,0)');
+            c.fillStyle = gl; c.beginPath(); c.arc(-2, -13, 36, 0, Math.PI * 2); c.fill();
+            const bolts = 5;
+            for (let k = 0; k < bolts; k++) {
+              if (rnd(k + 40) < 0.25) continue;
+              const ang = (k / bolts) * Math.PI * 2 + rnd(k) * 1.2;
+              const len = 10 + rnd(k + 10) * 14;
+              let x = -2 + Math.cos(ang) * 22, y = -13 + Math.sin(ang) * 16;
+              const pts = [[x, y]];
+              for (let q = 1; q <= 3; q++) {
+                const kk = q / 3;
+                pts.push([-2 + Math.cos(ang) * (22 + len * kk) + (rnd(k * 7 + q) - 0.5) * 8, -13 + Math.sin(ang) * (16 + len * kk * 0.85) + (rnd(k * 11 + q) - 0.5) * 8]);
+              }
+              const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let p = 1; p < pts.length; p++) c.lineTo(pts[p][0], pts[p][1]); };
+              c.strokeStyle = 'rgba(70,225,235,.65)'; c.lineWidth = 3.2; path(); c.stroke();
+              c.strokeStyle = '#E6FDFF'; c.lineWidth = 1.4; path(); c.stroke();
+              c.strokeStyle = '#FFFFFF'; c.lineWidth = 0.6; path(); c.stroke();
             }
-            const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let p = 1; p < pts.length; p++) c.lineTo(pts[p][0], pts[p][1]); };
-            c.strokeStyle = 'rgba(96,165,250,.6)'; c.lineWidth = 3.6; path(); c.stroke();
-            c.strokeStyle = '#E0F2FE'; c.lineWidth = 1.6; path(); c.stroke();
-            c.strokeStyle = '#FFFFFF'; c.lineWidth = 0.7; path(); c.stroke();
-          }
-          // شرارات بتجري على الإيد
-          for (let q = 0; q < 2; q++) {
-            const sy = 4 + (((tt * 40) + q * 11) % 24);
-            c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc((rnd(77 + q) - 0.5) * 6, sy, 1.3, 0, Math.PI * 2); c.fill();
-          }
-          c.restore();
-        } catch (e) { }
+            c.restore();
+          } catch (e) { }
+        }
 
       } else if (itemId === 'painter_brush') {
         c.rotate(window.__heldEnt ? 0.5 : 0.4);
