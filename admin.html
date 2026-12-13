@@ -164,7 +164,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1p
 
     <div class="card"><h3>📦 حزمة وظيفة كاملة</h3>
       <div class="row"><label class="fl"><span class="mut">الوظيفة</span><select id="jbR"></select></label>
-        <label class="fl" id="jbTW"><span class="mut" id="jbTL">درجة الأدوات</span><select id="jbT"><option value="normal">⚪ عادي</option><option value="special">⭐ مميز</option></select></label></div>
+        <label class="fl" id="jbTW"><span class="mut" id="jbTL">درجة الأدوات</span><select id="jbT"><option value="normal">⚪ عادي</option><option value="special">⭐ مميز</option><option value="first">🌙 أول شهر</option></select></label></div>
       <p class="mut" id="jbInfo"></p>
       <div class="row" style="margin-top:8px"><button class="ok" onclick="jbBundle(1)">🎁 منح الحزمة</button><button class="dng" onclick="jbBundle(0)">🧹 سحب الحزمة</button></div></div>
 
@@ -544,7 +544,7 @@ const CAT={role:['🎭 رتبة',[['mod','🛡️ مراقب'],['guard','🦺 ح
  jobcard:['🪪 بطايق الوظايف (البطاقة بس)',[['mod','🛡️ بطاقة المراقب'],['guard','🦺 بطاقة الحارس'],['photo','📸 بطاقة المصور'],['director','🎬 بطاقة المخرج'],['guide','🧭 بطاقة المرشد'],['press','📰 بطاقة الصحفي'],['painter','🎨 بطاقة الرسام'],['actor','🎭 بطاقة الممثل']]],
  store:['🏅 شارات/بطاقات/باكيتات',[['st_silver_card','بطاقة الفضية'],['st_gold_card','بطاقة الذهبية'],['st_diamond_card','بطاقة الماسية'],['st_elite_card','بطاقة النخبة'],['st_marhabx_card','بطاقة MarhabX'],['st_captain_card','بطاقة القبطان'],['st_bf_2025','شارة الجمعة 2025'],['st_bf_2026','شارة الجمعة 2026'],['st_ny_2026','شارة العام الجديد 2026'],['st_gold_lvl1','شارة الدهب مستوى 1'],['st_heart','ملصق القلب'],['st_summer_sticker','ملصق الصيف'],['st_adm_mod','🖼️ بروفايل المراقب'],['st_adm_lens','🖼️ بروفايل المصور'],['st_adm_director','🖼️ بروفايل المخرج'],['st_adm_guide','🖼️ بروفايل المرشد'],['st_adm_press','🖼️ بروفايل الصحفي'],['st_adm_brush','🖼️ بروفايل الرسام'],['st_adm_actor','🖼️ بروفايل الممثل'],['st_pack_silver','باكيت فضي'],['st_pack_gold','باكيت ذهبي'],['st_pack_diamond','باكيت ماسي'],['st_pack_summer','باكيت الصيف'],['st_pack_pumpkin','باكيت اليقطين'],['st_pack_skull','باكيت الجمجمة']]],
  shop:['👕 متجر الصياد والأزياء',SHOP],
- item:['🎒 أدوات الوظايف',[['knight_horse_normal','حصان الفارس العادي'],['knight_horse_special','حصان الفارس المميز'],['guide_ginger_silver','الجنجر الفضي'],['guide_ginger_red','الجنجر الأحمر'],['director_camera','كاميرا المخرج'],['photo_camera','📸 كاميرا المصور'],['press_camera','كاميرا الصحفي'],['press_camera_special','كاميرا الصحفي المميز'],['painter_brush','🎨 فرشاة الرسام']]],
+ item:['🎒 أدوات الوظايف',[['knight_horse_normal','حصان الفارس العادي'],['knight_horse_special','حصان الفارس المميز'],['knight_horse_first','🌙 حصان أول شهر'],['guide_ginger_silver','الجنجر الفضي'],['guide_ginger_red','الجنجر الأحمر'],['director_camera','كاميرا المخرج'],['photo_camera','📸 كاميرا المصور'],['press_camera','كاميرا الصحفي'],['press_camera_special','كاميرا الصحفي المميز'],['painter_brush','🎨 فرشاة الرسام']]],
  card:['🎴 بطاقات الهمس',[['silver','البطاقة الفضية'],['diamond','البطاقة الماسية'],['gold','البطاقة الذهبية'],['elite','بطاقة النخبة'],['marhabx','بطاقة MarhabX'],['captain','بطاقة القبطان']]],
  venue:['☕ مقاهي',[['cafe_jada1','مقهى جادة 1 (موقف مقهى بوس)']]],
  gems:['💎 جواهر',[['','جواهر']]],coins:['🪙 سنيل',[['','سنيل']]]};
@@ -617,7 +617,7 @@ const JB_PARTS={
  card:['🪪 البطايق بس',JB_ROLES.map(r=>['jobcard',r[0],r[1]+' بطاقة '+r[2]+' (بس)'])],
  badge:['🏅 شارات مميز الوظيفة بس',JB_ROLES.filter(r=>r[0]!=='actor'&&r[0]!=='guard').map(r=>['jobbadge',r[0],r[1]+' شارة '+r[2]+' (بس)'])],
  theme:['🖼️ البروفايلات',JB_ROLES.filter(r=>r[0]!=='guard').map(r=>['store',JB_THEME[r[0]],r[1]+' بروفايل '+r[2]])],
- horse:['🐎 الأحصنة',[['item','guard_horse','🦺 حصان الحارس'],['item','knight_horse_normal','🐎 حصان الفارس العادي'],['item','knight_horse_special','🦄 حصان الفارس المميز']]],
+ horse:['🐎 الأحصنة',[['item','guard_horse','🦺 حصان الحارس'],['item','knight_horse_normal','🐎 حصان الفارس العادي'],['item','knight_horse_special','🦄 حصان الفارس المميز'],['item','knight_horse_first','🌙 حصان أول شهر']]],
  ginger:['🛴 الجنجرات',[['item','guide_ginger_silver','🛴 الجنجر الفضي'],['item','guide_ginger_red','🔥 الجنجر الأحمر']]],
  cam:['📷 الكاميرات',[['item','photo_camera','📸 كاميرا المصور'],['item','director_camera','🎥 كاميرا المخرج'],['item','press_camera','📷 كاميرا الصحفي'],['item','press_camera_special','💎 كاميرا الصحفي المميز']]],
  other:['🧰 أدوات تانية',[['item','guide_flag','🚩 علم المرشد'],['item','painter_brush','🖌️ فرشاة الرسام']]]};
@@ -641,11 +641,11 @@ async function jbSend(act,kind,id,tier,label){
  if(ok===false){led=led.filter(e=>e.ets!==ets);try{localStorage.setItem('jb_led_'+u,JSON.stringify(led))}catch(e){}jbLogPaint();return}
  L((act==='give'?'منح ':'سحب ')+label+' — '+jbWho(u));jbLogPaint()}
 function jbBundle(add){const k=$('jbR').value,r=JB_ROLES.find(x=>x[0]===k);if(!r)return;
- return jbSend(add?'give':'take','bundle',k,r[4]?$('jbT').value:'normal','حزمة '+r[1]+' '+r[2]+(add&&r[4]?($('jbT').value==='special'?' (مميز)':' (عادي)'):''))}
+ return jbSend(add?'give':'take','bundle',k,r[4]?$('jbT').value:'normal','حزمة '+r[1]+' '+r[2]+(add&&r[4]?($('jbT').value==='special'?' (مميز)':$('jbT').value==='first'?' (أول شهر 🌙)':' (عادي)'):''))}
 function jbPart(add,kind,id,label){return jbSend(add?'give':'take',kind,id,'none',label)}
 function jbPaintInfo(){const r=JB_ROLES.find(x=>x[0]===$('jbR').value)||JB_ROLES[0];
- $('jbTW').classList.toggle('hide',!r[4]);if(r[4])$('jbTL').textContent='درجة الأدوات — '+r[4];
- $('jbInfo').textContent='الحزمة بتضم: '+r[3]+(r[4]?'. العادي والمميز مبينزلوش مع بعض — الدرجة اللي تختارها بس.':'.');
+ $('jbTW').classList.toggle('hide',!r[4]);{const fo=$('jbT').querySelector('option[value=first]');if(fo){fo.hidden=fo.disabled=(r[0]!=='mod');if(r[0]!=='mod'&&$('jbT').value==='first')$('jbT').value='normal'}}if(r[4])$('jbTL').textContent='درجة الأدوات — '+r[4];
+ $('jbInfo').textContent='الحزمة بتضم: '+r[3]+(r[4]?'. العادي والمميز'+(r[0]==='mod'?' وأول شهر':'')+' مبينزلوش مع بعض — الدرجة اللي تختارها بس.':'.');
   if(JB_CARD_IMG[r[0]])$('jbInfo').insertAdjacentHTML('afterbegin','<img src="'+JB_CARD_IMG[r[0]]+'" alt="" style="width:44px;height:44px;vertical-align:middle;margin-inline-end:8px">')}
 function jbPaintGrid(){document.querySelectorAll('#jbCh button').forEach(b=>b.classList.toggle('on',b.dataset.c===jbCat));
  const g=$('jbG');g.innerHTML='';JB_PARTS[jbCat][1].forEach(([kind,id,name])=>{const d=document.createElement('div');d.className='jit';
