@@ -939,8 +939,9 @@
         if (!Number.isInteger(price) || price < 1) throw { code: 'bad_item' };
         if ((Number(save[key]) || 0) < price) throw { code: 'no_funds', coins: save.coins, gems: save.gems };
         save[key] = Math.floor(Number(save[key])) - price;
-        if (exIt) { exIt.qty = Math.min(100000, (Number(exIt.qty) || 1) + 1); exIt.t = Date.now(); }
+        if (exIt) { exIt.t = Date.now(); }
         else ext.items.unshift({ id: String(item.id).slice(0, 40), cat: item.cat, name: String(item.name).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, 40) || 'منتج', img: '', t: Date.now(), qty: 1, locked: item.delivery === 'locked' });   // الصورة بتتجاب من كتالوج المتجر (مفيش حد للمشتريات)
+        if (item.cat === 'cards') { const cur0 = ext.items.find(x => x && x.id === item.id); cur0.exp = Math.max(Date.now(), Number(cur0.exp) || 0) + 30 * 24 * 60 * 60 * 1000; }   // نفس البطاقة ومدتها تزيد 30 يوم
         ext.tx.push(txId); ext.tx = ext.tx.slice(-80);
         o.marhab_save_v1 = JSON.stringify(save);
         o.marhab_ext_owned_v1 = JSON.stringify(ext);

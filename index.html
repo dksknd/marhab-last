@@ -1938,6 +1938,10 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
 .bagslot .bs-bar{position:absolute;left:3px;right:3px;bottom:11px;height:4px;border-radius:3px;background:#d9c9a3;overflow:hidden}
 .bagslot .bs-bar i{display:block;height:100%;background:#e11d1d}
 .bagslot img{width:100%;height:100%;max-width:44px;max-height:44px;object-fit:contain;display:block}
+.bag-body.cards-mode{max-height:62vh;overflow-y:auto}
+.bagslot.bag-card{padding:2px}
+.bagslot.bag-card img{max-width:none;max-height:none;width:100%;height:100%}
+.bagslot.bag-card .bs-n{display:none}
 .bagslot.locked{background:#efeadb;border-color:#c9bb8e}
 .bagslot.locked canvas,.bagslot.locked img{filter:grayscale(1) brightness(.72)}
 .bagslot.locked::before{content:"🔒";position:absolute;top:1px;left:3px;font-size:11px;line-height:1;z-index:2}
@@ -2673,6 +2677,7 @@ window.__LS={WL:WL,uid:uid,get:function(x){return g.call(localStorage,x)},set:fu
       <div class="bag-foot">
         <input id="bagSearch" class="bag-find" type="text" placeholder="ابحث" autocomplete="off" oninput="bagSetQuery(this.value)">
         <div class="bag-tools">
+          <button type="button" class="bag-tool" data-f="card" onclick="bagSetFilter('card')" title="بطايقي">🎴</button>
           <button type="button" class="bag-tool" data-f="job" onclick="bagSetFilter('job')" title="أدوات الوظائف">🛠️</button>
           <button type="button" class="bag-tool" data-f="temp" onclick="bagSetFilter('temp')" title="مشترياتي المؤقتة">⏳</button>
           <button type="button" class="bag-tool" data-f="pack" onclick="bagSetFilter('pack')" title="الباكيتات">📦</button>
@@ -6158,14 +6163,17 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
       if (!grid) return;
       gtHide();
       let list = _bagEntries.filter(e => (bagFilter === 'all' || e.cat === bagFilter) && (!bagQuery || String(e.name).indexOf(bagQuery) !== -1));
-      const pages = Math.max(1, Math.ceil(list.length / BAG_PER_PAGE));
+      const cardsMode = bagFilter === 'card';   // البطايق: صفوف 5 بتزيد بالطول من غير صفحات
+      const PER = cardsMode ? Math.max(5, Math.ceil(list.length / 5) * 5) : BAG_PER_PAGE;
+      const pages = cardsMode ? 1 : Math.max(1, Math.ceil(list.length / BAG_PER_PAGE));
       bagPage = Math.min(Math.max(0, bagPage), pages - 1);
-      const slice = list.slice(bagPage * BAG_PER_PAGE, (bagPage + 1) * BAG_PER_PAGE);
+      const slice = list.slice(bagPage * PER, (bagPage + 1) * PER);
+      const bb = document.querySelector('#itemsBagModal .bag-body'); if (bb) bb.classList.toggle('cards-mode', cardsMode);
       grid.innerHTML = '';
       slice.forEach(e => {
         const b = document.createElement('button'); b.type = 'button';
-        b.className = 'bagslot' + (e.on ? ' on' : '') + (e.locked ? ' locked' : '');
-        b.onclick = function (ev) { try { e.click.call(this, ev); } finally { bagCloseNow(); } };
+        b.className = 'bagslot' + (e.cat === 'card' ? ' bag-card' : '') + (e.on ? ' on' : '') + (e.locked ? ' locked' : '');
+        b.onclick = function (ev) { try { e.click.call(this, ev); } finally { if (!e.keep) bagCloseNow(); } };
         gtAttach(b, () => ({ title: e.name, sub: e.expiresAt ? '' : e.sub, desc: e.desc, expiresAt: e.expiresAt }));
         const th = e.thumb(); if (th) b.appendChild(th);
         const n = document.createElement('span'); n.className = 'bs-n'; n.textContent = e.name; b.appendChild(n);
@@ -6177,7 +6185,7 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         }
         grid.appendChild(b);
       });
-      for (let i = slice.length; i < BAG_PER_PAGE; i++) { const d = document.createElement('div'); d.className = 'bagslot empty'; grid.appendChild(d); }
+      for (let i = slice.length; i < PER; i++) { const d = document.createElement('div'); d.className = 'bagslot empty'; grid.appendChild(d); }
       document.getElementById('bagPageLbl').textContent = (bagPage + 1) + ' / ' + pages;
       document.getElementById('bagPrev').disabled = bagPage <= 0;
       document.getElementById('bagNext').disabled = bagPage >= pages - 1;
@@ -6200,6 +6208,13 @@ function drawStickHorseStickImg(c) { // العصاية بنفس شكل المر�
         });
       });
 
+      // 🎴 كل البطايق (همس + وظايف + بطايق المتجر) بنفس شكل البروفايل — المدة بتظهر هنا بلمس البطاقة
+      try {
+        pfItems(player).filter(it => !it.sticker).forEach(it => bagMakeEntry({
+          cat: 'card', name: it.title, desc: it.desc, expiresAt: it.expiresAt || 0, keep: true, click: () => { },
+          thumb: () => { const im = document.createElement('img'); im.alt = it.title; if (it.raw) trimTile(it.img, u => { im.src = u; }); else fitTile(it.img, u => trimTile(u, v => { im.src = v; })); return im; }
+        }));
+      } catch (e) { }
       if (typeof renderOwnedBagItems === 'function') renderOwnedBagItems(_bagEntries);
       try { StoreGrants.renderBagPacks(_bagEntries); } catch (e) { }
       try { StoreGrants.renderBagStore(_bagEntries); } catch (e) { }
@@ -14495,6 +14510,9 @@ function drawFountain(time) {
       const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, n);
       const PH = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="46" font-size="40" text-anchor="middle">🎁</text></svg>');
       const themeKey = id => 'x_' + String(id).replace(/\W/g, '').slice(-14);
+      const CARD_MS = 30 * 24 * 60 * 60 * 1000;
+      const cardExtend = exp => Math.max(Date.now(), Number(exp) || 0) + CARD_MS;   // كل شراء بيزود 30 يوم على نفس البطاقة
+      const cardLive = x => x.cat !== 'cards' || !x.exp || x.exp > Date.now();
       const wal = () => ({ coins: Math.floor(player.coins || 0), gems: Math.floor(player.gems || 0) });
 
       function load() {
@@ -14502,7 +14520,7 @@ function drawFountain(time) {
           const o = JSON.parse(localStorage.getItem(KEY) || 'null');
           if (o && Array.isArray(o.items)) {
             data.items = o.items.filter(x => x && /^[\w-]{1,40}$/.test(String(x.id)) && CATS[x.cat]).slice(0, MAX_ITEMS)
-              .map(x => ({ id: String(x.id), cat: x.cat, name: clean(x.name, 40), img: (typeof x.img === 'string' && x.img.indexOf('data:image/') === 0) ? x.img : '', t: Number(x.t) || 0, qty: Math.max(1, Math.min(MAX_QTY, Math.floor(Number(x.qty)) || 1)), locked: !!x.locked }));
+              .map(x => ({ id: String(x.id), cat: x.cat, name: clean(x.name, 40), img: (typeof x.img === 'string' && x.img.indexOf('data:image/') === 0) ? x.img : '', t: Number(x.t) || 0, qty: Math.max(1, Math.min(MAX_QTY, Math.floor(Number(x.qty)) || 1)), locked: !!x.locked, exp: Number(x.exp) || 0 }));
             data.tx = Array.isArray(o.tx) ? o.tx.filter(t => typeof t === 'string').slice(-MAX_TX) : [];
           }
         } catch (e) { }
@@ -14571,11 +14589,12 @@ function drawFountain(time) {
           if ((player[cur] || 0) < price) return fail(p, src, 'no_funds');
           if (typeof p.imageUrl === 'string' && p.imageUrl.indexOf('data:image/') === 0 && p.imageUrl.length <= 700000) remoteCache[id] = { name: name, cat: cat, img: p.imageUrl };   // نفس صورة الشوب بالظبط
           player[cur] -= price;
-          const exI = data.items.find(x => x.id === id); const prevQ = exI ? (exI.qty || 1) : 0;
+          const exI = data.items.find(x => x.id === id); const prevQ = exI ? (exI.qty || 1) : 0, prevExp = exI ? exI.exp : 0;
           const it = exI || { id: id, cat: cat, name: name, img: img, t: Date.now(), qty: 1, locked: cat === 'packs' && p.delivery === 'locked' };
-          if (exI) { exI.qty = Math.min(MAX_QTY, prevQ + 1); exI.t = Date.now(); } else data.items.unshift(it);
+          if (exI) { exI.t = Date.now(); } else data.items.unshift(it);
+          if (cat === 'cards') it.exp = cardExtend(prevExp);
           data.tx.push(p.txId); data.tx = data.tx.slice(-MAX_TX);
-          if (!persist()) { player[cur] += price; if (exI) exI.qty = prevQ; else data.items.shift(); data.tx.pop(); return fail(p, src, 'storage'); }
+          if (!persist()) { player[cur] += price; if (exI) exI.exp = prevExp; else data.items.shift(); data.tx.pop(); return fail(p, src, 'storage'); }
           if (cat === 'profiles' && !it.locked) registerTheme(it);
           try { updateHud(); SoundFX.playWin(); } catch (e) { }
           showToast('🛍️ اشتريت: ' + name + (it.qty > 1 ? ' ×' + it.qty : '') + (cat === 'packs' ? ' 📦 — امسكه في إيدك من الحقيبة 🎒' : ''));
@@ -14596,7 +14615,7 @@ function drawFountain(time) {
       // عناصر البروفايل (للاعب نفسه بس)
       // مشتريات اللاعبين التانيين: بنبعت أرقام المنتجات بس (xo)، والصور بتتجاب من كتالوج Firestore المشترك
       const remoteCache = {};   // id → undefined | 'loading' | {name,cat,img} | false
-      const ids = () => data.items.filter(x => !x.locked && (x.cat === 'cards' || x.cat === 'badges' || x.cat === 'stickers')).slice(0, 30).map(x => x.id);
+      const ids = () => data.items.filter(x => !x.locked && cardLive(x) && (x.cat === 'cards' || x.cat === 'badges' || x.cat === 'stickers')).slice(0, 30).map(x => x.id);
       const cleanIds = a => Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x)).slice(0, 30) : [];
       function fetchRemote(id, ent) {
         remoteCache[id] = 'loading';
@@ -14612,7 +14631,7 @@ function drawFountain(time) {
       }
       function hasCard(ent) {
         if (!ent) return false;
-        if (ent.id === 'player') return data.items.some(x => !x.locked && x.cat === 'cards');
+        if (ent.id === 'player') return data.items.some(x => !x.locked && x.cat === 'cards' && cardLive(x));
         return (Array.isArray(ent.xo) ? ent.xo : []).some(id => {
           const c = remoteCache[id];
           if (c === undefined) { fetchRemote(id, ent); return false; }
@@ -14624,8 +14643,8 @@ function drawFountain(time) {
       function tiles(ent, cats) {
         if (!ent) return [];
         if (ent.id === 'player') {
-          return data.items.filter(x => !x.locked && cats.includes(x.cat)).map(x => ({
-            key: 'x_' + x.id, cat: x.cat, img: imgOf(x) || PH, raw: true, title: x.name, desc: tileDesc(x.cat)
+          return data.items.filter(x => !x.locked && cats.includes(x.cat) && cardLive(x)).map(x => ({
+            key: 'x_' + x.id, cat: x.cat, img: imgOf(x) || PH, raw: true, title: x.name, desc: tileDesc(x.cat), expiresAt: (x.cat === 'cards' && x.exp) ? x.exp : 0
           }));
         }
         const out = [];
@@ -14683,11 +14702,12 @@ function drawFountain(time) {
           inflight.delete(key);
           if ((player[cur] || 0) < c.price) { showToast('❌ رصيد ' + label + ' مش كفاية'); return end(false); }
           player[cur] -= c.price;
-          let it = data.items.find(x => x.id === id), isNew = false, wasLocked = false;
+          let it = data.items.find(x => x.id === id), isNew = false, wasLocked = false; const prevExp0 = it ? it.exp : 0;
           if (it) { it.qty = Math.min(MAX_QTY, (it.qty || 1) + 1); wasLocked = it.locked; if (c.delivery === 'open' || c.cat !== 'packs') it.locked = false; }
           else { it = { id: id, cat: c.cat, name: c.name, img: img, t: Date.now(), qty: 1, locked: c.cat === 'packs' && c.delivery !== 'open' }; data.items.unshift(it); isNew = true; }
+          if (c.cat === 'cards') { it.exp = cardExtend(prevExp0); it.qty = 1; }
           if (!persist()) {
-            player[cur] += c.price; if (isNew) data.items.shift(); else { it.qty--; it.locked = wasLocked; }
+            player[cur] += c.price; if (isNew) data.items.shift(); else { it.qty--; it.locked = wasLocked; it.exp = prevExp0; }
             showToast('⚠️ مقدرتش أحفظ — مساحة التخزين مليانة'); return end(false);
           }
           if (!it.locked && it.cat === 'profiles') registerTheme(it);
