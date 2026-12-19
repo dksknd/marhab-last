@@ -872,6 +872,7 @@
     let wallet = { coins: 0, gems: 0 };
     let cloudOwned = new Set();
     let gameConnected = false;
+    const isOwnedItem = it => it.cat !== 'cards' && cloudOwned.has(it.id);   // البطايق مفيهاش «مملوك»
 
     // ===== Firebase: نفس مشروع اللعبة ونفس الحسابات =====
     const FIREBASE_CONFIG = {
@@ -922,7 +923,6 @@
     }
     // شراء مباشر على حساب اللاعب في السحابة (لما اللعبة تكون مقفولة) — بنفس صيغة حفظ اللعبة
     async function buyViaCloud(item, txId) {
-      const img = await shrinkImage(item.imageUrl, item.cat === 'profiles' ? 340 : 192);
       const ref = fbDb.collection('users').doc(currentUser.uid);
       return fbDb.runTransaction(async tr => {
         const snap = await tr.get(ref);
@@ -932,19 +932,19 @@
         if (!save || save.v !== 1) throw { code: 'nosave' };
         const ext = jparse(o.marhab_ext_owned_v1 || 'null', { v: 1, items: [], tx: [] });
         ext.v = 1; ext.items = Array.isArray(ext.items) ? ext.items : []; ext.tx = Array.isArray(ext.tx) ? ext.tx : [];
-        if (ext.items.some(x => x && x.id === item.id)) throw { code: 'already_owned' };
-        if (ext.items.length >= 30) throw { code: 'full' };
+        const exIt = ext.items.find(x => x && x.id === item.id);
+        if (exIt && item.cat !== 'cards') throw { code: 'already_owned' };   // البطايق بس تتشرى تاني في أي وقت
         const key = item.currency === 'gems' ? 'gems' : 'coins';
         const price = Math.floor(Number(item.price));
         if (!Number.isInteger(price) || price < 1) throw { code: 'bad_item' };
         if ((Number(save[key]) || 0) < price) throw { code: 'no_funds', coins: save.coins, gems: save.gems };
         save[key] = Math.floor(Number(save[key])) - price;
-        ext.items.unshift({ id: String(item.id).slice(0, 40), cat: item.cat, name: String(item.name).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, 40) || 'منتج', img: img, t: Date.now(), qty: 1, locked: item.delivery === 'locked' });
+        if (exIt) { exIt.qty = Math.min(100000, (Number(exIt.qty) || 1) + 1); exIt.t = Date.now(); }
+        else ext.items.unshift({ id: String(item.id).slice(0, 40), cat: item.cat, name: String(item.name).replace(/[\u0000-\u001f\u007f<>"'`]/g, '').trim().slice(0, 40) || 'منتج', img: '', t: Date.now(), qty: 1, locked: item.delivery === 'locked' });   // الصورة بتتجاب من كتالوج المتجر (مفيش حد للمشتريات)
         ext.tx.push(txId); ext.tx = ext.tx.slice(-80);
         o.marhab_save_v1 = JSON.stringify(save);
         o.marhab_ext_owned_v1 = JSON.stringify(ext);
         const j = JSON.stringify(o);
-        if (j.length > 780000) throw { code: 'full' };
         tr.update(ref, { saveJson: j, updatedAt: Date.now() });
         return { coins: save.coins, gems: save.gems };
       });
@@ -1268,8 +1268,8 @@
                   </select>
                 </div>
 
-                <button type="button" class="card-buy-btn" data-buy-item="${item.id}" ${cloudOwned.has(item.id) ? 'disabled style="opacity:.55;cursor:default"' : ''}>
-                  <span>${cloudOwned.has(item.id) ? '✓ مملوك' : 'شراء الآن'}</span>
+                <button type="button" class="card-buy-btn" data-buy-item="${item.id}" ${isOwnedItem(item) ? 'disabled style="opacity:.55;cursor:default"' : ''}>
+                  <span>${isOwnedItem(item) ? '✓ مملوك' : 'شراء الآن'}</span>
                 </button>
               </div>
             </div>
@@ -1320,7 +1320,7 @@
           }
 
           if (!currentUser || !currentUser.email) { showToast('سجّل الدخول أولاً.', true); return; }
-          if (cloudOwned.has(item.id)) { showToast(BUY_ERRORS.already_owned, true); return; }
+          if (isOwnedItem(item)) { showToast(BUY_ERRORS.already_owned, true); return; }
           if (pendingBuys.size) { showToast('استنى لحظة، في عملية شراء جارية…', true); return; }
 
           const txId = 'tx_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -1331,8 +1331,9 @@
             showToast('⏳ جاري تأكيد الشراء…');
             buyViaCloud(item, txId).then(res => {
               wallet.coins = res.coins; wallet.gems = res.gems;
-              cloudOwned.add(item.id);
-              ownedItems.unshift({ id: item.id, name: item.name, category: item.cat, currency: item.currency, price: item.price, imageUrl: item.imageUrl || '', boughtAt: Date.now() });
+              if (item.cat !== 'cards') cloudOwned.add(item.id);
+              ownedItems.unshift({ id: item.id, name: item.name, category: item.cat, currency: item.currency, price: item.price, boughtAt: Date.now() });
+              ownedItems = ownedItems.slice(0, 200);
               saveOwnedItems();
               showToast(`✅ تم شراء (${item.name}) وإضافته لحسابك فوراً!`);
             }).catch(err => {
@@ -1402,15 +1403,16 @@
         clearTimeout(p.timer);
         pendingBuys.delete(d.txId);
         if (d.ok) {
-          cloudOwned.add(p.item.id);
+          if (p.item.cat !== 'cards') cloudOwned.add(p.item.id);
           ownedItems.unshift({
             id: p.item.id, name: p.item.name, category: p.item.cat, currency: p.item.currency,
-            price: p.item.price, imageUrl: p.item.imageUrl || '', boughtAt: Date.now()
+            price: p.item.price, boughtAt: Date.now()
           });
+          ownedItems = ownedItems.slice(0, 200);
           saveOwnedItems();
           showToast(`✅ تم شراء (${p.item.name}) وإضافته لحسابك فوراً!`);
         } else {
-          if (d.reason === 'already_owned') cloudOwned.add(p.item.id);
+          if (d.reason === 'already_owned' && p.item.cat !== 'cards') cloudOwned.add(p.item.id);
           showToast(BUY_ERRORS[d.reason] || 'تعذر إتمام الشراء.', true);
         }
       }
